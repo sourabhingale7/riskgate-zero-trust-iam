@@ -5,7 +5,7 @@ using RiskGate.Core.Util;
 
 namespace RiskGate.Core.Evaluation;
 
-/// <summary>Per-family decision quality for one model.</summary>
+/// Per-family decision quality for one model.
 public sealed record FamilyResult(
     string ScenarioId,
     string ScenarioName,
@@ -19,7 +19,7 @@ public sealed record FamilyResult(
     public double Accuracy => AccuracyExact.ToDouble();
 }
 
-/// <summary>The complete result for one model over the corpus.</summary>
+/// The complete result for one model over the corpus.
 public sealed record ModelResult(
     string ModelName,
     ConfusionMatrix Confusion,
@@ -43,12 +43,10 @@ public sealed record ModelResult(
 
     public double FalsePositiveRate => Confusion.FalsePositiveRate;
 
-    /// <summary>
-    /// P14: on a balanced seven-family corpus, any classifier that treats each family
+    /// On a balanced seven-family corpus, any classifier that treats each family
     /// consistently scores on the grid k/7. Returns the k when the accuracy sits on a
-    /// gridline, and null when it does not  which is exactly the hypothesis that
-    /// fails for Naive Bayes, whose 6.007/7 sits strictly between two gridlines.
-    /// </summary>
+    /// gridline, and null when it does not -- which is exactly the case that fails
+    /// for Naive Bayes, whose 6.007/7 sits strictly between two gridlines.
     public int? SeventhsGridPosition(int familyCount = 7)
     {
         for (var k = 0; k <= familyCount; k++)
@@ -62,11 +60,11 @@ public sealed record ModelResult(
         return null;
     }
 
-    /// <summary>The off-grid position expressed in sevenths, e.g. 6.007 for NB.</summary>
+    /// The off-grid position expressed in sevenths, e.g. 6.007 for NB.
     public double SeventhsPosition(int familyCount = 7) => Accuracy * familyCount;
 }
 
-/// <summary>The three-way comparison reported in Chapter 6.</summary>
+/// The three-way comparison across the weighted model, Naive Bayes and RBAC.
 public sealed record EvaluationReport(
     int Seed,
     int Repeats,
@@ -83,14 +81,10 @@ public sealed record EvaluationReport(
     public IReadOnlyList<ModelResult> PrimaryModels => new[] { Weighted, NaiveBayes, Rbac };
 }
 
-/// <summary>
-/// Runs the seven-scenario evaluation of Chapter 6.
-/// <para>
+/// Runs the seven-scenario evaluation.
 /// All three comparators are driven from one materialised corpus, so a difference in
-/// the reported numbers is attributable to decision logic alone and to nothing else 
+/// the reported numbers is attributable to decision logic alone and to nothing else --
 /// not to a different draw, a different order, or a different machine.
-/// </para>
-/// </summary>
 public sealed class EvaluationHarness
 {
     private readonly RiskConfig _config;
@@ -111,12 +105,10 @@ public sealed class EvaluationHarness
 
     public ScenarioCorpus Corpus => _corpus;
 
-    /// <summary>
     /// Builds the Naive-Bayes training corpus: independently seeded and disjoint from
-    /// the evaluation corpus (Thesis §5.5). The class mix is the corpus mix  one
-    /// Allow family, five Step-up, one Deny  which is exactly what gives the fitted
-    /// model its log 5 prior against Allow.
-    /// </summary>
+    /// the evaluation corpus. The class mix is the corpus mix -- one Allow family, five
+    /// Step-up, one Deny -- which is exactly what gives the fitted model its log 5
+    /// prior against Allow.
     public IReadOnlyList<CorpusSample> BuildTrainingCorpus()
     {
         var nb = _config.Evaluation.NaiveBayes;
@@ -126,7 +118,7 @@ public sealed class EvaluationHarness
         return _corpus.Draw(seed: nb.TrainingSeed, repeats: 1, samplesPerRepeat: perFamily).ToList();
     }
 
-    /// <summary>Fits the probabilistic comparator on the disjoint training corpus.</summary>
+    /// Fits the probabilistic comparator on the disjoint training corpus.
     public GaussianNaiveBayes FitNaiveBayes()
     {
         var nb = new GaussianNaiveBayes(_config);
@@ -134,7 +126,7 @@ public sealed class EvaluationHarness
         return nb;
     }
 
-    /// <summary>Runs the full three-way comparison.</summary>
+    /// Runs the full three-way comparison.
     public EvaluationReport Run(int? seed = null, int? repeats = null, int? samplesPerRepeat = null)
     {
         var effectiveSeed = seed ?? _config.Evaluation.Seed;
@@ -169,7 +161,7 @@ public sealed class EvaluationHarness
             DateTimeOffset.UtcNow);
     }
 
-    /// <summary>Evaluates one model over an already-materialised corpus.</summary>
+    /// Evaluates one model over an already-materialised corpus.
     public ModelResult Evaluate(
         IDecisionModel model,
         IReadOnlyDictionary<string, IReadOnlyList<CorpusSample>> corpus,
@@ -182,8 +174,8 @@ public sealed class EvaluationHarness
         var positiveScores = new List<double>();
         var negativeScores = new List<double>();
 
-        // Per-repeat accuracy across the whole corpus  the 50 estimates the bootstrap
-        // resamples. Note it summarises repeats, not individual decisions (Thesis §3.6).
+        // Per-repeat accuracy across the whole corpus -- the 50 estimates the bootstrap
+        // resamples. Note it summarises repeats, not individual decisions.
         var repeatCorrect = new long[repeats];
         var repeatTotal = new long[repeats];
 
@@ -247,7 +239,7 @@ public sealed class EvaluationHarness
                 ? RocAnalysis.OperatingPoint(positiveScores, negativeScores)
                 : (double.NaN, double.NaN, double.NaN);
 
-        // The curve behind Figure 2, computed from the same scores as the AUC above.
+        // The ROC curve, computed from the same scores as the AUC above.
         var curve = positiveScores.Count > 0 && negativeScores.Count > 0
             ? RocAnalysis.Curve(positiveScores, negativeScores)
             : Array.Empty<(double, double, double)>();
@@ -257,10 +249,8 @@ public sealed class EvaluationHarness
             tprAtOperatingPoint, fprAtOperatingPoint, curve);
     }
 
-    /// <summary>
-    /// Per-family accuracy for one model  the breakdown that shows Naive Bayes
-    /// splitting the clean family while resolving the other six (§23.4).
-    /// </summary>
+    /// Per-family accuracy for one model -- the breakdown that shows Naive Bayes
+    /// splitting the clean family while resolving the other six.
     public IReadOnlyList<FamilyResult> PerFamily(
         IDecisionModel model, int? seed = null, int? repeats = null, int? samplesPerRepeat = null)
     {
@@ -268,7 +258,7 @@ public sealed class EvaluationHarness
         return Evaluate(model, corpus, repeats ?? _config.Evaluation.Repeats, seed ?? _config.Evaluation.Seed).Families;
     }
 
-    /// <summary>Renders the Chapter 6 headline table (Table 7) as plain text.</summary>
+    /// Renders the headline accuracy table as plain text.
     public static string RenderHeadlineTable(EvaluationReport report)
     {
         var lines = new List<string>
@@ -298,7 +288,7 @@ public sealed class EvaluationHarness
     private static string FormatAuc(double auc)
         => double.IsNaN(auc) ? "     n/a" : auc.ToString("F4", CultureInfo.InvariantCulture).PadLeft(8);
 
-    /// <summary>Renders the per-scenario decision table (Table 6).</summary>
+    /// Renders the per-scenario decision table.
     public static string RenderPerScenarioTable(EvaluationReport report)
     {
         var lines = new List<string>

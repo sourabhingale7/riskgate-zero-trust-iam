@@ -280,7 +280,7 @@ def test_an_unconfigured_authority_answers_unknown():
 
 
 def test_an_unreachable_authority_answers_unknown_never_good():
-    """The soft-fail S4.8 exists to refuse: silence must never become `good`."""
+    """The soft-fail the revocation feature is designed to refuse: silence must never become `good`."""
     answer = StepCaClient(base_url="https://127.0.0.1:1", timeout_seconds=0.3).check("ABC123")
 
     assert answer.state == UNKNOWN

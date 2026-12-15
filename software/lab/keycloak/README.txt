@@ -46,8 +46,8 @@ synthetic feature value.
 
 Laboratory credentials
 
-The passwords in this file are plaintext development credentials, declared as a deliberate
-affordance of a disposable environment in Thesis §5.11. A production deployment would
+The passwords in this file are plaintext development credentials, a deliberate
+affordance of a disposable environment. A production deployment would
 source them from a secrets manager.
 
 Administration

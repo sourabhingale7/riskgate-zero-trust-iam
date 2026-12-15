@@ -5,11 +5,9 @@ using RiskGate.Core.Scoring;
 
 namespace RiskGate.Tests;
 
-/// <summary>
-/// Shared fixtures. The suite always loads the real <c>config/risk_config.yaml</c>
+/// Shared fixtures. The suite always loads the real config/risk_config.yaml
 /// so that a test can never pass against a configuration the shipped artefact does
 /// not use.
-/// </summary>
 public static class TestConfig
 {
     private static readonly Lazy<RiskConfig> Instance = new(() =>
@@ -22,7 +20,7 @@ public static class TestConfig
         return RiskConfigLoader.LoadFromFile(path);
     });
 
-    /// <summary>The canonical configuration, loaded once for the whole suite.</summary>
+    /// The canonical configuration, loaded once for the whole suite.
     public static RiskConfig Config => Instance.Value;
 
     public static RiskScorer Scorer() => new(Config);
@@ -35,14 +33,14 @@ public static class TestConfig
 
     public static EvaluationHarness Harness() => new(Config);
 
-    /// <summary>Tolerance for comparisons that should be exact but pass through doubles.</summary>
+    /// Tolerance for comparisons that should be exact but pass through doubles.
     public const double Tolerance = 1e-9;
 
-    /// <summary>A vector that is zero everywhere except the named feature.</summary>
+    /// A vector that is zero everywhere except the named feature.
     public static FeatureVector Only(string feature, double value = 1.0)
         => FeatureVector.UnitBump(feature, value);
 
-    /// <summary>A vector built from named overrides on an otherwise clean request.</summary>
+    /// A vector built from named overrides on an otherwise clean request.
     public static FeatureVector Clean(params (string Feature, double Value)[] overrides)
     {
         var v = FeatureVector.Zero();

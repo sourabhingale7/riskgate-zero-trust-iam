@@ -4,12 +4,10 @@ using System.Windows.Threading;
 
 namespace RiskGate.ProbeUi;
 
-/// <summary>
 /// A window that vanishes without explanation is useless in front of an examiner, so
 /// anything that escapes a handler is caught here, written down and shown. The log
 /// sits beside the executable rather than in a temporary directory, so it can be
 /// pointed at directly if something does go wrong during a demonstration.
-/// </summary>
 public partial class App : Application
 {
     private static readonly string LogPath =
@@ -32,7 +30,7 @@ public partial class App : Application
 
         MessageBox.Show(
             $"{e.Exception.GetType().Name}: {e.Exception.Message}\n\nWritten to:\n{LogPath}",
-            "RiskGate  something failed",
+            "RiskGate -- something failed",
             MessageBoxButton.OK,
             MessageBoxImage.Error);
 

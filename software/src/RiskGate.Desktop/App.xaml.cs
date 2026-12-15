@@ -4,7 +4,7 @@ using System.Windows.Threading;
 
 namespace RiskGate.Desktop;
 
-/// <summary>Application entry point.</summary>
+/// Application entry point.
 public partial class App : Application
 {
     protected override void OnStartup(StartupEventArgs e)
@@ -57,7 +57,7 @@ public partial class App : Application
     {
         MessageBox.Show(
             exception.ToString(),
-            "RiskGate  unhandled error",
+            "RiskGate -- unhandled error",
             MessageBoxButton.OK,
             MessageBoxImage.Error);
     }

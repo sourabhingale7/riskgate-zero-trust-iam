@@ -8,7 +8,7 @@ using RiskGate.Core.Util;
 
 namespace RiskGate.Core.Verification;
 
-/// <summary>One checked invariant, reporting expected and actual side by side.</summary>
+/// One checked invariant, reporting expected and actual side by side.
 public sealed record Invariant(
     string Group,
     string Id,
@@ -22,7 +22,7 @@ public sealed record Invariant(
         => FormattableString.Invariant($"[{(Passed ? "PASS" : "FAIL")}] {Id} {Claim}  expected={Expected}  actual={Actual}");
 }
 
-/// <summary>The complete verification report, grouped as the derivation is sectioned.</summary>
+/// The complete verification report, grouped as the derivation is sectioned.
 public sealed record VerificationReport(IReadOnlyList<Invariant> Invariants)
 {
     public int Total => Invariants.Count;
@@ -38,10 +38,8 @@ public sealed record VerificationReport(IReadOnlyList<Invariant> Invariants)
 
     public IReadOnlyList<Invariant> Failures => Invariants.Where(i => !i.Passed).ToList();
 
-    /// <summary>
     /// Renders expected and actual side by side for every invariant, so a reader can
     /// audit the comparison rather than trust a bare pass/fail.
-    /// </summary>
     public string Render(bool failuresOnly = false)
     {
         var lines = new List<string>();
@@ -81,21 +79,15 @@ public sealed record VerificationReport(IReadOnlyList<Invariant> Invariants)
     private static string Truncate(string s, int max) => s.Length <= max ? s : s[..(max - 1)] + "…";
 }
 
-/// <summary>
 /// Asserts the mathematics of the derivation against the running configuration and
 /// the running code, at runtime, every time the suite is executed.
-/// <para>
 /// The point is not to re-prove the theorems: it is to make it impossible for the
 /// printed mathematics and the shipped artefact to drift apart silently. Every
 /// invariant reports expected and actual values side by side rather than a bare
 /// pass/fail, so a reader can audit the comparison instead of trusting it.
-/// </para>
-/// <para>
 /// The invariants are grouped into nine categories that mirror the sections of the
 /// derivation. A configuration change that breaks a proved relationship fails here
 /// with the section reference that proves it.
-/// </para>
-/// </summary>
 public sealed class DerivationVerifier
 {
     private const double Eps = 1e-9;
@@ -119,7 +111,7 @@ public sealed class DerivationVerifier
     {
     }
 
-    /// <summary>Runs every invariant and returns the report.</summary>
+    /// Runs every invariant and returns the report.
     public VerificationReport Verify()
     {
         _invariants.Clear();
@@ -274,7 +266,7 @@ public sealed class DerivationVerifier
                 "S5 A1", c, _scorer.LinearCore(uniform));
         }
 
-        // A2 (monotonicity) and P3.
+        // Monotonicity, and every partial derivative equal to its weight.
         Check("A2 monotonicity: f <= g coordinatewise => S_lin(f) <= S_lin(g)", "S5 A2", true,
             MonotoneUnderCoordinatewiseIncrease());
         Check("P3: every partial derivative dS/df_i equals w_i >= 0", "S7 P3", true,
@@ -298,18 +290,18 @@ public sealed class DerivationVerifier
         Check("A5 increment additivity on every weighted feature", "S5 A5", true,
             IncrementAdditivityHolds());
 
-        // Theorem 1 -- the axioms force the convex weighted sum.
+        // The axioms force the convex weighted sum.
         Check("Theorem 1: Sum w_i = 1", "Thm 1", 1.0, _config.Weights.Values.Sum());
         Check("Theorem 1: every w_i >= 0", "Thm 1", true, _config.Weights.Values.All(w => w >= 0));
         Check("Theorem 1: exactly ten coefficients", "S7", 10, _config.Weights.Count);
         Check("Step 1: phi(0) = 0", "Thm 1", 0.0, _scorer.LinearCore(FeatureVector.Zero()));
 
-        // P2 (bounded) -- min f <= S_lin <= max f.
+        // Bounded: min f <= S_lin <= max f.
         Check("P2: S_lin(0) = 0", "S7 P2", 0.0, _scorer.LinearCore(FeatureVector.Zero()));
         Check("P2: S_lin(1) = 1", "S7 P2", 1.0, _scorer.LinearCore(FeatureVector.One()));
         Check("P2: min f <= S_lin <= max f on random draws", "S7 P2", true, BoundednessHolds());
 
-        // P4 (1-Lipschitz in sup norm).
+        // 1-Lipschitz in sup norm.
         Check("P4: |S(f) - S(g)| <= ||f - g||_inf", "S7 P4", true, LipschitzHolds());
         Check("P4: one sensor wrong by delta shifts S_lin by at most w_i delta", "S7 P4", true,
             SensorErrorIsBounded());
@@ -405,7 +397,7 @@ public sealed class DerivationVerifier
         Check("S9.2: every predicate defines an upward-closed region", "S9.2", true,
             PredicatesAreUpwardClosed());
 
-        // Theorem 2.
+        // The override floors are safe: monotone, bounded, and inert on clean traffic.
         Check("Theorem 2(i): S stays in [0, 1]", "Thm 2", true, CompositeStaysInUnitInterval());
         Check("Theorem 2(ii): S is monotone", "Thm 2", true, CompositeIsMonotone());
         Check("Theorem 2(iii): S >= S_lin always (monotone safety)", "Thm 2", true,
@@ -688,7 +680,7 @@ public sealed class DerivationVerifier
         Check("S17.5: the decision is Allow, bracketing the boundary from below", "S17.5",
             Decision.Allow, r5.Decision);
 
-        // S24 / P17 -- the replay determinism, proved rather than sampled.
+        // The replay determinism, checked exhaustively rather than sampled.
         Check("P17: a replay can never land in Allow, whatever the other ten features do",
             "S24/P17", true, ReplayNeverLandsInAllow());
 
@@ -940,11 +932,9 @@ public sealed class DerivationVerifier
         return true;
     }
 
-    /// <summary>
-    /// P5: among all t-conorms, max is the pointwise smallest. Checked against the two
+    /// Among all t-conorms, max is the pointwise smallest. Checked against the two
     /// named rivals -- the bounded sum a + b and the probabilistic sum a + b - ab --
     /// both of which return at least max(a, b) everywhere.
-    /// </summary>
     private static bool MaxIsSmallestTConorm()
     {
         for (var i = 0; i <= 20; i++)
@@ -1067,10 +1057,8 @@ public sealed class DerivationVerifier
         return true;
     }
 
-    /// <summary>
-    /// P17 exercised over the whole unit cube: a confirmed replay must never land in
-    /// Allow, for any values of the other ten features.
-    /// </summary>
+    /// The replay guarantee exercised over the whole unit cube: a confirmed replay
+    /// must never land in Allow, for any values of the other ten features.
     private bool ReplayNeverLandsInAllow()
     {
         var rng = new DeterministicRandom(17, 0xAD);
@@ -1103,12 +1091,10 @@ public sealed class DerivationVerifier
         return true;
     }
 
-    /// <summary>
     /// Delta_rev in closed form. Removing revocation collapses S2 (the corpus's only
     /// Deny family) to Allow. One-versus-rest, in units of 4,000:
     /// Allow TP 1 FP 1 FN 0 -&gt; F1 = 2/3; Step-up TP 5 -&gt; F1 = 1; Deny TP 0 FN 1 -&gt; F1 = 0.
     /// MacroF1 = (1/3)(2/3 + 1 + 0) = 5/9, so Delta = 1 - 5/9 = 4/9.
-    /// </summary>
     private static Rational ClosedFormDeltaRevocation()
     {
         var allow = new Rational(2, 3);
@@ -1118,11 +1104,9 @@ public sealed class DerivationVerifier
         return Rational.One - macro;
     }
 
-    /// <summary>
     /// A single step-up driver removed: that family collapses to Allow, the Deny family
     /// survives. Allow F1 = 2/3; Step-up TP 4 FN 1 -&gt; F1 = 8/9; Deny F1 = 1.
     /// MacroF1 = 23/27, so Delta = 4/27.
-    /// </summary>
     private static Rational ClosedFormDeltaSingleFamily()
     {
         var allow = new Rational(2, 3);
@@ -1132,15 +1116,13 @@ public sealed class DerivationVerifier
         return Rational.One - macro;
     }
 
-    /// <summary>
     /// S14 warning 4 records that the two readings of "remove a feature" coincide on
     /// this corpus. That is a measurement, not an assertion, so it is measured: both
     /// ablations are run in full and their Delta columns compared exactly.
-    /// <para>
     /// The measurement refines the printed claim. The readings coincide for all ten
-    /// <b>weighted</b> features, for the reason S14 gives: every floor threshold is
+    /// weighted features, for the reason S14 gives: every floor threshold is
     /// strictly positive, so a feature read as zero never fires its own floor. They
-    /// do <b>not</b> coincide on token_replay, and cannot: replay carries no weight
+    /// do not coincide on token_replay, and cannot: replay carries no weight
     /// and no floor of its own, so reading (b) -- which keeps the floor table and
     /// zeroes the feature -- changes nothing at all and scores Delta = 0, whereas
     /// reading (a) removes the S8 fold and collapses the token_replay family for
@@ -1148,8 +1130,6 @@ public sealed class DerivationVerifier
     /// warning 1 ("the replay row is not comparable -- dropping it alters the S8
     /// max-fold, not the core") showing up in the arithmetic, and it is the reason
     /// that row is excluded from the comparison rather than papered over.
-    /// </para>
-    /// </summary>
     private (bool WeightedFeaturesAgree, bool ReplayRowDiverges) CompareAblationReadings()
     {
         // A short corpus suffices and keeps the verifier fast: every family in this

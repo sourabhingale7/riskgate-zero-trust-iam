@@ -7,25 +7,19 @@ using RiskGate.Core.Model;
 
 namespace RiskGate.Pki;
 
-/// <summary>
-/// Turns a real X.509 certificate into the six PKI facts of Derivation S1.
-/// <para>
+/// Turns a real X.509 certificate into the six PKI facts the risk model consumes.
 /// This is the join between the cryptographic layer and the risk model. Every
 /// value it produces is read off the certificate itself -- validity window,
 /// issuer, public-key algorithm and size, Key Usage and Extended Key Usage
 /// extensions -- rather than being asserted by the caller, which is what makes
 /// the resulting score evidence rather than opinion.
-/// </para>
-/// </summary>
 public sealed class CertificateFactExtractor
 {
     private readonly RiskConfig _config;
     private readonly IReadOnlySet<string> _internalIssuerMarkers;
 
-    /// <summary>
     /// Extended Key Usage OIDs the deployment regards as approved for client
     /// authentication at the enforcement point.
-    /// </summary>
     public const string ClientAuthenticationOid = "1.3.6.1.5.5.7.3.2";
 
     public const string ServerAuthenticationOid = "1.3.6.1.5.5.7.3.1";
@@ -45,12 +39,10 @@ public sealed class CertificateFactExtractor
     {
     }
 
-    /// <summary>
-    /// Extracts the six PKI facts. <paramref name="revocation"/> is supplied by the
+    /// Extracts the six PKI facts. revocation is supplied by the
     /// caller because it is not carried on the certificate: it is the answer the
     /// responder gave, and the fail-visible encoding of S4.8 depends on
     /// distinguishing "good" from "could not tell".
-    /// </summary>
     public CertificateFacts Extract(
         X509Certificate2 certificate,
         RevocationState revocation,
@@ -79,12 +71,10 @@ public sealed class CertificateFactExtractor
         };
     }
 
-    /// <summary>
     /// Classifies the issuing authority (S4.4). An internal enterprise CA is
     /// recognised by a configured marker in its distinguished name; a self-issued
     /// certificate whose subject equals its issuer and which is not a recognised CA
     /// is treated as unknown, which is the conservative reading.
-    /// </summary>
     public IssuerTrustLevel ClassifyIssuer(X509Certificate2 certificate)
     {
         var issuer = certificate.Issuer;
@@ -108,14 +98,10 @@ public sealed class CertificateFactExtractor
         return IssuerTrustLevel.Public;
     }
 
-    /// <summary>
     /// Effective security bits sigma for the subject public key (S4.3).
-    /// <para>
     /// Key length is not linear in security, so RSA modulus sizes are mapped through
     /// the configured table and elliptic-curve keys take half their field size, which
     /// is the standard equivalence.
-    /// </para>
-    /// </summary>
     public double EffectiveSecurityBits(X509Certificate2 certificate)
     {
         using var rsa = certificate.GetRSAPublicKey();
@@ -137,11 +123,9 @@ public sealed class CertificateFactExtractor
         return _config.Features.KeyStrength.SigmaFail;
     }
 
-    /// <summary>
     /// Interpolates the configured RSA table. Exact sizes are looked up; sizes between
     /// table entries are interpolated, and sizes beyond the table are clamped to its
     /// endpoints rather than extrapolated into fiction.
-    /// </summary>
     public double RsaEffectiveBits(int modulusBits)
     {
         var table = _config.Features.KeyStrength.AlgorithmBits
@@ -181,18 +165,14 @@ public sealed class CertificateFactExtractor
         return table[^1].Bits;
     }
 
-    /// <summary>
     /// Classifies Key Usage / Extended Key Usage compliance (S4.4).
-    /// <list type="bullet">
-    ///   <item><b>CriticalViolation</b> -- a critical Key Usage extension that does not
+    ///   - CriticalViolation -- a critical Key Usage extension that does not
     ///   permit digital signature, so presenting this certificate for client
-    ///   authentication contradicts the issuer's own stated constraint.</item>
-    ///   <item><b>Mismatch</b> -- an EKU is present but does not include client
-    ///   authentication: legitimate certificate, wrong purpose.</item>
-    ///   <item><b>Approved</b> -- the certificate is being used as its extensions say
-    ///   it may be.</item>
-    /// </list>
-    /// </summary>
+    ///   authentication contradicts the issuer's own stated constraint.
+    ///   - Mismatch -- an EKU is present but does not include client
+    ///   authentication: legitimate certificate, wrong purpose.
+    ///   - Approved -- the certificate is being used as its extensions say
+    ///   it may be.
     public KeyUsageCompliance ClassifyKeyUsage(X509Certificate2 certificate)
     {
         var keyUsage = certificate.Extensions.OfType<X509KeyUsageExtension>().FirstOrDefault();
@@ -231,10 +211,8 @@ public sealed class CertificateFactExtractor
         return KeyUsageCompliance.Approved;
     }
 
-    /// <summary>
     /// The OCSP responder URL from the Authority Information Access extension, or null
     /// when the certificate names none.
-    /// </summary>
     public static string? OcspResponderUrl(X509Certificate2 certificate)
     {
         const string AuthorityInformationAccessOid = "1.3.6.1.5.5.7.1.1";

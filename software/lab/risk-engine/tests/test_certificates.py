@@ -125,7 +125,7 @@ def test_unparseable_material_raises_rather_than_degrading(material):
 
 
 # ==========================================================================
-# S4.3 -- effective security bits, from real keys
+# Effective security bits, from real keys
 # ==========================================================================
 
 
@@ -158,7 +158,7 @@ def test_the_key_feature_reads_zero_for_rsa_2048():
 
 
 # ==========================================================================
-# S4.4 -- issuer classification
+# Issuer classification
 # ==========================================================================
 
 
@@ -183,7 +183,7 @@ def test_an_unknown_issuer_reaches_the_conjunction_trigger():
 
 
 # ==========================================================================
-# S4.4 -- key-usage compliance
+# Key-usage compliance
 # ==========================================================================
 
 
@@ -232,7 +232,7 @@ def test_a_critical_key_usage_violation_denies():
 
 
 # ==========================================================================
-# S4.1 / S4.2 -- the temporal signals
+# The temporal signals
 # ==========================================================================
 
 
@@ -244,7 +244,7 @@ def test_hours_until_expiry_is_read_off_the_validity_window():
 
 
 def test_a_near_expiry_certificate_scores_the_worked_value():
-    """f_expiry = clip(1 - 6/40) = 0.85 -- the S22.2 worked value for S3."""
+    """f_expiry = clip(1 - 6/40) = 0.85 -- the near-expiry worked value."""
     certificate = _issue(not_after=NOW + timedelta(hours=6))
     facts = certificates.extract_facts(certificate, now=NOW)
 
@@ -316,7 +316,7 @@ def test_a_healthy_vouched_certificate_is_allowed():
 
 
 def test_the_same_certificate_unvouched_still_allows_but_scores_the_uncertainty():
-    """S4.8 fail-visible: the uncertainty registers at 0.33 x 0.5 = 0.165 in the core.
+    """Fail-visible revocation: the uncertainty registers at 0.33 x 0.5 = 0.165 in the core.
 
     The composite is fractionally higher because this certificate is genuinely two
     days into a thirty-day lifetime, so cert_age contributes 0.02 x 2/30 as well.
@@ -349,7 +349,7 @@ def test_a_revoked_certificate_is_denied_however_healthy_it_otherwise_is():
 
 
 def test_a_near_expiry_certificate_is_stepped_up_though_path_validation_would_admit_it():
-    """The dissertation's central case, end to end from a real certificate."""
+    """The central graded-versus-binary case, end to end from a real certificate."""
     certificate = _issue(key_usage=_signing_usage(), not_after=NOW + timedelta(hours=6))
     facts = certificates.extract_facts(certificate, revocation=GOOD, now=NOW)
     result = RiskScorer().score(FeatureExtractor().extract(facts, _nominal_context()))

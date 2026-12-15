@@ -1,6 +1,6 @@
 #!/bin/sh
 # =============================================================================
-# The demonstration the dissertation is about, in four requests.
+# The case for continuous verification, in four requests.
 # =============================================================================
 # Certificate lifecycle state is normally consulted ONCE, at the TLS handshake,
 # and reduced to pass or fail. A certificate revoked mid-session therefore keeps

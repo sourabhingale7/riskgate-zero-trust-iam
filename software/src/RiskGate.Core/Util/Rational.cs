@@ -3,15 +3,11 @@ using System.Numerics;
 
 namespace RiskGate.Core.Util;
 
-/// <summary>
 /// An exact rational number, always kept in lowest terms with a positive denominator.
-/// <para>
-/// The ablation table of Derivation §25 is not approximately 0.444 and 0.148  it is
-/// exactly 4/9 and 4/27, and their ratio is exactly 3. Obligation O5 requires the
-/// harness to assert those rationals rather than decimals, so the metric arithmetic
-/// that produces them is carried out in exact arithmetic and only rounded for display.
-/// </para>
-/// </summary>
+/// The ablation table's deltas are not approximately 0.444 and 0.148 -- they are
+/// exactly 4/9 and 4/27, and their ratio is exactly 3. The harness asserts those
+/// rationals rather than decimals, so the metric arithmetic that produces them is
+/// carried out in exact arithmetic and only rounded for display.
 public readonly struct Rational : IEquatable<Rational>, IComparable<Rational>
 {
     public static readonly Rational Zero = new(0, 1);
@@ -94,13 +90,13 @@ public readonly struct Rational : IEquatable<Rational>, IComparable<Rational>
 
     public Rational Divide(Rational other) => this / other;
 
-    /// <summary>"4/9", or "1" when the denominator is one.</summary>
+    /// "4/9", or "1" when the denominator is one.
     public override string ToString()
         => Denominator.IsOne
             ? Numerator.ToString(CultureInfo.InvariantCulture)
             : FormattableString.Invariant($"{Numerator}/{Denominator}");
 
-    /// <summary>"4/9 = 0.4444"  the form the ablation report prints.</summary>
+    /// "4/9 = 0.4444"  the form the ablation report prints.
     public string ToStringWithDecimal(int decimals = 4)
         => Denominator.IsOne
             ? Numerator.ToString(CultureInfo.InvariantCulture)

@@ -7,15 +7,12 @@
     exactly what is missing. Run with the fix switch it installs what it can and
     states plainly what it cannot (a firmware setting, a reboot).
 
-    It is chained by the bootstrapper BEFORE the MSI, so a bare Windows machine
-    ends up with the WSL 2 backend and Docker Desktop before RiskGate arrives; and
-    it is also installed BY the MSI, so the same check is available afterwards from
-    the Start Menu when something stops working.
+    Run standalone, before or after the rest of the stack, so a bare Windows
+    machine can be brought up to the WSL 2 backend and Docker Desktop it needs,
+    or so the same check is available later when something stops working.
 
-    Self-contained and single-file: the bootstrapper carries it as a local payload,
-    which is what lets the prerequisite chain avoid Burn's build-time hash pinning
-    for remote packages. Nothing here may assume .NET is present, because on the
-    machine this matters for, it is not.
+    Self-contained and single-file, because nothing here may assume .NET is
+    present: on the machine this matters for, it is not.
   -->
 
   <PropertyGroup>
@@ -34,10 +31,8 @@
     <InvariantGlobalization>true</InvariantGlobalization>
 
     <!--
-      Trimmed, because this tool ships twice: once inside the MSI for later
-      diagnostics and once inside the bootstrapper as the prerequisite step.
-      Untrimmed it is 65 MB and the pair adds 130 MB to a package whose actual
-      payload is the client.
+      Trimmed to keep a self-contained single-file download lightweight: untrimmed
+      it is 65 MB.
 
       Trimming is only possible because the virtualization check reads CIM through
       the in-box PowerShell instead of System.Management, which is not

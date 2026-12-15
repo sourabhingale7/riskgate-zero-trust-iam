@@ -3,11 +3,8 @@
 This module is the Python mirror of ``RiskGate.Core.Configuration.RiskConfigLoader``.
 Both engines read the *same file*: the .NET assembly and this container cannot drift
 apart in their weights, thresholds or floors without a configuration change, and the
-validation below rejects a configuration that violates a relationship the derivation
-proves, before a single request is scored.
-
-Cross-references are to the derivation (v8), written ``S9.4`` for section 9.4 because
-this file crosses a Windows host, a Linux container and two YAML parsers.
+validation below rejects a configuration that violates a required mathematical
+relationship before a single request is scored.
 """
 
 from __future__ import annotations
@@ -21,7 +18,7 @@ from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 import yaml
 
 # --------------------------------------------------------------------------
-# Canonical feature names -- Derivation S1, S4.10
+# Canonical feature names
 # --------------------------------------------------------------------------
 
 REVOCATION_STATUS = "revocation_status"
@@ -36,7 +33,7 @@ TIME_OF_DAY = "time_of_day"
 BEHAVIOURAL_DEVIATION = "behavioural_deviation"
 TOKEN_REPLAY = "token_replay"
 
-#: All eleven observable signals, in canonical S4.10 order.
+#: All eleven observable signals, in canonical order.
 ALL_FEATURES: Tuple[str, ...] = (
     REVOCATION_STATUS,
     CERT_EXPIRY,
@@ -51,7 +48,7 @@ ALL_FEATURES: Tuple[str, ...] = (
     TOKEN_REPLAY,
 )
 
-#: The six PKI signals -- I_PKI, |I_PKI| = 6.
+#: The six PKI-derived signals.
 PKI_FEATURES: Tuple[str, ...] = (
     REVOCATION_STATUS,
     CERT_EXPIRY,
@@ -61,7 +58,7 @@ PKI_FEATURES: Tuple[str, ...] = (
     CERT_AGE,
 )
 
-#: The five contextual signals -- I_ctx, |I_ctx| = 5.
+#: The five contextual signals.
 CONTEXTUAL_FEATURES: Tuple[str, ...] = (
     DEVICE_COMPLIANCE,
     NETWORK_CLASS,
@@ -70,8 +67,8 @@ CONTEXTUAL_FEATURES: Tuple[str, ...] = (
     TOKEN_REPLAY,
 )
 
-#: The ten weighted features, in criticality order (S18). Replay is absent: it is
-#: folded into behavioural deviation by S8 and carries no weight of its own.
+#: The ten weighted features, in criticality order. Replay is absent: it is
+#: folded into behavioural deviation and carries no weight of its own.
 WEIGHTED_FEATURES: Tuple[str, ...] = (
     REVOCATION_STATUS,
     CERT_EXPIRY,
@@ -94,7 +91,7 @@ class RiskConfigError(RuntimeError):
 
 @dataclass(frozen=True)
 class FloorRule:
-    """One Stage-2 override floor -- Derivation S9.4."""
+    """One Stage-2 override floor."""
 
     name: str
     feature: str
@@ -105,13 +102,13 @@ class FloorRule:
     derivation: str
 
     def fires_on(self, value: float) -> bool:
-        """Predicates have the form f_i >= t_i, defining an upward-closed region (S9.2)."""
+        """Predicates have the form f_i >= t_i, defining an upward-closed region."""
         return value >= self.trigger
 
 
 @dataclass(frozen=True)
 class Thresholds:
-    """Decision thresholds and the floor offset -- Derivation S10, S19."""
+    """Decision thresholds and the floor offset."""
 
     allow_max: float
     stepup_max: float
@@ -163,17 +160,17 @@ class RiskConfig:
     # -- convenience accessors ------------------------------------------------
 
     def weight_of(self, feature: str) -> float:
-        """Weight of a feature, or 0 for token_replay, which carries none (S8)."""
+        """Weight of a feature, or 0 for token_replay, which carries no independent weight."""
         return float(self.weights.get(feature, 0.0))
 
     @property
     def max_weight(self) -> float:
-        """max_j w_j -- 0.33, the revocation weight (Theorem 3)."""
+        """max_j w_j -- 0.33, the revocation weight. The largest single weight in the model."""
         return max(self.weights.values())
 
     @property
     def pki_weight_mass(self) -> float:
-        """Sum over the six PKI features. C6 requires this to exceed 0.50."""
+        """Sum over the six PKI features. Expected to exceed 0.50."""
         return sum(w for f, w in self.weights.items() if f in PKI_FEATURES)
 
     def floor(self, name: str) -> FloorRule:
@@ -183,7 +180,7 @@ class RiskConfig:
         raise RiskConfigError(f"No floor rule named {name!r}.")
 
     def floors_reading(self, feature: str) -> List[FloorRule]:
-        """Floors that read a feature. Expiry returns two -- the expiry pair (S9.4)."""
+        """Floors that read a feature. Expiry returns two -- a step-up and a deny floor."""
         return [r for r in self.floors if r.feature == feature]
 
     def scenario(self, id_or_name: str) -> Mapping[str, Any]:
@@ -369,33 +366,33 @@ def validate(config: RiskConfig) -> None:
     """
     t = config.thresholds
 
-    # -- C1 / Theorem 1: the weights form a convex combination ----------------
+    # -- The weights must form a convex combination ---------------------------
     if TOKEN_REPLAY in config.weights:
         raise RiskConfigError(
             "token_replay must NOT carry a weight -- it is folded into "
-            "behavioural_deviation by S8."
+            "behavioural_deviation instead."
         )
 
     if len(config.weights) != 10:
         raise RiskConfigError(
-            f"Expected exactly 10 weighted features (S7); found {len(config.weights)}."
+            f"Expected exactly 10 weighted features; found {len(config.weights)}."
         )
 
     for name, weight in config.weights.items():
         if name not in ALL_FEATURES:
             raise RiskConfigError(f"Weight declared for unknown feature {name!r}.")
         if weight < 0.0:
-            raise RiskConfigError(f"Weight for {name!r} is negative; A2 requires w_i >= 0.")
+            raise RiskConfigError(f"Weight for {name!r} is negative; weights must satisfy w_i >= 0.")
 
     total = sum(config.weights.values())
     if abs(total - 1.0) > TOLERANCE:
-        raise RiskConfigError(f"Weights sum to {total!r}, not 1 (C1, Theorem 1 Step 5).")
+        raise RiskConfigError(f"Weights sum to {total!r}, not 1.")
 
     missing = [f for f in WEIGHTED_FEATURES if f not in config.weights]
     if missing:
         raise RiskConfigError(f"Missing weights for: {', '.join(missing)}.")
 
-    # -- S10: band ordering and the epsilon bound -----------------------------
+    # -- Band ordering and the admissible range for epsilon -------------------
     if not (0.0 < t.theta_low < t.theta_high < 1.0):
         raise RiskConfigError(
             f"Thresholds must satisfy 0 < theta_low ({t.theta_low}) < "
@@ -403,24 +400,23 @@ def validate(config: RiskConfig) -> None:
         )
 
     if t.epsilon <= 0.0:
-        raise RiskConfigError("epsilon must be > 0 (R1, R2).")
+        raise RiskConfigError("epsilon must be > 0.")
 
     if t.epsilon > t.epsilon_upper_bound + TOLERANCE:
         raise RiskConfigError(
             f"epsilon = {t.epsilon} exceeds min(theta_high - theta_low, 1 - theta_high) "
-            f"= {t.epsilon_upper_bound} (R3, R4)."
+            f"= {t.epsilon_upper_bound}."
         )
 
-    # -- Theorem 3: no single feature may Deny alone through the core ---------
+    # -- No single feature may Deny alone through the linear core -------------
     if config.max_weight >= t.theta_high:
         raise RiskConfigError(
-            f"max_j w_j = {config.max_weight} must be < theta_high = {t.theta_high} "
-            "(Theorem 3(i))."
+            f"max_j w_j = {config.max_weight} must be < theta_high = {t.theta_high}."
         )
 
-    # -- S9.4 / S20: the floors have no independent freedom -------------------
+    # -- Floor values have no independent freedom ------------------------------
     if len(config.floors) != 9:
-        raise RiskConfigError(f"Expected exactly 9 floor rules (S9.4); found {len(config.floors)}.")
+        raise RiskConfigError(f"Expected exactly 9 floor rules; found {len(config.floors)}.")
 
     if config.deny_floor_count != 3 or config.stepup_floor_count != 6:
         raise RiskConfigError(
@@ -439,12 +435,12 @@ def validate(config: RiskConfig) -> None:
         if abs(rule.floor - expected) > TOLERANCE:
             raise RiskConfigError(
                 f"Floor {rule.name!r} is {rule.floor}, but {rule.effect} floors must equal "
-                f"theta + epsilon = {expected} (S10 R1/R2, S20 'no independent freedom')."
+                f"theta + epsilon = {expected} -- floor values have no independent freedom."
             )
 
         if not 0.0 < rule.trigger <= 1.0:
             raise RiskConfigError(
-                f"Floor {rule.name!r} trigger {rule.trigger} must lie in (0, 1] (S14 warning 4)."
+                f"Floor {rule.name!r} trigger {rule.trigger} must lie in (0, 1]."
             )
 
         if rule.effect == "deny" and abs(rule.trigger - 1.0) > TOLERANCE:
@@ -457,7 +453,7 @@ def validate(config: RiskConfig) -> None:
     if len(companions) != 1 or companions[0].feature != ISSUER_TRUST:
         raise RiskConfigError(
             "Exactly one floor rule may require a companion signal, and it must be the "
-            "issuer conjunction (S9.4 row 9)."
+            "issuer conjunction."
         )
 
     # -- tau: the sound upper bracket ----------------------------------------
@@ -468,7 +464,7 @@ def validate(config: RiskConfig) -> None:
         raise RiskConfigError(
             f"tau = {config.companion_tau} exceeds the smallest single-feature step-up "
             f"trigger {min(single_feature_stepups)}; the conjunction could then fire on a "
-            "request no single feature would escalate (S9.4)."
+            "request no single feature would escalate."
         )
 
     # -- The expiry pair ------------------------------------------------------
@@ -480,37 +476,36 @@ def validate(config: RiskConfig) -> None:
     ):
         raise RiskConfigError(
             "cert_expiry must carry exactly two floors: a Step-up at f >= 0.4 and a "
-            "Deny at f = 1.0 (S9.4)."
+            "Deny at f = 1.0."
         )
 
-    # -- S4.4 / O3: the issuer clause is reachable only via `unknown` ---------
+    # -- The issuer clause is reachable only via `unknown` --------------------
     issuer_levels = config.features[ISSUER_TRUST]["levels"]
     at_or_above_half = [k for k, v in issuer_levels.items() if float(v) >= 0.5]
     if at_or_above_half != ["unknown"]:
         raise RiskConfigError(
-            "f_issuer >= 0.5 must be reachable only through the 'unknown' category "
-            "(S9.4 verification note, O3)."
+            "f_issuer >= 0.5 must be reachable only through the 'unknown' category."
         )
 
-    # -- S4.1: q_ref is solved, not chosen ------------------------------------
+    # -- q_ref is solved, not chosen ------------------------------------------
     q_ref = float(config.features[CERT_EXPIRY]["reference_hours"])
     expiry_stepup_trigger = config.floor("expiry_stepup_floor").trigger
     f_at_24 = 1.0 - (24.0 / q_ref)
     if abs(f_at_24 - expiry_stepup_trigger) > TOLERANCE:
         raise RiskConfigError(
             f"q_ref = {q_ref} h gives f(24 h) = {f_at_24}, but the expiry step-up trigger "
-            f"is {expiry_stepup_trigger}. q_ref is solved from f(24) = trigger (S4.1)."
+            f"is {expiry_stepup_trigger}. q_ref is solved from f(24) = trigger."
         )
 
-    # -- S4.3: the key-strength deficit needs a positive span -----------------
+    # -- The key-strength deficit needs a positive span -----------------------
     key = config.features[KEY_STRENGTH]
     if float(key["sigma_min"]) <= float(key["sigma_fail"]):
-        raise RiskConfigError("features.key_strength requires sigma_min > sigma_fail (S4.3).")
+        raise RiskConfigError("features.key_strength requires sigma_min > sigma_fail.")
 
-    # -- S22.1: the scenario set ---------------------------------------------
+    # -- The scenario set ------------------------------------------------------
     if len(config.scenarios) != 7:
         raise RiskConfigError(
-            f"Expected exactly 7 scenario families (S22.1); found {len(config.scenarios)}."
+            f"Expected exactly 7 scenario families; found {len(config.scenarios)}."
         )
 
     expected_counts = {"allow": 1, "deny": 1, "step-up": 5}
@@ -518,11 +513,11 @@ def validate(config: RiskConfig) -> None:
         actual = sum(1 for s in config.scenarios if s["expected"] == decision)
         if actual != count:
             raise RiskConfigError(
-                f"The scenario mix must be 1 Allow, 1 Deny and 5 Step-up (S22.1); "
+                f"The scenario mix must be 1 Allow, 1 Deny and 5 Step-up; "
                 f"found {actual} {decision}."
             )
 
-    # -- O8 (D15, D20): a Step-up family must not be able to draw a Deny ------
+    # -- Rule O8: a Step-up family must not be able to draw a Deny ------------
     deny_rules = [r for r in config.floors if r.effect == "deny"]
     for scenario in config.scenarios:
         if scenario["expected"] != "step-up":
@@ -535,22 +530,22 @@ def validate(config: RiskConfig) -> None:
                 raise RiskConfigError(
                     f"Scenario {scenario['name']!r} expects Step-up but samples "
                     f"{rule.feature!r} up to {span[1]}, which reaches the Deny trigger "
-                    f"{rule.trigger} of {rule.name!r}. Tighten the range (obligation O8)."
+                    f"{rule.trigger} of {rule.name!r}. Tighten the range (rule O8)."
                 )
 
-    # -- S14 warning 3 / O7: the design condition on nominal traffic ----------
+    # -- The design condition on nominal traffic -------------------------------
     nominal = config.evaluation.get("nominal_range", [0.0, 0.2])
     declared_bound = float(config.evaluation.get("nominal_design_bound", 0.0))
     derived_bound = t.theta_low * (1.0 - config.max_weight)
     if abs(declared_bound - derived_bound) > TOLERANCE:
         raise RiskConfigError(
             f"evaluation.nominal_design_bound is {declared_bound} but "
-            f"theta_low * (1 - max w_j) = {derived_bound} (S14 warning 3, O7)."
+            f"theta_low * (1 - max w_j) = {derived_bound}."
         )
 
     smallest_trigger = min(r.trigger for r in config.floors)
     if float(nominal[1]) >= smallest_trigger:
         raise RiskConfigError(
             f"The nominal upper bound {nominal[1]} reaches the smallest floor trigger "
-            f"{smallest_trigger}; the valid_baseline family could then escalate (S22.1)."
+            f"{smallest_trigger}; the valid_baseline family could then escalate."
         )

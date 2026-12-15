@@ -7,15 +7,11 @@ using Xunit;
 
 namespace RiskGate.Tests;
 
-/// <summary>
 /// The evaluation harness, the corpus, the comparators and the three studies.
-/// <para>
 /// These tests are slower than the rest of the suite because several of them run
-/// the real 28,000-decision corpus. That is deliberate: the headline numbers of
-/// Chapter 6 are claims about the shipped artefact, and a test that ran a smaller
+/// the real 28,000-decision corpus. That is deliberate: the headline numbers
+/// reported are claims about the shipped artefact, and a test that ran a smaller
 /// corpus would not be testing them.
-/// </para>
-/// </summary>
 public sealed class EvaluationTests
 {
     private readonly RiskConfig _config = TestConfig.Config;
@@ -39,11 +35,9 @@ public sealed class EvaluationTests
         Assert.All(corpus.Values, samples => Assert.Equal(4000, samples.Count));
     }
 
-    /// <summary>
     /// The reproducibility promise: seed 17 gives byte-identical draws every time,
     /// on any machine and any runtime. This is why the corpus uses a fully specified
     /// PCG generator rather than System.Random, whose sequence is not contractual.
-    /// </summary>
     [Fact]
     public void TheCorpusIsBitwiseReproducibleUnderTheSameSeed()
     {
@@ -76,11 +70,9 @@ public sealed class EvaluationTests
             b[0].Features[FeatureNames.CertExpiry]);
     }
 
-    /// <summary>
     /// A family's draws must not depend on which other families are drawn, or in what
     /// order. Without this the corpus would silently change whenever a scenario was
     /// added, and "seed 17 reproduces every figure" would be false.
-    /// </summary>
     [Fact]
     public void AFamilysDrawsDoNotDependOnTheOtherFamilies()
     {
@@ -127,19 +119,15 @@ public sealed class EvaluationTests
     }
 
     // =================================================================
-    // Obligation O8 -- the empirical half (D20)
+    // Rule O8 -- the empirical half
     // =================================================================
 
-    /// <summary>
-    /// O8, empirical half: walk every one of the 4,000 near-expiry draws in the
+    /// Rule O8, empirical half: walk every one of the 4,000 near-expiry draws in the
     /// harness's own generator order and assert that each returns Step-up.
-    /// <para>
     /// The structural test (NearExpiryRangeCannotReachTheDenyFloor) proves the range
     /// cannot reach the Deny trigger. This one proves the harness actually behaves
     /// that way, which is the difference between a configuration that is correct and
     /// a corpus that is correct.
-    /// </para>
-    /// </summary>
     [Fact]
     public void NearExpiryFamilyNeverDenies()
     {
@@ -178,7 +166,7 @@ public sealed class EvaluationTests
     }
 
     // =================================================================
-    // The headline numbers of Chapter 6
+    // The headline accuracy numbers
     // =================================================================
 
     [Fact]
@@ -194,11 +182,9 @@ public sealed class EvaluationTests
         Assert.Equal(1.0, report.Weighted.RocAuc, precision: 12);
     }
 
-    /// <summary>
-    /// P12: when every repeat gives the same value, the percentile bootstrap returns a
+    /// When every repeat gives the same value, the percentile bootstrap returns a
     /// point interval. [100.0, 100.0] is the statement "zero variation across fifty
     /// repeats", not miraculous precision.
-    /// </summary>
     [Fact]
     public void P12_TheWeightedModelsIntervalIsDegenerateByConstruction()
     {
@@ -209,7 +195,7 @@ public sealed class EvaluationTests
         Assert.Equal(1.0, report.Weighted.AccuracyInterval.Upper, precision: 12);
     }
 
-    /// <summary>P15a: RBAC scores exactly 1/7, the arithmetic ceiling of a model that cannot see risk.</summary>
+    /// P15a: RBAC scores exactly 1/7, the arithmetic ceiling of a model that cannot see risk.
     [Fact]
     public void P15a_RbacScoresExactlyOneSeventh()
     {
@@ -239,10 +225,8 @@ public sealed class EvaluationTests
         Assert.True(double.IsNaN(report.Rbac.RocAuc));
     }
 
-    /// <summary>
     /// lambda_0 = log(P(Step-up) / P(Allow)) = log 5 on the 1:1:5 corpus. This single
     /// term is what decides the comparator's measured accuracy.
-    /// </summary>
     [Fact]
     public void TheNaiveBayesPriorIsLogFive()
     {
@@ -254,7 +238,7 @@ public sealed class EvaluationTests
         Assert.Equal(1.0 / 7.0, nb.FittedPriors[Decision.Deny], precision: 6);
     }
 
-    /// <summary>O4: the fit must expose its priors, not merely use them.</summary>
+    /// O4: the fit must expose its priors, not merely use them.
     [Fact]
     public void O4_TheComparatorExposesItsFittedPriors()
     {
@@ -278,10 +262,8 @@ public sealed class EvaluationTests
         Assert.NotEqual(report.NaiveBayes.Accuracy, report.NaiveBayesUniformPrior.Accuracy);
     }
 
-    /// <summary>
     /// The mechanism of S23.4: the comparator resolves six families in full and splits
     /// the seventh -- the clean family -- because it starts log 5 nats against Allow.
-    /// </summary>
     [Fact]
     public void NaiveBayesResolvesSixFamiliesAndSplitsTheCleanOne()
     {
@@ -294,10 +276,8 @@ public sealed class EvaluationTests
         Assert.True(clean.Accuracy < 0.05, $"the clean family resolved at {clean.Accuracy:P2}, so it was not split");
     }
 
-    /// <summary>
-    /// P15b was WITHDRAWN in derivation v5: Naive Bayes does not sit on a gridline,
-    /// because it splits a family and so fails P14's consistency hypothesis.
-    /// </summary>
+    /// Naive Bayes does not sit on a gridline, because it splits a family and so
+    /// fails the consistency hypothesis that a gridline position would require.
     [Fact]
     public void P15b_NaiveBayesDoesNotSitOnTheSeventhsGrid()
     {
@@ -314,12 +294,10 @@ public sealed class EvaluationTests
         Assert.NotNull(report.Rbac.SeventhsGridPosition());
     }
 
-    /// <summary>
     /// The comparator escalates nearly all honest traffic. This is the number the
-    /// thesis's comparison actually rests on: a model escalating almost every clean
-    /// request is unusable in production regardless of how well it separates the
-    /// risky families.
-    /// </summary>
+    /// comparison actually rests on: a model escalating almost every clean request
+    /// is unusable in production regardless of how well it separates the risky
+    /// families.
     [Fact]
     public void NaiveBayesEscalatesAlmostAllHonestTraffic()
     {
@@ -327,10 +305,8 @@ public sealed class EvaluationTests
         Assert.True(report.NaiveBayes.FalsePositiveRate > 0.95);
     }
 
-    /// <summary>
-    /// The NB corollary was WITHDRAWN in v5: with the prior neutralised there is no
-    /// blind spot at any family. Every family resolves at 89% or better.
-    /// </summary>
+    /// With the prior neutralised there is no blind spot at any family. Every
+    /// family resolves at 89% or better.
     [Fact]
     public void WithThePriorNeutralisedThereIsNoBlindSpotAtAnyFamily()
     {
@@ -340,10 +316,8 @@ public sealed class EvaluationTests
             Assert.True(f.Accuracy >= 0.89, $"{f.ScenarioName} resolved at only {f.Accuracy:P2}"));
     }
 
-    /// <summary>
-    /// Theorem 4: Gaussian NB with shared variances is a normalised linear scorer.
-    /// The induced weights sum to one, which is the theorem's conclusion made numeric.
-    /// </summary>
+    /// Gaussian NB with shared variances is a normalised linear scorer. The induced
+    /// weights sum to one, which is the core-equivalence result made numeric.
     [Fact]
     public void Theorem4_TheComparatorIsANormalisedLinearScorer()
     {
@@ -353,17 +327,14 @@ public sealed class EvaluationTests
         Assert.Equal(1.0, induced.Values.Sum(), precision: 9);
     }
 
-    /// <summary>
-    /// Assumption S13.4(a): the fitted means must respect the feature orientation of
-    /// S4, or Theorem 4's non-negativity conclusion does not hold. The harness checks
-    /// it rather than assuming it.
-    /// <para>
+    /// The orientation assumption: the fitted means must respect each feature's
+    /// "bigger means riskier" orientation, or the core-equivalence result's
+    /// non-negativity conclusion does not hold. The harness checks it rather than
+    /// assuming it.
     /// The check is restricted to features that actually carry discriminative signal.
     /// For a feature the corpus never varies adversarially the three class means
     /// coincide, so the sign of the separation is sampling noise and the assumption
     /// has nothing to say -- see the companion test below.
-    /// </para>
-    /// </summary>
     [Fact]
     public void Assumption13_4a_TheFittedMeansRespectTheFeatureOrientation()
     {
@@ -375,24 +346,18 @@ public sealed class EvaluationTests
             $"fitted means invert the orientation of: {string.Join(", ", violations)}");
     }
 
-    /// <summary>
     /// Where S13.4(a) is vacuous, and why.
-    /// <para>
-    /// The comparator is fitted on the <b>unfolded</b> eleven-feature space, so its
+    /// The comparator is fitted on the unfolded eleven-feature space, so its
     /// no-signal set is the four ablation null-set features (issuer trust, certificate
-    /// age, time of day, key-usage compliance) <i>plus raw behavioural deviation</i>.
+    /// age, time of day, key-usage compliance) plus raw behavioural deviation.
     /// That fifth member is not an anomaly: in the unfolded space the token_replay
     /// family's signal lives entirely in token_replay, and raw drift stays in the
-    /// nominal band in all seven families. It is the S8 fold that moves that signal
-    /// into the behavioural channel, which is why the <i>ablation</i> -- which operates
+    /// nominal band in all seven families. It is the replay fold that moves that signal
+    /// into the behavioural channel, which is why the ablation -- which operates
     /// on the folded core -- scores behavioural deviation at 4/27 while the comparator
     /// sees nothing there at all.
-    /// </para>
-    /// <para>
     /// The two views are consistent, and the difference between them is exactly the
     /// fold. Asserting it here stops a future reader from "fixing" one to match the other.
-    /// </para>
-    /// </summary>
     [Fact]
     public void TheOrientationAssumptionIsVacuousForTheNullSetPlusUnfoldedDrift()
     {
@@ -475,12 +440,10 @@ public sealed class EvaluationTests
     // S23.3 -- disjoint score distributions
     // =================================================================
 
-    /// <summary>
     /// AUC = 1.00 because the distributions do not overlap: every positive sample
     /// carries a fired floor at 0.31 or above, and every negative stays below every
     /// trigger. Read as "well behaved across thresholds on a strongly separable
     /// synthetic corpus", not as a real-traffic claim.
-    /// </summary>
     [Fact]
     public void P16_ThePositiveAndNegativeScoreDistributionsAreDisjoint()
     {
@@ -511,10 +474,8 @@ public sealed class EvaluationTests
     // The ablation -- obligation O5
     // =================================================================
 
-    /// <summary>
     /// O5: the ablation must assert exact rationals, not decimals. Delta_rev = 4/9,
     /// six single-family drivers at 4/27, four null-set members at 0, ratio exactly 3.
-    /// </summary>
     [Fact]
     public void AblationDeltasAreExactRationals()
     {
@@ -559,11 +520,9 @@ public sealed class EvaluationTests
         Assert.Equal("3", result.DominanceRatio.ToString());
     }
 
-    /// <summary>
     /// The six-way tie is a corpus artefact, not a finding of equal importance: each
     /// of the six collapses exactly one step-up family, and by the symmetry of the
     /// one-versus-rest count every single-family collapse costs the same 4/27.
-    /// </summary>
     [Fact]
     public void TheSixWayTieIsExactRatherThanApproximate()
     {
@@ -574,7 +533,7 @@ public sealed class EvaluationTests
         Assert.All(tied, r => Assert.Equal(4.0 / 27.0, r.DeltaValue, precision: 12));
     }
 
-    /// <summary>P11: the renormalised ablation weights are still a convex combination.</summary>
+    /// The renormalised ablation weights are still a convex combination.
     [Fact]
     public void P11_RenormalisedAblationWeightsStillSumToOne()
     {
@@ -599,10 +558,8 @@ public sealed class EvaluationTests
         Assert.Equal(7, ablated.Config.Floors.Rules.Count);
     }
 
-    /// <summary>
     /// The replay row is not comparable, exactly as S14 warning 1 says: replay carries
-    /// no weight, so removing it alters the S8 fold rather than the core.
-    /// </summary>
+    /// no weight, so removing it alters the replay fold rather than the core.
     [Fact]
     public void TheReplayRowIsMarkedNotComparable()
     {
@@ -613,11 +570,9 @@ public sealed class EvaluationTests
         Assert.Equal(0.0, replay.Weight, precision: 12);
     }
 
-    /// <summary>
     /// S14 warning 4: the two readings coincide for every weighted feature, because
     /// every floor threshold is strictly positive so a feature read as zero never
     /// fires its own floor.
-    /// </summary>
     [Fact]
     public void BothAblationReadingsAgreeOnEveryWeightedFeature()
     {
@@ -637,12 +592,10 @@ public sealed class EvaluationTests
     // The replay study -- obligation from S24
     // =================================================================
 
-    /// <summary>
     /// The three vectors must be genuinely distinct regimes, which is what makes them
     /// independent tests rather than one experiment run three times. The behavioural
     /// floor is asserted to fire on all 600 trials individually rather than being
     /// inferred from the aggregate detection rate.
-    /// </summary>
     [Fact]
     public void ReplayStudyCoversThreeDistinctVectors()
     {
@@ -659,7 +612,7 @@ public sealed class EvaluationTests
         Assert.All(result.Vectors, v => Assert.Equal(1.0, v.DetectionRate, precision: 12));
         Assert.All(result.Vectors, v => Assert.Equal(0.0, v.FalseAllowRate, precision: 12));
 
-        // P17 verified per trial, not inferred from the total.
+        // The replay guarantee verified per trial, not inferred from the total.
         Assert.All(result.Vectors, v => Assert.True(
             v.BehaviouralFloorFiredOnEveryTrial,
             $"{v.Vector}: the behavioural floor fired on only {v.BehaviouralFloorFirings} of {v.Trials} trials"));
@@ -694,11 +647,9 @@ public sealed class EvaluationTests
     // The latency study -- obligation O6
     // =================================================================
 
-    /// <summary>
     /// O6: the harness must record engine, host and interpreter alongside the decimals,
     /// and report median, p95 and their ratio. A latency figure without its host is
     /// uninterpretable, which is the whole lesson of the S26.3 withdrawal.
-    /// </summary>
     [Fact]
     public void O6_TheLatencyHarnessRecordsEngineHostAndInterpreter()
     {
@@ -805,7 +756,7 @@ public sealed class EvaluationTests
         Assert.Equal(0.875, RocAnalysis.AreaUnderCurve(positives, negatives), precision: 12);
     }
 
-    /// <summary>P12, tested directly on the bootstrap rather than through the harness.</summary>
+    /// The degenerate-interval property, tested directly on the bootstrap rather than through the harness.
     [Fact]
     public void P12_IdenticalRepeatsGiveADegenerateInterval()
     {

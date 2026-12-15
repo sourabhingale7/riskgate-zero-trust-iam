@@ -10,6 +10,8 @@
 > MSc Computer Science for Cyber Security dissertation (Distinction), Oxford Brookes University, 2026.
 > Sourabh Narayan Ingale. Supervisor: Dr Muhammad Younas.
 >
+> The `software/` folder holds the September 2026 revision of the code; the numbers below are unchanged from the submitted version.
+>
 > [Read the dissertation (PDF)](thesis/RiskGate-MSc-Dissertation.pdf) · [Mathematical derivation](derivation/) · [Generated results](software/docs/results/RESULTS.txt) · [Real-certificate study](software/docs/results/REAL-CERTIFICATES.txt)
 
 ---

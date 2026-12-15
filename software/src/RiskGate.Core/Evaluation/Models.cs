@@ -5,26 +5,22 @@ using RiskGate.Core.Scoring;
 
 namespace RiskGate.Core.Evaluation;
 
-/// <summary>
 /// A decision model under evaluation. All three comparators are driven from one
 /// seeded corpus under identical conditions, which is what makes the comparison
-/// exact rather than merely contemporaneous (Thesis §3.2, §5.3).
-/// </summary>
+/// exact rather than merely contemporaneous.
 public interface IDecisionModel
 {
     string Name { get; }
 
     Decision Decide(CorpusSample sample);
 
-    /// <summary>
     /// A continuous risk score for ROC analysis, or NaN when the model does not emit
-    /// one. RBAC has no score  it cannot see risk at all  and reports NaN honestly
+    /// one. RBAC has no score -- it cannot see risk at all -- and reports NaN honestly
     /// rather than manufacturing a constant.
-    /// </summary>
     double Score(CorpusSample sample);
 }
 
-/// <summary>The proposed model: the two-stage weighted scorer of Chapter 4.</summary>
+/// The proposed model: the two-stage weighted scorer.
 public sealed class WeightedRiskModel : IDecisionModel
 {
     private readonly RiskScorer _scorer;
@@ -49,17 +45,13 @@ public sealed class WeightedRiskModel : IDecisionModel
     public ScoreResult Evaluate(CorpusSample sample) => _scorer.Score(sample.Features);
 }
 
-/// <summary>
-/// The static role-based access control baseline (Derivation §23.5; Thesis §5.6).
-/// <para>
+/// The static role-based access control baseline.
 /// It consults the role and nothing else, disregarding every PKI and contextual
 /// feature. Because the required role is present in every scenario it necessarily
 /// returns Allow throughout, so its accuracy of 4000/28000 = 1/7 = 14.29% is the
-/// arithmetic ceiling of a model that cannot see risk  P15a. It measures
+/// arithmetic ceiling of a model that cannot see risk at all. It measures
 /// insensitivity, not error, and it is included as a representation of incumbent
 /// practice rather than as a weak comparator.
-/// </para>
-/// </summary>
 public sealed class RbacBaseline : IDecisionModel
 {
     private readonly RbacConfig _config;
@@ -75,37 +67,29 @@ public sealed class RbacBaseline : IDecisionModel
 
     public string RequiredRole => _config.RequiredRole;
 
-    /// <summary>
     /// Grants access to any subject presenting the required role. The corpus asserts
     /// the role on every sample, so this returns Allow seven times out of seven.
-    /// </summary>
     public Decision Decide(CorpusSample sample)
         => _config.RolePresentInEveryScenario ? Decision.Allow : Decision.Deny;
 
-    /// <summary>RBAC emits no risk score; NaN is the honest answer, not 0.0.</summary>
+    /// RBAC emits no risk score; NaN is the honest answer, not 0.0.
     public double Score(CorpusSample sample) => double.NaN;
 }
 
-/// <summary>
 /// Gaussian Naive Bayes with per-class means and a single pooled per-feature variance
-/// shared across classes (Derivation §13; Thesis §5.5).
-/// <para>
-/// <b>Theorem 4.</b> Under shared variances this classifier <i>is</i> a normalised
-/// linear scorer  the same family as the RiskGate core. Taking the class-conditional
-/// log-ratio, the normalisation term cancels (which is why shared variance is
-/// required) and so do the quadratic f_i^2 terms, leaving
+/// shared across classes.
+/// Core-equivalence result. Under shared variances this classifier is a
+/// normalised linear scorer -- the same family as the RiskGate core. Taking the
+/// class-conditional log-ratio, the normalisation term cancels (which is why shared
+/// variance is required) and so do the quadratic f_i^2 terms, leaving
 /// lambda_i = a_i f_i + b_i with a_i = (mu_i1 - mu_i0) / sigma_i^2. Dividing through by
-/// W = Sum a_i gives weights that sum to one and are non-negative. <b>The prior went
-/// into the threshold, not the weights.</b> The two models differ in where they cut,
+/// W = Sum a_i gives weights that sum to one and are non-negative. The prior went
+/// into the threshold, not the weights. The two models differ in where they cut,
 /// not in what they compute.
-/// </para>
-/// <para>
-/// Consequently the comparison is a comparison <i>within</i> one model family. What
-/// separates them is not functional form but where the coefficients come from 
+/// Consequently the comparison is a comparison within one model family. What
+/// separates them is not functional form but where the coefficients come from --
 /// domain knowledge pinned against a published criticality ordering, versus a
 /// maximum-likelihood fit whose operating point is an artefact of the training mix.
-/// </para>
-/// </summary>
 public sealed class GaussianNaiveBayes : IDecisionModel
 {
     private readonly Decision[] _classes = { Decision.Allow, Decision.StepUp, Decision.Deny };
@@ -140,17 +124,15 @@ public sealed class GaussianNaiveBayes : IDecisionModel
 
     public bool IsFitted { get; private set; }
 
-    /// <summary>Which reading of "the same features" this comparator was fitted on.</summary>
+    /// Which reading of "the same features" this comparator was fitted on.
     public NaiveBayesFeatureSpace FeatureSpace => _featureSpace;
 
-    /// <summary>The feature names this comparator consumes, in the order its arrays are indexed.</summary>
+    /// The feature names this comparator consumes, in the order its arrays are indexed.
     public IReadOnlyList<string> FeatureNamesInOrder => _featureNames;
 
-    /// <summary>
     /// Projects an observation onto the comparator's feature space. Under
-    /// <see cref="NaiveBayesFeatureSpace.TenFolded"/> the §8 replay fold is applied
+    /// NaiveBayesFeatureSpace.TenFolded the replay fold is applied
     /// first, so the comparator sees exactly what the RiskGate core weights.
-    /// </summary>
     private double[] Project(FeatureVector features)
     {
         if (_featureSpace == NaiveBayesFeatureSpace.ElevenRaw)
@@ -173,25 +155,23 @@ public sealed class GaussianNaiveBayes : IDecisionModel
     }
 
     // -----------------------------------------------------------------
-    // Obligation O4  the fit must expose its priors
+    // The fit must expose its priors, so the class-imbalance effect on accuracy is
+    // measurable rather than hidden inside a single headline number.
     // -----------------------------------------------------------------
 
-    /// <summary>Fitted class priors P(C = c), in Allow / Step-up / Deny order.</summary>
+    /// Fitted class priors P(C = c), in Allow / Step-up / Deny order.
     public ReadOnlyDictionary<Decision, double> FittedPriors
         => new(_classes.Select((c, i) => (c, p: _priors.Length > i ? _priors[i] : 0.0))
             .ToDictionary(t => t.c, t => t.p));
 
-    /// <summary>Fitted log priors  the additive constants of §13.1.</summary>
+    /// Fitted log priors -- the additive constants of the classifier's decision rule.
     public ReadOnlyDictionary<Decision, double> FittedLogPriors
         => new(_classes.Select((c, i) => (c, p: _logPriors.Length > i ? _logPriors[i] : 0.0))
             .ToDictionary(t => t.c, t => t.p));
 
-    /// <summary>
-    /// lambda_0 = log[P(Step-up) / P(Allow)]  the single term that decides the
-    /// comparator's measured accuracy (§13.1, §23.4). On the 1:1:5 corpus this is
-    /// log 5 ~= 1.61 nats: every request starts 1.61 nats in favour of Step-up before
-    /// a feature is read.
-    /// </summary>
+    /// lambda_0 = log[P(Step-up) / P(Allow)] -- the single term that decides the
+    /// comparator's measured accuracy. On a 1:1:5 corpus this is log 5 ~= 1.61 nats:
+    /// every request starts 1.61 nats in favour of Step-up before a feature is read.
     public double LambdaZero
     {
         get
@@ -203,26 +183,22 @@ public sealed class GaussianNaiveBayes : IDecisionModel
         }
     }
 
-    /// <summary>Fitted per-class means mu_ic, indexed [class][feature] in canonical §4.10 order.</summary>
+    /// Fitted per-class means mu_ic, indexed [class][feature] in canonical feature order.
     public IReadOnlyList<IReadOnlyList<double>> FittedMeans => _means;
 
-    /// <summary>The pooled per-feature variance sigma_i^2 shared across classes.</summary>
+    /// The pooled per-feature variance sigma_i^2 shared across classes.
     public IReadOnlyList<double> PooledVariance => _pooledVariance;
 
-    /// <summary>
     /// Whether the prior has been neutralised. Refitting with a uniform prior removes
-    /// lambda_0 entirely and isolates what the features alone can do (§23.4).
-    /// </summary>
+    /// lambda_0 entirely and isolates what the features alone can do.
     public bool UsesUniformPrior => _uniformPrior;
 
     // -----------------------------------------------------------------
     // Fitting
     // -----------------------------------------------------------------
 
-    /// <summary>
     /// Fits per-class means and one pooled per-feature variance on a training corpus
-    /// that must be disjoint from the evaluation corpus (Thesis §5.5).
-    /// </summary>
+    /// that must be disjoint from the evaluation corpus.
     public void Fit(IEnumerable<CorpusSample> trainingSamples)
     {
         var sums = new double[3][];
@@ -261,7 +237,7 @@ public sealed class GaussianNaiveBayes : IDecisionModel
 
         // Pooled (shared) variance: the within-class squared deviations summed across
         // all classes and divided by the total. This is the condition under which the
-        // log-normalisation term cancels and Theorem 4 applies.
+        // log-normalisation term cancels and the core-equivalence result applies.
         var squaredDeviation = new double[_featureCount];
         foreach (var sample in materialised)
         {
@@ -299,11 +275,9 @@ public sealed class GaussianNaiveBayes : IDecisionModel
         }
     }
 
-    /// <summary>
     /// Replaces the fitted prior with a uniform one, neutralising lambda_0 without
-    /// refitting the likelihood. This isolates what the features alone can do and is
-    /// the measurement obligation O4 requires alongside the prior-weighted run.
-    /// </summary>
+    /// refitting the likelihood. This isolates what the features alone can do,
+    /// reported alongside the prior-weighted run rather than in place of it.
     public GaussianNaiveBayes WithUniformPrior()
     {
         EnsureFitted();
@@ -319,11 +293,9 @@ public sealed class GaussianNaiveBayes : IDecisionModel
     // Classification
     // -----------------------------------------------------------------
 
-    /// <summary>
     /// The maximum a posteriori rule over the three classes. With shared variances
     /// every pairwise log-odds is affine in f, so the three-class boundary is an
-    /// intersection of half-spaces  linear boundaries (§13.4(b)).
-    /// </summary>
+    /// intersection of half-spaces -- linear boundaries throughout.
     public Decision Decide(CorpusSample sample) => Decide(sample.Features);
 
     public Decision Decide(FeatureVector features)
@@ -347,12 +319,10 @@ public sealed class GaussianNaiveBayes : IDecisionModel
         return best;
     }
 
-    /// <summary>
     /// Unnormalised log posterior for one class:
     /// log P(C) - Sum_i (f_i - mu_ic)^2 / (2 sigma_i^2).
     /// The log-normalisation term is identical across classes under the shared-variance
-    /// assumption and is therefore omitted  that cancellation is the entire trick.
-    /// </summary>
+    /// assumption and is therefore omitted -- that cancellation is the entire trick.
     public double LogPosterior(IReadOnlyList<double> features, int classIndex)
     {
         var score = _logPriors[classIndex];
@@ -365,11 +335,9 @@ public sealed class GaussianNaiveBayes : IDecisionModel
         return score;
     }
 
-    /// <summary>
     /// A continuous escalation score in [0, 1]: the posterior probability that the
     /// request is NOT an unconditional Allow. This is what the ROC curve consumes,
     /// and it is a genuine probability rather than a re-scaled decision.
-    /// </summary>
     public double Score(CorpusSample sample)
     {
         EnsureFitted();
@@ -390,15 +358,13 @@ public sealed class GaussianNaiveBayes : IDecisionModel
     }
 
     // -----------------------------------------------------------------
-    // Theorem 4  the induced normalised linear scorer
+    // The induced normalised linear scorer
     // -----------------------------------------------------------------
 
-    /// <summary>
-    /// The induced weights w_i^NB = a_i / W of Theorem 4, for the Allow-versus-escalate
-    /// contrast. Verifies the theorem numerically: these sum to one and are
+    /// The induced weights w_i^NB = a_i / W for the Allow-versus-escalate contrast.
+    /// Verifies the core-equivalence result numerically: these sum to one and are
     /// non-negative whenever the fitted means respect the feature orientation
-    /// mu_i1 &gt; mu_i0 (assumption §13.4(a), which the harness checks).
-    /// </summary>
+    /// mu_i1 &gt; mu_i0, which the harness checks explicitly rather than assuming.
     public IReadOnlyDictionary<string, double> InducedLinearWeights()
     {
         EnsureFitted();
@@ -427,14 +393,10 @@ public sealed class GaussianNaiveBayes : IDecisionModel
         return result;
     }
 
-    /// <summary>
     /// The fitted mean separation mu_i,escalate - mu_i,allow for every feature.
-    /// <para>
-    /// This is the quantity assumption §13.4(a) is about: a_i = (mu_i1 - mu_i0) / sigma_i^2
-    /// is positive exactly when the separation is, which is what the feature
-    /// orientation of §4 is built to produce.
-    /// </para>
-    /// </summary>
+    /// This is the quantity the orientation assumption is about: a_i = (mu_i1 - mu_i0) / sigma_i^2
+    /// is positive exactly when the separation is, which is what each feature map's
+    /// "bigger always means riskier" orientation is built to produce.
     public IReadOnlyDictionary<string, double> FittedMeanSeparations()
     {
         EnsureFitted();
@@ -455,23 +417,20 @@ public sealed class GaussianNaiveBayes : IDecisionModel
         return separations;
     }
 
-    /// <summary>
-    /// Assumption §13.4(a): the fitted means must respect the feature orientation of
-    /// §4, mu_i,escalate &gt; mu_i,allow, or the induced coefficient a_i is not positive
-    /// and Theorem 4's non-negativity conclusion does not hold for that feature.
-    /// <para>
-    /// <paramref name="minimumSeparation"/> exists because the assumption is
-    /// <b>vacuous</b> for a feature the corpus never varies adversarially. Four
+    /// The orientation assumption: the fitted means must respect each feature's
+    /// "bigger means riskier" orientation, mu_i,escalate &gt; mu_i,allow, or the induced
+    /// coefficient a_i is not positive and the core-equivalence result's
+    /// non-negativity conclusion does not hold for that feature.
+    /// minimumSeparation exists because the assumption is
+    /// vacuous for a feature the corpus never varies adversarially. Four
     /// features -- issuer trust, key-usage compliance, certificate age and time of day
     /// -- are drawn from the nominal band in every one of the seven families, so all
     /// three class means sit on top of each other and the sign of their separation is
     /// decided by sampling noise rather than by orientation. That is not a violation
-    /// of §13.4(a); it is the very same fact as the four-member null set of §25.2(iii),
-    /// seen from the comparator's side. Passing a small positive threshold restricts
-    /// the check to the features that actually carry signal, which is where the
-    /// assumption has content.
-    /// </para>
-    /// </summary>
+    /// of the assumption; it is the same fact as the four-member null set the
+    /// ablation study finds independently, seen from the comparator's side. Passing a
+    /// small positive threshold restricts the check to the features that actually
+    /// carry signal, which is where the assumption has content.
     public IReadOnlyList<string> FeaturesViolatingOrientation(double minimumSeparation = 0.0)
     {
         return FittedMeanSeparations()
@@ -480,17 +439,15 @@ public sealed class GaussianNaiveBayes : IDecisionModel
             .ToList();
     }
 
-    /// <summary>
     /// Features whose class means are indistinguishable, so the corpus carries no
     /// evidence about their orientation at all.
-    /// </summary>
     public IReadOnlyList<string> FeaturesWithoutDiscriminativeSignal(double minimumSeparation = 0.01)
         => FittedMeanSeparations()
             .Where(kv => Math.Abs(kv.Value) <= minimumSeparation)
             .Select(kv => kv.Key)
             .ToList();
 
-    /// <summary>Training-corpus class counts, for the fit report.</summary>
+    /// Training-corpus class counts, for the fit report.
     public IReadOnlyDictionary<Decision, long> TrainingClassCounts
         => _classes.Select((c, i) => (c, n: _classCounts.Length > i ? _classCounts[i] : 0L))
             .ToDictionary(t => t.c, t => t.n);

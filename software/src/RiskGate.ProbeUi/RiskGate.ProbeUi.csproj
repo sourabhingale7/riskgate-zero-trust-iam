@@ -12,9 +12,9 @@
     HostProbe, which the console tool calls too, so the window and the published CSV
     cannot disagree about a certificate. This window draws; it does not decide.
 
-    Deliberately NOT one of the five components Table 5 counts. It was built after
-    the evaluation and must not move a line count the thesis reports, which is why it
-    is a separate project rather than another tab in RiskGate.Desktop.
+    Deliberately kept separate from the core line-count reported elsewhere. It was
+    built after the evaluation and must not move that count, which is why it is a
+    separate project rather than another tab in RiskGate.Desktop.
   -->
 
   <PropertyGroup>

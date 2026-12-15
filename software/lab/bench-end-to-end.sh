@@ -2,8 +2,8 @@
 # =============================================================================
 # End-to-end decision latency through the Policy Enforcement Point.
 # =============================================================================
-# Measures the outermost boundary thesis S6.7 reports: a client request arriving
-# at NGINX, the auth_request subrequest to the Policy Engine, and the response.
+# Measures the outermost latency boundary: a client request arriving at NGINX,
+# the auth_request subrequest to the Policy Engine, and the response.
 #
 #     docker run --rm --network riskgate_riskgate \
 #       -v riskgate_nginx-certs:/certs \
@@ -13,9 +13,9 @@
 #
 #   cold  -- a fresh TLS handshake per request. What a new session costs.
 #   warm  -- requests reusing one connection. What CONTINUOUS verification costs,
-#            which is the figure the dissertation's argument actually rests on:
-#            the claim is that re-evaluating on every request is affordable, and
-#            that claim is about requests within a session, not about handshakes.
+#            which is the figure the case for this architecture actually rests
+#            on: the claim is that re-evaluating on every request is affordable,
+#            and that claim is about requests within a session, not handshakes.
 #
 # Reporting only the cold figure would overstate the cost of the contribution;
 # reporting only the warm one would understate what a client pays overall.

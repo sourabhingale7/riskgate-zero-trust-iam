@@ -3,14 +3,10 @@ using RiskGate.Core.Model;
 
 namespace RiskGate.Core.Features;
 
-/// <summary>
-/// Step 1 of the backend pipeline (Derivation Appendix B): raw facts -&gt; normalised
-/// risk values in [0, 1], bigger = riskier.
-/// <para>
+/// Step 1 of the backend pipeline: raw facts -&gt; normalised risk values in [0, 1],
+/// bigger = riskier.
 /// Implemented as a pipeline of pure functions so it stays testable and so no
 /// extraction path can carry hidden state between requests.
-/// </para>
-/// </summary>
 public sealed class FeatureExtractor
 {
     private readonly FeatureMaps _maps;
@@ -29,11 +25,9 @@ public sealed class FeatureExtractor
 
     public FeatureMaps Maps => _maps;
 
-    /// <summary>
-    /// Extracts the eleven normalised features. Note that <c>behavioural_deviation</c>
-    /// here is the <b>raw</b> value f_behav_raw; the replay fold of §8 happens in
-    /// the scorer (Step 2), not here, so the audit envelope can show both.
-    /// </summary>
+    /// Extracts the eleven normalised features. Note that behavioural_deviation
+    /// here is the raw value f_behav_raw; the replay fold happens in the
+    /// scorer, not here, so the audit envelope can show both.
     public FeatureVector Extract(AccessRequest request)
     {
         var cert = request.Certificate;

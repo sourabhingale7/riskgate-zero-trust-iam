@@ -1,5 +1,5 @@
 #!/bin/sh
-# Installs matplotlib and regenerates the three thesis figures.
+# Installs matplotlib and regenerates the three generated figures.
 #
 #     docker run --rm -v "$PWD:/w" -w /w python:3.12-slim sh docs/figures/run.sh
 #

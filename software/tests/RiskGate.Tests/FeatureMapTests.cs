@@ -5,16 +5,12 @@ using Xunit;
 
 namespace RiskGate.Tests;
 
-/// <summary>
-/// The eleven normalisation maps of Derivation S4.
-/// <para>
+/// The eleven normalisation maps.
 /// Every map must satisfy three things: it lands in [0, 1], it is oriented so that
-/// bigger means riskier, and it hits the corner values the derivation computes by
-/// hand. The corners are what the rest of the model is built on -- q_ref is solved
-/// from one, the ordinal ladders are spaced against the floor triggers, and the
-/// attainable maximum of the time map is what obligation O7 records.
-/// </para>
-/// </summary>
+/// bigger means riskier, and it hits the exact corner values computed by hand. The
+/// corners are what the rest of the model is built on -- q_ref is solved from one,
+/// the ordinal ladders are spaced against the floor triggers, and the attainable
+/// maximum of the time map is a design constraint the configuration records.
 public sealed class FeatureMapTests
 {
     private readonly FeatureMaps _maps = TestConfig.Maps();
@@ -74,10 +70,8 @@ public sealed class FeatureMapTests
         Assert.Equal(expected, _maps.CertAge(age, lifetime), precision: 10);
     }
 
-    /// <summary>
     /// The point of the ratio: a 90-day web certificate and a 24-hour workload
     /// certificate are judged against their own designs, not against each other.
-    /// </summary>
     [Fact]
     public void CertAgeIsScaleFree()
     {
@@ -158,10 +152,8 @@ public sealed class FeatureMapTests
         Assert.Equal(expected, _maps.KeyUsage(compliance), precision: 10);
     }
 
-    /// <summary>
     /// The hole between 0.30 and 1.00 is load-bearing: it is what makes the issuer
     /// conjunction reachable only through `unknown`, which obligation O3 asserts.
-    /// </summary>
     [Fact]
     public void TheIssuerLadderHasADeliberateHoleBelowUnknown()
     {
@@ -254,10 +246,8 @@ public sealed class FeatureMapTests
         Assert.Equal(expected, _maps.TimeOfDay(hour), precision: 10);
     }
 
-    /// <summary>
     /// O7: 01:00 is the hourly-sweep maximum at 8/12, so the upper clip never engages.
     /// The normaliser stays 12 so the map's meaning survives a change of window.
-    /// </summary>
     [Fact]
     public void TheTimeMapNeverEngagesItsUpperClip()
     {
@@ -316,11 +306,9 @@ public sealed class FeatureMapTests
         Assert.Equal(_maps.BehaviouralDeviationRaw(2.0), _maps.BehaviouralDeviationRaw(-2.0), precision: 12);
     }
 
-    /// <summary>
     /// The Mahalanobis form itself: with an identity inverse covariance it reduces to
     /// Euclidean distance, and with a scaled one it rescales as it should. Euclidean
     /// distance alone is wrong here because units differ and the variables correlate.
-    /// </summary>
     [Fact]
     public void MahalanobisDistanceReducesToEuclideanUnderIdentity()
     {
@@ -380,10 +368,8 @@ public sealed class FeatureMapTests
         Assert.Equal(expected, _maps.Revocation(state), precision: 10);
     }
 
-    /// <summary>
     /// The fail-visible decision in one line: an unreachable responder must not be an
     /// invisible pass, and must not deny outright either. It contributes 0.165.
-    /// </summary>
     [Fact]
     public void AnUnreachableResponderRegistersInTheCoreWithoutDenying()
     {
@@ -480,10 +466,8 @@ public sealed class FeatureMapTests
         Assert.Equal(0.0, v[FeatureNames.TimeOfDay], precision: 10);
     }
 
-    /// <summary>
     /// The extractor emits the RAW behavioural value. The S8 fold happens in the
     /// scorer, so the audit envelope can show both the drift and the folded channel.
-    /// </summary>
     [Fact]
     public void TheExtractorLeavesTheReplayFoldToTheScorer()
     {

@@ -3,7 +3,6 @@ using RiskGate.Core.Model;
 
 namespace RiskGate.Probe;
 
-/// <summary>
 /// Runs the two-stage model against certificates served by real hosts, beside the
 /// verdict the operating system's own chain builder reaches for the same certificate.
 ///
@@ -13,9 +12,8 @@ namespace RiskGate.Probe;
 ///   RiskGate.Probe --password secret      the password, if the file is a PKCS#12
 ///   RiskGate.Probe --csv results.csv      also write a machine-readable row per host
 ///
-/// The comparison itself lives in <see cref="HostProbe"/>, which the side-by-side
+/// The comparison itself lives in HostProbe, which the side-by-side
 /// window calls too. Neither surface reimplements it.
-/// </summary>
 internal static class Program
 {
     private static async Task<int> Main(string[] args)
@@ -115,7 +113,7 @@ internal static class Program
         Console.WriteLine($"             verdict: {(o.OsValid ? "VALID" : "INVALID")}   {o.OsDetail}");
         Console.WriteLine();
 
-        Console.WriteLine("  RISKGATE   six graded PKI features (S4)");
+        Console.WriteLine("  RISKGATE   six graded PKI features");
         foreach (var f in o.Features)
         {
             var detail = f.Detail.Length > 0 ? $"   ({f.Detail})" : string.Empty;
@@ -153,10 +151,10 @@ internal static class Program
     private static void Banner(RiskConfig config)
     {
         Console.WriteLine();
-        Console.WriteLine("  RiskGate  the model against real certificates");
+        Console.WriteLine("  RiskGate -- the model against real certificates");
         Console.WriteLine("  " + new string('═', 76));
         Console.WriteLine("  Two verdicts per host: the operating system's own chain builder with");
-        Console.WriteLine("  online revocation, and the graded two-stage model of the derivation.");
+        Console.WriteLine("  online revocation, and the graded two-stage risk model.");
         Console.WriteLine();
         Console.WriteLine($"  config      {config.Source}");
         Console.WriteLine($"  thresholds  theta_low = {config.Thresholds.ThetaLow:F2}, "
@@ -177,7 +175,7 @@ internal static class Program
     {
         Console.WriteLine();
         Console.WriteLine("  " + new string('═', 76));
-        Console.WriteLine("  These are real certificates, not the synthetic corpus of Chapter 6, and");
+        Console.WriteLine("  These are real certificates, not the synthetic evaluation corpus, and");
         Console.WriteLine("  they are NOT a substitute for it: there is no ground truth here, so no");
         Console.WriteLine("  accuracy can be computed. What this shows is where a graded reading and");
         Console.WriteLine("  a binary one reach different conclusions about the same certificate.");

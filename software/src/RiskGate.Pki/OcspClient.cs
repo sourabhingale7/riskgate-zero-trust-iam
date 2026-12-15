@@ -7,39 +7,31 @@ using RiskGate.Core.Model;
 
 namespace RiskGate.Pki;
 
-/// <summary>The answer a revocation lookup produced, with the reason it produced it.</summary>
+/// The answer a revocation lookup produced, with the reason it produced it.
 public sealed record RevocationLookup(
     RevocationState State,
     string Responder,
     string Detail,
     TimeSpan Elapsed)
 {
-    /// <summary>
     /// True when the responder could not be consulted at all. The distinction matters:
-    /// S4.8 encodes "could not tell" at 0.5 rather than silently at 0, so the
-    /// uncertainty registers in the score instead of becoming an invisible pass.
-    /// </summary>
+    /// the revocation feature map encodes "could not tell" at 0.5 rather than silently
+    /// at 0, so the uncertainty registers in the score instead of becoming an invisible pass.
     public bool ResponderUnreachable => State == RevocationState.Unknown;
 
     public override string ToString() => $"{State} from {Responder} in {Elapsed.TotalMilliseconds:F1} ms: {Detail}";
 }
 
-/// <summary>
-/// An OCSP client that fails <b>visible</b>, not silent.
-/// <para>
+/// An OCSP client that fails visible, not silent.
 /// The literature's complaint about revocation checking is soft-fail: where status
 /// cannot be determined -- the responder is unreachable, the query times out, the
 /// list is unavailable -- most TLS clients proceed with the connection rather than
 /// refuse it, and revocation checking is thereby reduced to an advisory measure.
-/// </para>
-/// <para>
 /// This client never does that. An unreachable responder returns
-/// <see cref="RevocationState.Unknown"/>, which the feature map encodes at 0.5 and
+/// RevocationState.Unknown, which the feature map encodes at 0.5 and
 /// which therefore contributes 0.33 x 0.5 = 0.165 to the core. The uncertainty is
 /// visible in the score and in the audit envelope, without denying outright on an
 /// infrastructure hiccup.
-/// </para>
-/// </summary>
 public sealed class OcspClient : IDisposable
 {
     private const string OcspRequestMediaType = "application/ocsp-request";
@@ -55,14 +47,12 @@ public sealed class OcspClient : IDisposable
         _http.Timeout = timeout ?? TimeSpan.FromSeconds(3);
     }
 
-    /// <summary>How long to wait before declaring the responder unreachable.</summary>
+    /// How long to wait before declaring the responder unreachable.
     public TimeSpan Timeout => _http.Timeout;
 
-    /// <summary>
     /// Queries the responder named in the certificate's Authority Information Access
     /// extension. A certificate that names no responder yields Unknown, which is the
     /// honest answer: nothing was checked.
-    /// </summary>
     public async Task<RevocationLookup> CheckAsync(
         X509Certificate2 certificate,
         X509Certificate2 issuer,
@@ -121,15 +111,11 @@ public sealed class OcspClient : IDisposable
         }
     }
 
-    /// <summary>
     /// Builds a DER-encoded OCSPRequest for a single certificate (RFC 6960):
-    /// <code>
     /// OCSPRequest ::= SEQUENCE { tbsRequest TBSRequest }
     /// TBSRequest  ::= SEQUENCE { requestList SEQUENCE OF Request }
     /// Request     ::= SEQUENCE { reqCert CertID }
     /// CertID      ::= SEQUENCE { hashAlgorithm, issuerNameHash, issuerKeyHash, serialNumber }
-    /// </code>
-    /// </summary>
     public static byte[] BuildRequest(X509Certificate2 certificate, X509Certificate2 issuer)
     {
         var issuerNameHash = SHA1.HashData(issuer.SubjectName.RawData);
@@ -162,24 +148,18 @@ public sealed class OcspClient : IDisposable
         return writer.Encode();
     }
 
-    /// <summary>
     /// Extracts the raw subjectPublicKey BIT STRING contents, which is what the
     /// issuerKeyHash is taken over -- not the whole SubjectPublicKeyInfo.
-    /// </summary>
     private static byte[] ExtractSubjectPublicKeyBitString(X509Certificate2 issuer)
     {
         var spki = issuer.PublicKey.EncodedKeyValue.RawData;
         return spki;
     }
 
-    /// <summary>
     /// Parses an OCSPResponse far enough to extract the certificate status.
-    /// <para>
     /// Anything that cannot be parsed with confidence returns Unknown rather than
     /// Good. A parser that guesses in the permissive direction reintroduces exactly
     /// the soft-fail this class exists to avoid.
-    /// </para>
-    /// </summary>
     public static (RevocationState State, string Detail) ParseResponse(byte[] der)
     {
         try

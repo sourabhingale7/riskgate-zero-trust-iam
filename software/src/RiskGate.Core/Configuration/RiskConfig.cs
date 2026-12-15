@@ -3,32 +3,28 @@ using System.Globalization;
 
 namespace RiskGate.Core.Configuration;
 
-/// <summary>
-/// The three treatments of ISO 31000 as realised by RiskGate (Derivation §2, §3).
-/// </summary>
+/// The three outcomes a risk decision can resolve to, ranked by the assurance they require.
 public enum Decision
 {
-    /// <summary>S &lt;= theta_low.</summary>
+    /// S &lt;= theta_low.
     Allow = 0,
 
-    /// <summary>theta_low &lt; S &lt;= theta_high  "not sure, prove it".</summary>
+    /// theta_low &lt; S &lt;= theta_high  "not sure, prove it".
     StepUp = 1,
 
-    /// <summary>S &gt; theta_high.</summary>
+    /// S &gt; theta_high.
     Deny = 2,
 }
 
-/// <summary>Effect a floor rule imposes when its predicate fires.</summary>
+/// Effect a floor rule imposes when its predicate fires.
 public enum FloorEffect
 {
     StepUp = 0,
     Deny = 1,
 }
 
-/// <summary>
-/// Canonical feature identifiers. The eleven observable signals of Derivation §1,
+/// Canonical feature identifiers: the eleven observable signals the engine consumes,
 /// split into six PKI signals and five contextual ones.
-/// </summary>
 public static class FeatureNames
 {
     public const string RevocationStatus = "revocation_status";
@@ -43,29 +39,27 @@ public static class FeatureNames
     public const string BehaviouralDeviation = "behavioural_deviation";
     public const string TokenReplay = "token_replay";
 
-    /// <summary>All eleven features, in the canonical order of Derivation §4.10.</summary>
+    /// All eleven features, in canonical order.
     public static readonly ReadOnlyCollection<string> All = new(new[]
     {
         RevocationStatus, CertExpiry, IssuerTrust, KeyStrength, KeyUsageCompliance, CertAge,
         DeviceCompliance, NetworkClass, TimeOfDay, BehaviouralDeviation, TokenReplay,
     });
 
-    /// <summary>The six PKI signals  I_PKI, |I_PKI| = 6 (Derivation §1).</summary>
+    /// The six PKI-derived signals.
     public static readonly ReadOnlyCollection<string> Pki = new(new[]
     {
         RevocationStatus, CertExpiry, IssuerTrust, KeyStrength, KeyUsageCompliance, CertAge,
     });
 
-    /// <summary>The five contextual signals  I_ctx, |I_ctx| = 5 (Derivation §1).</summary>
+    /// The five contextual signals.
     public static readonly ReadOnlyCollection<string> Contextual = new(new[]
     {
         DeviceCompliance, NetworkClass, TimeOfDay, BehaviouralDeviation, TokenReplay,
     });
 
-    /// <summary>
-    /// The ten weighted features  replay is absent, folded into behaviour by §8.
-    /// Ordered by criticality (Derivation §18), which is also the order of Table 4.
-    /// </summary>
+    /// The ten weighted features. Token replay is absent here: it carries no independent
+    /// weight and is folded into behavioural deviation instead. Ordered by criticality.
     public static readonly ReadOnlyCollection<string> Weighted = new(new[]
     {
         RevocationStatus, CertExpiry, DeviceCompliance, BehaviouralDeviation, IssuerTrust,
@@ -77,29 +71,27 @@ public static class FeatureNames
     public static bool IsPki(string name) => Pki.Contains(name);
 }
 
-/// <summary>Decision thresholds and the floor offset  Derivation §10, §19.</summary>
+/// Decision thresholds and the floor offset.
 public sealed record ThresholdConfig(double AllowMax, double StepUpMax, double Epsilon)
 {
-    /// <summary>theta_low.</summary>
+    /// theta_low.
     public double ThetaLow => AllowMax;
 
-    /// <summary>theta_high.</summary>
+    /// theta_high.
     public double ThetaHigh => StepUpMax;
 
-    /// <summary>phi_S = theta_low + epsilon = 0.31.</summary>
+    /// phi_S = theta_low + epsilon = 0.31.
     public double StepUpFloorValue => ThetaLow + Epsilon;
 
-    /// <summary>phi_D = theta_high + epsilon = 0.66.</summary>
+    /// phi_D = theta_high + epsilon = 0.66.
     public double DenyFloorValue => ThetaHigh + Epsilon;
 
-    /// <summary>
-    /// The admissible range for epsilon collected from R1–R4 (Derivation §10):
-    /// 0 &lt; epsilon &lt;= min(theta_high - theta_low, 1 - theta_high).
-    /// </summary>
+    /// The admissible range for epsilon, so that a floor value always lands strictly
+    /// inside its intended band: 0 &lt; epsilon &lt;= min(theta_high - theta_low, 1 - theta_high).
     public double EpsilonUpperBound => Math.Min(ThetaHigh - ThetaLow, 1.0 - ThetaHigh);
 }
 
-/// <summary>A single Stage-2 override floor rule  Derivation §9.4.</summary>
+/// A single Stage-2 override floor rule.
 public sealed record FloorRule(
     string Name,
     string Feature,
@@ -109,15 +101,14 @@ public sealed record FloorRule(
     bool RequiresCompanion,
     string Derivation)
 {
-    /// <summary>
-    /// Every predicate has the form f_i(x) &gt;= t_i, defining an upward-closed
-    /// region (Derivation §9.2). Raising a coordinate can make a predicate fire,
-    /// never un-fire  which is what makes Phi monotone (Theorem 2(ii)).
-    /// </summary>
+    /// Every predicate has the form f_i(x) &gt;= t_i, defining an upward-closed region:
+    /// raising a coordinate can make it fire, never un-fire. That monotonicity is what
+    /// keeps the floor operator safe -- more evidence of risk can only raise the score,
+    /// never lower it.
     public bool FiresOn(double featureValue) => featureValue >= Trigger;
 }
 
-/// <summary>The floor operator's configuration  nine rules plus the companion constant tau.</summary>
+/// The floor operator's configuration -- nine rules plus the companion constant tau.
 public sealed record FloorConfig(double CompanionTau, ReadOnlyCollection<FloorRule> Rules)
 {
     public int DenyRuleCount => Rules.Count(r => r.Effect == FloorEffect.Deny);
@@ -129,24 +120,24 @@ public sealed record FloorConfig(double CompanionTau, ReadOnlyCollection<FloorRu
         ?? throw new RiskConfigException($"No floor rule named '{name}'.");
 }
 
-/// <summary>Key-strength map constants  Derivation §4.3.</summary>
+/// Key-strength map constants.
 public sealed record KeyStrengthConfig(
     double SigmaMin,
     double SigmaFail,
     ReadOnlyDictionary<string, double> AlgorithmBits)
 {
-    /// <summary>sigma_min - sigma_fail = 32 bits.</summary>
+    /// sigma_min - sigma_fail = 32 bits.
     public double Span => SigmaMin - SigmaFail;
 }
 
-/// <summary>Time-of-day map constants  Derivation §4.6.</summary>
+/// Time-of-day map constants.
 public sealed record TimeOfDayConfig(
     int BusinessHoursStart,
     int BusinessHoursEnd,
     double NormaliserHours,
     double AttainableMax);
 
-/// <summary>All feature-map constants and ordinal ladders.</summary>
+/// All feature-map constants and ordinal ladders.
 public sealed record FeatureConfig(
     double ExpiryReferenceHours,
     KeyStrengthConfig KeyStrength,
@@ -156,47 +147,42 @@ public sealed record FeatureConfig(
     ReadOnlyDictionary<string, double> KeyUsageLevels,
     ReadOnlyDictionary<string, double> RevocationLevels);
 
-/// <summary>
 /// Which feature space the probabilistic comparator consumes.
-/// <para>
-/// The thesis says Naive Bayes is fitted "on the same features" (§5.5, §6.3). That
-/// admits two readings, and the difference is real rather than cosmetic:
-/// </para>
-/// <list type="bullet">
-///   <item><b>ElevenRaw</b>  the eleven signals the engine observes, with
+/// "Fitted on the same features" admits two readings, and the difference is real
+/// rather than cosmetic:
+///   - ElevenRaw -- the eleven signals the engine observes, with
 ///   behavioural drift and token replay as separate inputs. This is the comparator
-///   seeing everything the Policy Engine sees.</item>
-///   <item><b>TenFolded</b>  the ten features the RiskGate <i>core</i> actually
-///   weights, with replay already folded into behaviour by §8. This is the reading
-///   Theorem 4 compares against, since Theorem 4 is a statement about the core.</item>
-/// </list>
-/// </summary>
+///   seeing everything the Policy Engine sees.
+///   - TenFolded -- the ten features the RiskGate core actually
+///   weights, with replay already folded into behavioural deviation. This is the
+///   reading the core-versus-comparator equivalence result compares against, since
+///   that result is a statement about the core.
 public enum NaiveBayesFeatureSpace
 {
-    /// <summary>All eleven signals of §1, replay carried separately.</summary>
+    /// All eleven signals, replay carried separately.
     ElevenRaw = 0,
 
-    /// <summary>The ten weighted features of §7, replay folded into behaviour by §8.</summary>
+    /// The ten weighted features, replay folded into behavioural deviation.
     TenFolded = 1,
 }
 
-/// <summary>Naive-Bayes comparator fitting parameters  Derivation §13, §23.4.</summary>
+/// Naive-Bayes comparator fitting parameters.
 public sealed record NaiveBayesConfig(
     int TrainingSeed,
     int TrainingSamplesPerFamily,
     double VarianceFloor,
     NaiveBayesFeatureSpace FeatureSpace);
 
-/// <summary>Replay-study protocol  Derivation §24.</summary>
+/// Replay-study protocol.
 public sealed record ReplayStudyConfig(int TrialsPerVector, ReadOnlyCollection<string> Vectors)
 {
     public int TotalTrials => TrialsPerVector * Vectors.Count;
 }
 
-/// <summary>Latency-study protocol  Derivation §26.3.</summary>
+/// Latency-study protocol.
 public sealed record LatencyStudyConfig(int Iterations, int WarmupIterations);
 
-/// <summary>Evaluation protocol constants  Derivation §21; Thesis §3.6.</summary>
+/// Evaluation protocol constants.
 public sealed record EvaluationConfig(
     int Seed,
     int SamplesPerRepeat,
@@ -210,11 +196,11 @@ public sealed record EvaluationConfig(
     LatencyStudyConfig LatencyStudy,
     NaiveBayesConfig NaiveBayes)
 {
-    /// <summary>80 x 50 = 4,000 decisions per scenario family.</summary>
+    /// 80 x 50 = 4,000 decisions per scenario family.
     public int DecisionsPerFamily => SamplesPerRepeat * Repeats;
 }
 
-/// <summary>An inclusive sampling range for one feature within a scenario.</summary>
+/// An inclusive sampling range for one feature within a scenario.
 public sealed record SamplingRange(double Min, double Max)
 {
     public bool IsPoint => Math.Abs(Max - Min) < 1e-12;
@@ -223,7 +209,7 @@ public sealed record SamplingRange(double Min, double Max)
         FormattableString.Invariant($"[{Min:0.####}, {Max:0.####}]");
 }
 
-/// <summary>One scenario family  Derivation §22.1; Thesis §3.3, Scenario Specifications appendix.</summary>
+/// One scenario family.
 public sealed record ScenarioDefinition(
     string Id,
     string Name,
@@ -231,15 +217,15 @@ public sealed record ScenarioDefinition(
     string Exercises,
     ReadOnlyDictionary<string, SamplingRange> Fixed);
 
-/// <summary>Supplementary (never-merged) scenario candidates  Derivation §26.1.</summary>
+/// Supplementary (never-merged) scenario candidates.
 public sealed record SupplementaryScenarioConfig(
     bool Enabled,
     ReadOnlyCollection<ScenarioDefinition> Scenarios);
 
-/// <summary>Static RBAC comparator configuration  Derivation §23.5.</summary>
+/// Static RBAC comparator configuration.
 public sealed record RbacConfig(string RequiredRole, bool RolePresentInEveryScenario);
 
-/// <summary>CAEP audit envelope configuration  Thesis §5.7.</summary>
+/// CAEP audit envelope configuration.
 public sealed record AuditConfig(
     string Format,
     string HashAlgorithm,
@@ -248,10 +234,8 @@ public sealed record AuditConfig(
     bool EmitFiredFloors,
     string LogPath);
 
-/// <summary>
 /// The complete, validated RiskGate configuration: the in-memory image of
 /// config/risk_config.yaml. Immutable once constructed.
-/// </summary>
 public sealed class RiskConfig
 {
     internal RiskConfig(
@@ -292,7 +276,8 @@ public sealed class RiskConfig
 
     public ThresholdConfig Thresholds { get; }
 
-    /// <summary>The ten weights w_i, Sum w_i = 1, w_i &gt;= 0 (Theorem 1).</summary>
+    /// The ten weights w_i: non-negative and summing to 1, so the linear core is a
+    /// convex combination of per-feature risk.
     public ReadOnlyDictionary<string, double> Weights { get; }
 
     public FeatureConfig Features { get; }
@@ -309,21 +294,24 @@ public sealed class RiskConfig
 
     public AuditConfig Audit { get; }
 
-    /// <summary>Where this configuration was loaded from (path, or the embedded resource marker).</summary>
+    /// Where this configuration was loaded from (path, or the embedded resource marker).
     public string Source { get; }
 
-    /// <summary>Weight of a feature, or 0 for token_replay which carries none (§8).</summary>
+    /// Weight of a feature, or 0 for token_replay, which carries no independent weight.
     public double WeightOf(string feature) =>
         Weights.TryGetValue(feature, out var w) ? w : 0.0;
 
-    /// <summary>max_j w_j  0.33, the revocation weight (Theorem 3).</summary>
+    /// max_j w_j -- 0.33, the revocation weight. The largest single weight in the
+    /// model, and the reason a convex combination alone cannot give any one feature
+    /// deny authority on its own.
     public double MaxWeight => Weights.Values.Max();
 
-    /// <summary>Sum over the six PKI features  C6 requires this to exceed 0.50.</summary>
+    /// Sum over the six PKI features. Expected to exceed 0.50, reflecting that
+    /// certificate lifecycle state should dominate the score.
     public double PkiWeightMass =>
         Weights.Where(kv => FeatureNames.IsPki(kv.Key)).Sum(kv => kv.Value);
 
-    /// <summary>Weights in descending order  the criticality ladder of §12.</summary>
+    /// Weights in descending order of criticality.
     public IReadOnlyList<KeyValuePair<string, double>> WeightsByCriticality =>
         FeatureNames.Weighted.Select(f => new KeyValuePair<string, double>(f, Weights[f])).ToList();
 
@@ -333,10 +321,9 @@ public sealed class RiskConfig
             string.Equals(s.Name, idOrName, StringComparison.OrdinalIgnoreCase))
         ?? throw new RiskConfigException($"No scenario '{idOrName}'.");
 
-    /// <summary>
-    /// Floor rules that read <paramref name="feature"/>. Expiry returns two
-    /// (§9.4 "the expiry pair"); every other feature returns at most one.
-    /// </summary>
+    /// Floor rules that read feature. Expiry returns two -- a
+    /// step-up floor for near-expiry and a deny floor for outright expiry; every
+    /// other feature returns at most one.
     public IReadOnlyList<FloorRule> FloorsReading(string feature) =>
         Floors.Rules.Where(r => r.Feature == feature).ToList();
 
@@ -351,12 +338,12 @@ public sealed class RiskConfig
         return $"RiskConfig({versions}, {bands}, {shape}, src={Source})";
     }
 
-    /// <summary>Formats a double the way the derivation prints it  invariant culture, no locale commas.</summary>
+    /// Formats a double for display: invariant culture, no locale-specific thousands separators.
     public static string Fmt(double value, string format = "0.####") =>
         value.ToString(format, CultureInfo.InvariantCulture);
 }
 
-/// <summary>Raised when the configuration is missing, malformed, or violates a proved invariant.</summary>
+/// Raised when the configuration is missing, malformed, or violates a proved invariant.
 public sealed class RiskConfigException : Exception
 {
     public RiskConfigException(string message)

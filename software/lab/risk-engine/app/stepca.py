@@ -4,7 +4,7 @@ In the laboratory the certification authority itself serves the responder role; 
 separate OCSP container is deployed. This module is the engine's client for it.
 
 The important property is what happens when the authority **cannot** be reached, and
-the answer is the one the whole of S4.8 is about: ``unknown``, never ``good``. Where
+the answer is ``unknown``, never ``good``. Where
 most TLS clients soft-fail -- proceeding as though an unreachable responder had
 answered "good" -- this returns an answer that scores 0.5 and contributes 0.165 to the
 core. The uncertainty appears in the score and in the audit envelope instead of

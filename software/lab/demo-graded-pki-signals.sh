@@ -9,7 +9,7 @@
 #
 # The Policy Engine reads six graded signals off each and reaches three
 # different decisions, because "valid" is not the same as "in good operational
-# posture". That difference is the dissertation.
+# posture". That difference is what graded risk scoring exists to capture.
 #
 #     docker run --rm --network riskgate_riskgate \
 #       -v riskgate_nginx-certs:/certs \

@@ -14,10 +14,8 @@ using RiskGate.Core.Verification;
 
 namespace RiskGate.Desktop;
 
-/// <summary>
 /// The client's single window. Six views over the artefact: stack lifecycle,
 /// evaluation, the scenario explorer, ablation, derivation verification and audit.
-/// </summary>
 public partial class MainWindow : Window
 {
     private readonly RiskConfig _config;
@@ -57,11 +55,11 @@ public partial class MainWindow : Window
         catch (RiskConfigException ex)
         {
             // A configuration that fails validation is not something to work around:
-            // it means the shipped artefact would be scoring with a policy the
-            // derivation forbids. Say so plainly and stop.
+            // it means the shipped artefact would be scoring with a policy that
+            // violates a required invariant. Say so plainly and stop.
             MessageBox.Show(
                 $"The configuration could not be loaded:\n\n{ex.Message}",
-                "RiskGate  configuration error",
+                "RiskGate -- configuration error",
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
 
@@ -159,11 +157,11 @@ public partial class MainWindow : Window
             var report = await Task.Run(() => new EvaluationHarness(_config).Run(seed, repeats, samples));
 
             var sb = new StringBuilder();
-            sb.AppendLine("Table 6  per-scenario decisions");
+            sb.AppendLine("Table 6 -- per-scenario decisions");
             sb.AppendLine();
             sb.AppendLine(EvaluationHarness.RenderPerScenarioTable(report));
             sb.AppendLine();
-            sb.AppendLine("Table 7  headline accuracy");
+            sb.AppendLine("Table 7 -- headline accuracy");
             sb.AppendLine();
             sb.AppendLine(EvaluationHarness.RenderHeadlineTable(report));
             sb.AppendLine();
@@ -183,7 +181,7 @@ public partial class MainWindow : Window
             }
 
             sb.AppendLine();
-            sb.AppendLine("  Confusion matrix  weighted model");
+            sb.AppendLine("  Confusion matrix -- weighted model");
             sb.AppendLine();
             sb.AppendLine(report.Weighted.Confusion.Render());
 
@@ -204,15 +202,15 @@ public partial class MainWindow : Window
             var result = await Task.Run(() => new ReplayStudy(_config).Run(seed));
 
             var sb = new StringBuilder();
-            sb.AppendLine("Table 8  token-replay study");
+            sb.AppendLine("Token-replay study");
             sb.AppendLine();
             sb.AppendLine(result.Render());
             sb.AppendLine();
-            sb.AppendLine("  P17. A replay cannot land in Allow. f_replay = 1 forces f_behav = 1 >= 0.95");
-            sb.AppendLine("  through the §8 fold, which fires the behavioural step-up floor, so Φ >= 0.31");
-            sb.AppendLine("  and by Theorem 2(iii) S >= 0.31 > θ_low. These are not sample statistics: the");
-            sb.AppendLine("  monotone floor construction makes them certainties for ANY values of the other");
-            sb.AppendLine("  ten features. The three vectors differ in the regime those ten are drawn from,");
+            sb.AppendLine("  A replay cannot land in Allow. f_replay = 1 forces f_behav = 1 >= 0.95 through");
+            sb.AppendLine("  the replay fold, which fires the behavioural step-up floor, so Φ >= 0.31 and");
+            sb.AppendLine("  therefore S >= 0.31 > θ_low. These are not sample statistics: the monotone");
+            sb.AppendLine("  floor construction makes them certainties for ANY values of the other ten");
+            sb.AppendLine("  features. The three vectors differ in the regime those ten are drawn from,");
             sb.AppendLine("  which is what makes them independent tests rather than one experiment thrice.");
 
             EvaluationOutput.Text = sb.ToString();
@@ -240,7 +238,7 @@ public partial class MainWindow : Window
             ScenarioPresetBox.Items.Add($"{scenario.Id}  {scenario.Name}  (expects {Label(scenario.Expected)})");
         }
 
-        ScenarioPresetBox.Items.Add("S17.4  accumulation region (no floor fires)");
+        ScenarioPresetBox.Items.Add("Accumulation region (no single floor fires)");
         ScenarioPresetBox.SelectedIndex = 0;
     }
 
@@ -255,7 +253,7 @@ public partial class MainWindow : Window
             {
                 Text = weight > 0
                     ? FormattableString.Invariant($"{feature}   (w = {weight:F2})")
-                    : $"{feature}   (no weight  folded by §8)",
+                    : $"{feature}   (no weight -- folded into behavioural deviation)",
                 FontSize = 12,
                 FontWeight = FontWeights.SemiBold,
             };
@@ -342,8 +340,8 @@ public partial class MainWindow : Window
             }
             else
             {
-                // The §17.4 accumulation region: every rule says fine, the aggregate
-                // says check again.
+                // The accumulation region: every rule says fine, the aggregate says
+                // check again.
                 foreach (var (feature, value) in new (string, double)[]
                          {
                              (FeatureNames.CertExpiry, 0.375),
@@ -368,22 +366,16 @@ public partial class MainWindow : Window
         await ScoreCurrentVectorAsync();
     }
 
-    /// <summary>
     /// Score the current slider positions and display the result.
-    /// <para>
     /// Dragging a slider raises ValueChanged many times a second, and each one starts
     /// an HTTP round trip. Without the guards below those replies race: a reply for an
     /// earlier slider position can arrive after a later one and overwrite it, leaving
     /// the screen showing a decision that does not belong to the sliders the user is
     /// looking at. For an artefact whose entire claim is that a displayed decision is
     /// traceable to the features that produced it, that is not a cosmetic problem.
-    /// </para>
-    /// <para>
     /// Two guards, because either alone leaves a gap. Cancellation stops the superseded
     /// request; the generation counter discards any reply that still arrives, since a
     /// response already in flight cannot be recalled.
-    /// </para>
-    /// </summary>
     private async Task ScoreCurrentVectorAsync()
     {
         var generation = Interlocked.Increment(ref _scoreGeneration);
@@ -431,7 +423,7 @@ public partial class MainWindow : Window
 
         OriginText.Text = result.Origin == ScoreOrigin.Engine
             ? $"decided by the Policy Engine at {_engine.BaseUrl}"
-            : "⚠ the engine was unreachable  decided by the LOCAL model, shown for continuity only";
+            : "⚠ the engine was unreachable -- decided by the LOCAL model, shown for continuity only";
 
         OriginText.Foreground = result.Origin == ScoreOrigin.Engine
             ? (Brush)FindResource("InkMuted")
@@ -457,7 +449,7 @@ public partial class MainWindow : Window
 
         if (result.FiredFloors.Count == 0)
         {
-            sb.AppendLine("  No floor fired. Φ = 0, so S = S_lin exactly (Theorem 2 (iv)):");
+            sb.AppendLine("  No floor fired. Φ = 0, so S = S_lin exactly:");
             sb.AppendLine("  on nominal traffic the score is the auditable weighted sum, with no hidden floor.");
         }
         else
@@ -479,7 +471,7 @@ public partial class MainWindow : Window
 
             if (result.CoreOnlyDecision != result.Decision)
             {
-                sb.AppendLine("  The floor was decisive  this is Theorem 3 in the flesh.");
+                sb.AppendLine("  The floor was decisive -- the linear core alone would not have reached this verdict.");
             }
         }
 
@@ -574,10 +566,10 @@ public partial class MainWindow : Window
 
         sb.AppendLine();
         var revocation = body.GetProperty("revocation");
-        sb.AppendLine("Revocation  the one signal not carried on the certificate");
+        sb.AppendLine("Revocation -- the one signal not carried on the certificate");
         sb.AppendLine($"  status : {revocation.GetProperty("status").GetString()}");
         sb.AppendLine($"  detail : {revocation.GetProperty("detail").GetString()}");
-        sb.AppendLine("  fail mode: visible  an unreachable responder registers in the score");
+        sb.AppendLine("  fail mode: visible -- an unreachable responder registers in the score");
         sb.AppendLine("             rather than becoming an invisible pass.");
         sb.AppendLine();
 
@@ -613,7 +605,7 @@ public partial class MainWindow : Window
         {
             // The specific reason, not a blanket "unreachable". These endpoints are
             // guarded, so the likeliest failure is a refusal by a perfectly healthy
-            // engine  and reporting that as an outage sends the reader to the wrong
+            // engine -- and reporting that as an outage sends the reader to the wrong
             // service entirely.
             PkiOutput.Text = outcome.Failure;
             return;
@@ -625,7 +617,7 @@ public partial class MainWindow : Window
             $"serial {_lastInspectedSerial} is now {status}.",
             string.Empty,
             "Effective on the NEXT request. Nothing has been re-authenticated, no session",
-            "has ended and no token has expired  only the certificate's lifecycle state",
+            "has ended and no token has expired -- only the certificate's lifecycle state",
             "has changed. Inspect the same certificate again to see the decision move.",
         };
 
@@ -647,7 +639,7 @@ public partial class MainWindow : Window
             var result = await Task.Run(() => new AblationStudy(_config).Run(seed, repeats, samples));
 
             var sb = new StringBuilder();
-            sb.AppendLine("Figure 3  leave-one-feature-out ablation");
+            sb.AppendLine("Figure 3 -- leave-one-feature-out ablation");
             sb.AppendLine();
             sb.AppendLine(result.Render());
             sb.AppendLine();
@@ -684,10 +676,10 @@ public partial class MainWindow : Window
                 study.Run(AblationReading.KeepFloorsAndReadZero, seed, 5, 40));
 
             var sb = new StringBuilder();
-            sb.AppendLine("§14 warning 4  the two readings of \"remove a feature\"");
+            sb.AppendLine("The two readings of \"remove a feature\"");
             sb.AppendLine();
             sb.AppendLine("  (a) drop the feature AND every floor predicate that reads it");
-            sb.AppendLine("  (b) keep the floor table, evaluate the missing feature as 0 (after the §8 fold)");
+            sb.AppendLine("  (b) keep the floor table, evaluate the missing feature as 0 (after the replay fold)");
             sb.AppendLine();
             sb.AppendLine("  feature                  reading (a)   reading (b)   agree?");
             sb.AppendLine("  -------------------------------------------------------------");
@@ -702,15 +694,14 @@ public partial class MainWindow : Window
             }
 
             sb.AppendLine();
-            sb.AppendLine("  They coincide for all ten WEIGHTED features, for the reason §14 gives: every");
-            sb.AppendLine("  floor threshold is strictly positive (the smallest is 0.4), so a feature read");
-            sb.AppendLine("  as zero never fires its own floor.");
+            sb.AppendLine("  They coincide for all ten WEIGHTED features: every floor threshold is strictly");
+            sb.AppendLine("  positive (the smallest is 0.4), so a feature read as zero never fires its own");
+            sb.AppendLine("  floor.");
             sb.AppendLine();
             sb.AppendLine("  They do NOT coincide on token_replay, and cannot. Replay carries no weight and");
             sb.AppendLine("  no floor of its own, so reading (b) changes nothing at all and scores Δ = 0,");
-            sb.AppendLine("  whereas reading (a) removes the §8 fold and collapses the token_replay family");
-            sb.AppendLine("  for Δ = 4/27. That is not a contradiction of the derivation  it is §14 warning 1");
-            sb.AppendLine("  (\"the replay row is not comparable\") showing up in the arithmetic.");
+            sb.AppendLine("  whereas reading (a) removes the replay fold and collapses the token_replay");
+            sb.AppendLine("  family for Δ = 4/27 -- the replay row is simply not comparable with the rest.");
 
             AblationOutput.Text = sb.ToString();
         });
@@ -755,11 +746,11 @@ public partial class MainWindow : Window
     // reported figure was measured under.
     //
     // It writes to docs\results\generated\<run>, never over docs\results itself. Two of
-    // the nine outputs -- latency.csv and the latency rows of RESULTS.txt -- are timed on
+    // the nine outputs -- latency.csv and the latency rows of RESULTS.md -- are timed on
     // the machine doing the run, so they differ every time by construction. The copies
-    // in docs\results are the ones Chapter 6 quotes, and a button that overwrote them
-    // would silently move a published figure. That is not hypothetical: the UI smoke
-    // test invokes every button it can find, and did exactly that.
+    // in docs\results are the published reference figures, and a button that overwrote
+    // them would silently move a published result. That is not hypothetical: the UI
+    // smoke test invokes every button it can find, and did exactly that.
     private async void OnExportResults(object sender, RoutedEventArgs e)
     {
         EvaluationOutput.Text = "Regenerating the result set from the model…";
@@ -780,23 +771,23 @@ public partial class MainWindow : Window
             }
 
             sb.AppendLine();
-            sb.AppendLine("docs\\results itself is left untouched: it holds the measured set the");
-            sb.AppendLine("dissertation reports, and latency is timed live so it cannot be reproduced");
-            sb.AppendLine("byte-for-byte on another machine or another run.");
+            sb.AppendLine("docs\\results itself is left untouched: it holds the published measured set,");
+            sb.AppendLine("and latency is timed live so it cannot be reproduced byte-for-byte on another");
+            sb.AppendLine("machine or another run.");
 
             EvaluationOutput.Text = sb.ToString();
         });
     }
 
-    // Redraws the five figures the dissertation prints, from docs\results\*.csv, by
-    // running the repository's own generator in the container it pins.
+    // Redraws the five published figures from docs\results\*.csv, by running the
+    // repository's own generator in the container it pins.
     //
     // Not reimplemented in C#, deliberately. run.sh pins matplotlib==3.9.2 so the same data
-    // redraws the same image, and the five PNGs embedded in the dissertation came out of
-    // that pinned generator -- regenerating them here reproduces them byte for byte. Any
-    // redraw through a different graphics stack would produce figures that no longer
-    // match the ones printed in the document, which is the opposite of what a "regenerate
-    // the figures" button is for.
+    // redraws the same image, and the five published PNGs came out of that pinned
+    // generator -- regenerating them here reproduces them byte for byte. Any redraw
+    // through a different graphics stack would produce figures that no longer match
+    // the published ones, which is the opposite of what a "regenerate the figures"
+    // button is for.
     //
     //   Figure 1  figure-4-1-architecture.png        eight-layer reference architecture
     //   Figure 2  figure-6-1-roc.png                 ROC, three comparators
@@ -859,10 +850,10 @@ public partial class MainWindow : Window
 
     // Builds docs\results\RiskGate-Figures.xlsx: every figure's data on its own sheet,
     // with a native Excel chart bound to those cells. Same four CSVs the PNGs are drawn
-    // from, so the workbook, the images and the tables in Chapter 6 cannot disagree.
+    // from, so the workbook, the images and the published tables cannot disagree.
     //
-    // It is an addition, not a replacement. The dissertation embeds the PNGs, and a
-    // workbook cannot be embedded in a page; what it gives a reader is the ability to
+    // It is an addition, not a replacement. The published report embeds the PNGs, and
+    // a workbook cannot be embedded in a page; what it gives a reader is the ability to
     // sort, filter and re-plot the numbers behind a figure without leaving the file.
     private async void OnBuildWorkbook(object sender, RoutedEventArgs e)
     {
@@ -916,9 +907,9 @@ public partial class MainWindow : Window
     }
 
     // Runs the xUnit suite and reports what it actually returned. Shelling out to the
-    // SDK rather than hosting the test framework in-process: the number the thesis
-    // reports is the number `dotnet test` prints, and a bespoke in-process runner could
-    // count differently while looking authoritative.
+    // SDK rather than hosting the test framework in-process: the published number is
+    // the number `dotnet test` prints, and a bespoke in-process runner could count
+    // differently while looking authoritative.
     private async void OnRunUnitTests(object sender, RoutedEventArgs e)
     {
         EvaluationOutput.Text = "Running the xUnit suite. This takes about ninety seconds…";
@@ -959,9 +950,9 @@ public partial class MainWindow : Window
     // need. No model logic is duplicated by either surface: both call the same
     // HostProbe, which is why the window and the published CSV cannot disagree.
     //
-    // The installer publishes both executables into one directory, so a sibling file is
-    // the normal case; the other two paths are the development tree, where the projects
-    // build side by side under src\.
+    // A published, self-contained deployment places both executables in one directory,
+    // so a sibling file is the normal case; the other two paths are the development
+    // tree, where the projects build side by side under src\.
     private void OnOpenRealCertificateCheck(object sender, RoutedEventArgs e)
     {
         if (Process.GetProcessesByName("RiskGate.ProbeUi").Length > 0)
@@ -993,7 +984,7 @@ public partial class MainWindow : Window
                 "Real-certificate window opened." + Environment.NewLine +
                 Environment.NewLine +
                 "It scores a live host, or a certificate file, against the same six PKI features" + Environment.NewLine +
-                "used here  beside the verdict Windows itself reaches. Its Back button returns" + Environment.NewLine +
+                "used here -- beside the verdict Windows itself reaches. Its Back button returns" + Environment.NewLine +
                 "to this window.";
         }
         catch (Exception ex)
@@ -1127,22 +1118,16 @@ public partial class MainWindow : Window
         _ => (_config.Evaluation.Repeats, _config.Evaluation.SamplesPerRepeat, "full"),
     };
 
-    /// <summary>
     /// The seed in the seed box, or the configured default when it is not a number.
-    /// <para>
-    /// <b>UI thread only.</b> This reads a WPF control, so it must not be called from
-    /// inside a <c>Task.Run</c>. Every study handler therefore reads the seed before
+    /// UI thread only. This reads a WPF control, so it must not be called from
+    /// inside a Task.Run. Every study handler therefore reads the seed before
     /// starting background work and captures the value.
-    /// </para>
-    /// <para>
-    /// The explicit <see cref="System.Windows.Threading.DispatcherObject.VerifyAccess"/>
+    /// The explicit System.Windows.Threading.DispatcherObject.VerifyAccess
     /// below is not redundant with the check WPF already performs. Without it the
-    /// violation surfaces from wherever <c>SeedBox.Text</c> happens to be touched, as a
+    /// violation surfaces from wherever SeedBox.Text happens to be touched, as a
     /// bare "the calling thread cannot access this object" with no indication of which
-    /// object or why  which is exactly how this shipped, failing the replay study on a
+    /// object or why -- which is exactly how this shipped, failing the replay study on a
     /// background thread. With it, the failure names this method.
-    /// </para>
-    /// </summary>
     private int ParsedSeed()
     {
         VerifyAccess();
@@ -1205,15 +1190,13 @@ public partial class MainWindow : Window
         }
     }
 
-    /// <summary>
     /// Busy scope for a long action that must not freeze the rest of the window.
-    /// <see cref="WithBusyAsync"/> disables every button in the client, which is right
+    /// WithBusyAsync disables every button in the client, which is right
     /// for an operation measured in seconds and wrong for one measured in minutes: the
     /// regeneration and the test suite both outlive any reasonable wait, and disabling
-    /// the whole UI behind them makes every other view unusable  and unreachable to
+    /// the whole UI behind them makes every other view unusable -- and unreachable to
     /// the UI-driven test suite, which reads a disabled button as a failure rather than
     /// as a busy one. Only the button that started the work is disabled here.
-    /// </summary>
     private async Task WithSenderBusyAsync(object sender, string activity, Func<Task> work)
     {
         var button = sender as Button;

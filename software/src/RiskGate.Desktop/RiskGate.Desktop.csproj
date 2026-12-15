@@ -26,9 +26,8 @@
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
 
-    <!-- Shared with the installer and the bootstrapper, so the executable, its
-         shortcuts, the Add/Remove Programs entry and the setup window all carry
-         the same mark. -->
+    <!-- Shared across every RiskGate executable, so the taskbar and the
+         Add/Remove Programs entry all carry the same mark. -->
     <ApplicationIcon>..\RiskGate.ico</ApplicationIcon>
 
     <!--

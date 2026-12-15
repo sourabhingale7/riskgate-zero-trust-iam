@@ -4,15 +4,11 @@ using System.Text;
 
 namespace RiskGate.Desktop;
 
-/// <summary>
 /// Drives the Compose stack from the client, so an operator who prefers not to work
 /// from the command line still gets exactly the documented behaviour.
-/// <para>
-/// Every method shells out to the same <c>docker compose</c> invocations Appendix F
-/// documents. Nothing is done here that cannot also be done by typing the command,
-/// which is what keeps the reproduction instructions honest.
-/// </para>
-/// </summary>
+/// Every method shells out to the same documented docker compose invocations.
+/// Nothing is done here that cannot also be done by typing the command, which is
+/// what keeps the reproduction instructions honest.
 public sealed class DockerStackController
 {
     private readonly string _repositoryRoot;
@@ -21,7 +17,7 @@ public sealed class DockerStackController
 
     public string ComposeFile => Path.Combine(_repositoryRoot, "lab", "docker-compose.yml");
 
-    /// <summary>True when a docker-compose.yml can be found where it is expected.</summary>
+    /// True when a docker-compose.yml can be found where it is expected.
     public bool ComposeFileExists => File.Exists(ComposeFile);
 
     public Task<ProcessOutcome> UpAsync(IProgress<string>? progress = null, CancellationToken cancellationToken = default)
@@ -37,11 +33,11 @@ public sealed class DockerStackController
         string service, int tail = 200, IProgress<string>? progress = null, CancellationToken cancellationToken = default)
         => RunAsync($"compose -f \"{ComposeFile}\" logs --tail {tail} {service}", progress, cancellationToken);
 
-    /// <summary>Runs the containerised pytest suite, exactly as Appendix F step 3 documents.</summary>
+    /// Runs the containerised pytest suite, exactly as documented.
     public Task<ProcessOutcome> RunPytestAsync(IProgress<string>? progress = null, CancellationToken cancellationToken = default)
         => RunAsync($"compose -f \"{ComposeFile}\" exec -T risk-engine pytest tests/ -q", progress, cancellationToken);
 
-    /// <summary>Whether the Docker daemon is reachable at all.</summary>
+    /// Whether the Docker daemon is reachable at all.
     public async Task<bool> DockerAvailableAsync(CancellationToken cancellationToken = default)
     {
         try
@@ -135,10 +131,8 @@ public sealed class DockerStackController
         }
     }
 
-    /// <summary>
     /// Walks up from the executing assembly to find the repository root, identified
     /// by the presence of both the configuration and the Compose file.
-    /// </summary>
     public static string DiscoverRepositoryRoot()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
@@ -158,7 +152,7 @@ public sealed class DockerStackController
     }
 }
 
-/// <summary>The exit code and combined output of a child process.</summary>
+/// The exit code and combined output of a child process.
 public sealed record ProcessOutcome(int ExitCode, string Output)
 {
     public bool Succeeded => ExitCode == 0;

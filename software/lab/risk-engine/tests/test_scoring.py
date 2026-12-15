@@ -1,8 +1,8 @@
 """The feature maps, the fold, the floors and the banding rule.
 
 The Python counterpart of ``FeatureMapTests.cs`` and ``ScoringTests.cs``. The worked
-examples of Derivation S17 are computed here to the same digits the .NET engine
-produces, which is the operational meaning of "both engines read the same file".
+examples are computed here to the same digits the .NET engine produces, which is the
+operational meaning of "both engines read the same file".
 """
 
 from __future__ import annotations
@@ -42,7 +42,7 @@ def _only(feature: str, value: float = 1.0):
 
 
 # ==========================================================================
-# S4.1 -- the saturating ramp
+# The saturating ramp
 # ==========================================================================
 
 
@@ -64,7 +64,7 @@ def test_cert_expiry_is_non_increasing(maps):
 
 
 # ==========================================================================
-# S4.2 -- the ratio to the certificate's own window
+# The ratio to the certificate's own window
 # ==========================================================================
 
 
@@ -87,7 +87,7 @@ def test_cert_age_rejects_a_non_positive_lifetime(maps):
 
 
 # ==========================================================================
-# S4.3 -- the security-level deficit
+# The security-level deficit
 # ==========================================================================
 
 
@@ -113,7 +113,7 @@ def test_an_unknown_algorithm_is_rejected_rather_than_guessed(maps):
 
 
 # ==========================================================================
-# S4.4 -- the ordinal ladders
+# The ordinal ladders
 # ==========================================================================
 
 
@@ -149,7 +149,7 @@ def test_the_ladders_are_strictly_increasing(maps):
 
 
 # ==========================================================================
-# S4.5, S4.6, S4.7, S4.8, S4.9
+# The remaining feature maps
 # ==========================================================================
 
 
@@ -213,7 +213,7 @@ def test_revocation_is_the_fail_visible_indicator(maps, state, expected):
 
 
 def test_an_unreachable_responder_registers_without_denying(config, maps, scorer):
-    """S4.8: 0.165 into the core -- visible, but not on its own an escalation."""
+    """Fail-visible revocation: 0.165 into the core -- visible, but not on its own an escalation."""
     contribution = config.weight_of(cfg.REVOCATION_STATUS) * maps.revocation("unknown")
     assert contribution == pytest.approx(0.165, abs=1e-12)
 
@@ -238,7 +238,7 @@ def test_clip_refuses_nan_rather_than_propagating_it():
 
 
 # ==========================================================================
-# S8 -- the replay fold
+# The replay fold
 # ==========================================================================
 
 
@@ -250,7 +250,7 @@ def test_the_fold_takes_the_maximum(raw, replay, expected):
 
 
 def test_max_is_the_smallest_t_conorm():
-    """P5: every admissible OR returns at least max(a, b)."""
+    """Every admissible fuzzy-OR returns at least max(a, b)."""
     for i in range(21):
         for j in range(21):
             a, b = i / 20.0, j / 20.0
@@ -266,7 +266,7 @@ def test_a_confirmed_replay_saturates_the_behavioural_channel(scorer):
 
 
 # ==========================================================================
-# S17 -- the worked examples, every digit shown
+# The worked examples, every digit shown
 # ==========================================================================
 
 
@@ -359,7 +359,7 @@ def test_example_5_nominal_noise_falls_back_into_allow(scorer):
 
 
 # ==========================================================================
-# S22.2 -- all seven scenarios, longhand
+# All seven scenarios, longhand
 # ==========================================================================
 
 
@@ -392,7 +392,7 @@ def test_s1_the_nominal_path_is_decided_by_the_core_alone(scorer):
 
 
 # ==========================================================================
-# S9 -- the floor operator
+# The floor operator
 # ==========================================================================
 
 
@@ -441,7 +441,7 @@ def test_the_issuer_is_not_its_own_companion(scorer):
 
 
 # ==========================================================================
-# Theorem 2 and P17
+# Floor safety and the replay guarantee
 # ==========================================================================
 
 
@@ -487,7 +487,7 @@ def test_p17_a_replay_can_never_land_in_allow(config, scorer):
 
 
 # ==========================================================================
-# S10 -- banding
+# Banding
 # ==========================================================================
 
 

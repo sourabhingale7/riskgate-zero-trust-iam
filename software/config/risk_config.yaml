@@ -9,13 +9,13 @@
 #     container at /config/risk_config.yaml).
 #
 # Neither implementation may hard-code a weight, threshold, floor, constant or
-# sampling range. Every value below is cross-referenced to the section of
-# "Derivation of the RiskGate Scoring Model -- Worked Longhand, From Scratch"
-# (v8) and to the dissertation (v9) that derives or pins it.
+# sampling range. Every value below is set once here and consumed by both
+# engines, with the mathematical relationship each value must satisfy checked
+# at load time.
 #
 # Changing a value here changes both engines simultaneously, and will be caught
 # by the 236 runtime derivation invariants (DerivationVerifier) if it breaks a
-# relationship the derivation proves.
+# required relationship.
 #
 # This file is deliberately ASCII-only. It crosses a Windows host, a Linux
 # container, a YAML parser in two languages and several editors; section marks
@@ -27,14 +27,14 @@
 # its numbers. Nothing is validated against them; the invariants pin the values
 # themselves, which is why the labels could drift this far without a test noticing.
 schema_version: 1
-derivation_version: 13         # RiskGate_Derivation_v13_Handwritten
-thesis_version: 13             # versioned as one set with the derivation
+derivation_version: 13         # tracks the model's internal design revision
+thesis_version: 13             # versioned as one set with derivation_version
 
 # -----------------------------------------------------------------------------
-# Decision thresholds -- Derivation S10, S19; Thesis Eq. (4.5)-(4.7)
+# Decision thresholds
 # -----------------------------------------------------------------------------
 #   theta_low  = 0.30 : sandwiched by C2 (< w_rev = 0.33) and C4 (>= w2+w3 = 0.29)
-#   theta_high = 0.65 : max-headroom midpoint, (1 + theta_low) / 2   [P13]
+#   theta_high = 0.65 : max-headroom midpoint, (1 + theta_low) / 2
 #   epsilon    = 0.01 : any value in (0, 0.35] admissible; 0.01 is inside by 35x
 # -----------------------------------------------------------------------------
 thresholds:
@@ -43,14 +43,14 @@ thresholds:
   epsilon: 0.01                # floor offset
 
 # -----------------------------------------------------------------------------
-# Feature weights -- Derivation S18 (constraint system C1-C7); Thesis Table 4
+# Feature weights (constraint system C1-C7)
 # -----------------------------------------------------------------------------
 # Listed in criticality order:
 #   revocation > expiry > device > behaviour > issuer = network
 #            > key strength = key usage > age = time
 # Ten coefficients govern eleven features: token_replay carries no weight of its
-# own and is folded into behavioural_deviation by a maximum (S8, Eq. 4.3).
-# Sum is exactly 1.00 (C1 / Theorem 1).
+# own and is folded into behavioural_deviation by a maximum.
+# Sum is exactly 1.00 (C1).
 # -----------------------------------------------------------------------------
 weights:
   revocation_status: 0.33
@@ -65,17 +65,17 @@ weights:
   time_of_day: 0.02
 
 # -----------------------------------------------------------------------------
-# Feature-map constants -- Derivation S4.1-S4.9; Thesis Appendix C (Table 12)
+# Feature-map constants
 # -----------------------------------------------------------------------------
 features:
 
-  # S4.1 -- saturating ramp, f(q) = clip(1 - q / q_ref).
+  # The saturating ramp, f(q) = clip(1 - q / q_ref).
   # q_ref is SOLVED, not chosen: the policy anchor f(24 h) = 0.4 gives
   # 24 / q_ref = 0.6, hence q_ref = 40 h. The loader re-derives and asserts this.
   cert_expiry:
     reference_hours: 40.0
 
-  # S4.3 -- security-level deficit,
+  # The security-level deficit,
   #         f(sigma) = clip((sigma_min - sigma) / (sigma_min - sigma_fail)).
   key_strength:
     sigma_min: 112.0           # minimum acceptable effective security bits
@@ -89,15 +89,15 @@ features:
       ECDSA-P384: 192
       ECDSA-P521: 260
 
-  # S4.4 -- ordinal maps. The mathematics forces only the order; the placements
-  # are policy, deliberately spaced against the S9.4 floor triggers.
+  # Ordinal maps. The mathematics forces only the order; the placements
+  # are policy, deliberately spaced against the floor triggers.
   issuer_trust:
     levels:
       internal: 0.00           # internal enterprise CA
       public: 0.30             # public / commercial CA
       unknown: 1.00            # unknown or untrusted issuer
     # The hole between 0.30 and 1.00 is deliberate: f_issuer >= 0.5 is reachable
-    # ONLY through `unknown`. Obligation O3 asserts it; the loader enforces it.
+    # ONLY through `unknown`. Rule O3 asserts it; the loader enforces it.
 
   network_class:
     levels:
@@ -113,7 +113,7 @@ features:
       mismatch: 0.50
       critical_violation: 1.00
 
-  # S4.8 -- fail-visible revocation encoding. 0.5 registers responder uncertainty
+  # Fail-visible revocation encoding. 0.5 registers responder uncertainty
   # (0.33 x 0.5 = 0.165 into the core) without denying outright on an
   # infrastructure hiccup, and without the silent soft-fail that turns an
   # unreachable responder into an invisible pass.
@@ -123,96 +123,95 @@ features:
       unknown: 0.5             # OCSP responder answers "unknown" / unreachable
       revoked: 1.0
 
-  # S4.2 -- ratio to the certificate's own lifetime, f = clip(t / T).
+  # The ratio to the certificate's own lifetime, f = clip(t / T).
   cert_age: {}
 
-  # S4.5 -- weighted share of failed endpoint posture checks.
+  # The weighted share of failed endpoint posture checks.
   device_compliance: {}
 
-  # S4.6 -- circular distance to business hours, f = clip(d(h) / 12).
+  # Circular distance to business hours, f = clip(d(h) / 12).
   time_of_day:
     business_hours_start: 9
     business_hours_end: 17
     normaliser_hours: 12.0     # stays 12 so the map survives a change of window
     attainable_max: 0.6666666666666666   # 8/12 at 01:00; the upper clip never engages
 
-  # S4.7 -- squashed Mahalanobis distance, f = 1 - exp(-d^2 / 2).
+  # The squashed Mahalanobis distance, f = 1 - exp(-d^2 / 2).
   behavioural_deviation: {}
 
-  # S4.9 -- binary indicator, folded into behaviour by max (S8).
+  # Binary indicator, folded into behaviour by max.
   token_replay: {}
 
 # -----------------------------------------------------------------------------
-# Stage-2 Zero-Trust override floors -- Derivation S9.4; Thesis Table 3, Appendix D
+# Stage-2 Zero-Trust override floors
 # -----------------------------------------------------------------------------
 # Nine rules: three Deny at theta_high + epsilon = 0.66, six Step-up at
-# theta_low + epsilon = 0.31. The floor values have NO independent freedom
-# (S20); FloorValuesHaveNoFreedom asserts every floor equals its theta + epsilon.
+# theta_low + epsilon = 0.31. The floor values have NO independent freedom;
+# FloorValuesHaveNoFreedom asserts every floor equals its theta + epsilon.
 #
-# Every predicate has the form f_i >= t_i and so defines an upward-closed region
-# (S9.2), which is what makes Phi monotone and Theorem 2 go through. The issuer
-# conjunction is the one two-clause predicate; its companion clause is upward
-# closed as well.
+# Every predicate has the form f_i >= t_i and so defines an upward-closed region,
+# which is what makes Phi monotone. The issuer conjunction is the one two-clause
+# predicate; its companion clause is upward closed as well.
 # -----------------------------------------------------------------------------
 floors:
-  companion_tau: 0.40          # tau -- S9.4. Upper bracket sound; lower bracket
-                               # a POLICY ANCHOR, not a derivation (D14, v6).
+  companion_tau: 0.40          # tau. Upper bracket sound; lower bracket a
+                               # policy anchor rather than a forced value.
   rules:
     - name: revocation_deny_floor
       feature: revocation_status
       trigger: 1.0
       floor: 0.66
       effect: deny
-      derivation: "S9.4 row 1"
+      derivation: "row 1"
 
     - name: key_usage_deny_floor
       feature: key_usage_compliance
       trigger: 1.0
       floor: 0.66
       effect: deny
-      derivation: "S9.4 row 2"
+      derivation: "row 2"
 
     - name: expiry_deny_floor
       feature: cert_expiry
       trigger: 1.0
       floor: 0.66
       effect: deny
-      derivation: "S9.4 row 3 (new in derivation v5; D1-D5)"
+      derivation: "row 3"
 
     - name: behavioural_stepup_floor
       feature: behavioural_deviation
       trigger: 0.95
       floor: 0.31
       effect: stepup
-      derivation: "S9.4 row 4 -- includes confirmed replay via the S8 fold"
+      derivation: "row 4 -- includes confirmed replay via the replay fold"
 
     - name: device_stepup_floor
       feature: device_compliance
       trigger: 0.7
       floor: 0.31
       effect: stepup
-      derivation: "S9.4 row 5"
+      derivation: "row 5"
 
     - name: expiry_stepup_floor
       feature: cert_expiry
       trigger: 0.4
       floor: 0.31
       effect: stepup
-      derivation: "S9.4 row 6 -- 24 h of validity remaining"
+      derivation: "row 6 -- 24 h of validity remaining"
 
     - name: network_stepup_floor
       feature: network_class
       trigger: 0.6
       floor: 0.31
       effect: stepup
-      derivation: "S9.4 row 7"
+      derivation: "row 7"
 
     - name: key_strength_stepup_floor
       feature: key_strength
       trigger: 0.5
       floor: 0.31
       effect: stepup
-      derivation: "S9.4 row 8"
+      derivation: "row 8"
 
     - name: issuer_conjunction_stepup_floor
       feature: issuer_trust
@@ -222,10 +221,10 @@ floors:
       companion:               # AND exists j != issuer_trust with f_j >= tau
         required: true
         exclude_self: true
-      derivation: "S9.4 row 9 -- the only two-clause predicate"
+      derivation: "row 9 -- the only two-clause predicate"
 
 # -----------------------------------------------------------------------------
-# Evaluation protocol -- Derivation S21; Thesis S3.6, S6.1
+# Evaluation protocol
 # -----------------------------------------------------------------------------
 evaluation:
   seed: 17                     # pinned so every execution reproduces every figure
@@ -233,16 +232,16 @@ evaluation:
   repeats: 50                  # 80 x 50 = 4,000 decisions per scenario family
   bootstrap_resamples: 1000    # B = 1000, percentile bootstrap
   confidence_level: 0.95
-  nominal_range: [0.0, 0.2]    # unlisted features (Thesis Scenario Specifications appendix)
+  nominal_range: [0.0, 0.2]    # unlisted features are drawn from this band
 
-  # Design condition (S14 warning 3, obligation O7): the maximal clean weighted
-  # sum must stay below theta_low * (1 - max w_j) = 0.30 * 0.67 = 0.201.
+  # Design condition (rule O7): the maximal clean weighted sum must stay below
+  # theta_low * (1 - max w_j) = 0.30 * 0.67 = 0.201.
   nominal_design_bound: 0.201
 
   replay_study:
     trials_per_vector: 200
     # Three genuinely distinct regimes, which is what makes them independent
-    # tests rather than one experiment run three times (S24).
+    # tests rather than one experiment run three times.
     vectors: [clean_session, starved_floors, unconstrained]   # 200 x 3 = 600
 
   latency_study:
@@ -261,8 +260,7 @@ evaluation:
     feature_space: eleven_raw
 
 # -----------------------------------------------------------------------------
-# Scenario families -- Derivation S22.1; Thesis S3.3, Scenario Specifications
-# appendix (Table 14)
+# Scenario families
 # -----------------------------------------------------------------------------
 # Exactly seven: two boundary outcomes (Allow through the nominal path, Deny
 # through a Deny floor) plus the five single-feature Step-up floors that can fire
@@ -287,7 +285,7 @@ scenarios:
     expected: stepup
     exercises: "expiry step-up floor (f >= 0.4)"
     fixed:
-      # UPPER BOUND IS 0.99, NOT 1.00 -- obligation O8, derivation D15 / D20.
+      # UPPER BOUND IS 0.99, NOT 1.00 -- rule O8.
       # A draw of exactly 1.0 would trip the expiry Deny floor and turn a Step-up
       # family sample into a Deny. That this never happened under the old
       # [0.40, 1.00] range was an implementation accident -- Random.NextDouble()
@@ -324,13 +322,14 @@ scenarios:
       key_strength: [0.50, 1.00]
 
 # -----------------------------------------------------------------------------
-# Supplementary scenario candidates -- Derivation S26.1
+# Supplementary scenario candidates
 # -----------------------------------------------------------------------------
 # NEVER merged into the primary corpus. Folding an eighth family changes every
-# gridline, makes RBAC 1/8 = 12.50%, and renders every derived value in S23
-# retroactively wrong. Kept supplementary, scenario 8 adds exactly what the
-# primary corpus is missing -- non-zero ablation entries for issuer_trust,
-# cert_age and time_of_day -- while every locked number stays locked.
+# gridline, makes RBAC 1/8 = 12.50%, and renders every value derived from the
+# seven-family design retroactively wrong. Kept supplementary, scenario 8 adds
+# exactly what the primary corpus is missing -- non-zero ablation entries for
+# issuer_trust, cert_age and time_of_day -- while every locked number stays
+# locked.
 # -----------------------------------------------------------------------------
 supplementary_scenarios:
   enabled: false
@@ -338,7 +337,7 @@ supplementary_scenarios:
     - id: S8
       name: aggregate_stepup
       expected: stepup
-      exercises: "accumulation region -- Step-up by the weights, no floor fires (S17.4)"
+      exercises: "accumulation region -- Step-up by the weights, no floor fires"
       fixed:
         cert_expiry: [0.375, 0.375]
         device_compliance: [0.650, 0.650]
@@ -355,23 +354,23 @@ supplementary_scenarios:
     - id: S9
       name: expired_cert
       expected: deny
-      exercises: "expiry Deny floor (q = 0 -> f = 1.0), worked in S17.3a"
+      exercises: "expiry Deny floor (q = 0 -> f = 1.0)"
       fixed:
         cert_expiry: [1.0, 1.0]
 
 # -----------------------------------------------------------------------------
-# Static RBAC comparator -- Derivation S23.5; Thesis S5.6
+# Static RBAC comparator
 # -----------------------------------------------------------------------------
 rbac:
   required_role: "riskgate-user"
   # Every scenario presents the required role, so RBAC answers Allow 7/7.
   # Exactly one family expects Allow: 4000 / 28000 = 1/7 = 14.29% by construction.
-  # P15a: this is the arithmetic ceiling of a model that cannot see risk. It
-  # measures insensitivity, not error.
+  # This is the arithmetic ceiling of a model that cannot see risk. It measures
+  # insensitivity, not error.
   role_present_in_every_scenario: true
 
 # -----------------------------------------------------------------------------
-# Audit envelope -- Derivation Appendix B step 8; Thesis S5.7
+# Audit envelope
 # -----------------------------------------------------------------------------
 audit:
   format: caep-jsonl
@@ -393,4 +392,4 @@ service:
     ttl_seconds: 5
   revocation:
     responder: "step-ca"
-    fail_mode: visible         # S4.8 -- fail-visible, NOT silent soft-fail
+    fail_mode: visible         # fail-visible, NOT silent soft-fail

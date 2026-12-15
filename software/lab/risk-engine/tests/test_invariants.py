@@ -3,8 +3,6 @@
 The Python counterpart of ``ConfigInvariantTests.cs``. Both engines assert the same
 relationships against the same file, which is what stops the containerised Policy
 Engine and the .NET evaluation harness from drifting apart.
-
-Section references are to the derivation (v8), written ``S9.4`` for section 9.4.
 """
 
 from __future__ import annotations
@@ -33,12 +31,12 @@ def scorer(config):
 
 
 # ==========================================================================
-# C1-C7 -- the weight constraint system (S18)
+# C1-C7 -- the weight constraint system
 # ==========================================================================
 
 
 def test_c1_weights_sum_to_one(config):
-    """C1: the ten coefficients form a convex combination (Theorem 1 Step 5)."""
+    """C1: the ten coefficients form a convex combination."""
     assert sum(config.weights.values()) == pytest.approx(1.0, abs=1e-12)
 
 
@@ -47,7 +45,7 @@ def test_c1_there_are_exactly_ten_coefficients(config):
 
 
 def test_c1_token_replay_carries_no_weight(config):
-    """Ten coefficients govern eleven features: replay is folded, not weighted (S8)."""
+    """Ten coefficients govern eleven features: replay is folded, not weighted."""
     assert cfg.TOKEN_REPLAY not in config.weights
 
 
@@ -57,7 +55,7 @@ def test_c2_only_revocation_escapes_allow_alone(config):
 
 
 def test_c3_no_single_weight_can_deny_alone(config):
-    """Theorem 3(i): max_j w_j = 0.33 < 0.65 = theta_high."""
+    """No single feature can Deny alone: max_j w_j = 0.33 < 0.65 = theta_high."""
     assert config.max_weight < config.thresholds.theta_high
 
 
@@ -233,7 +231,7 @@ def test_exactly_one_two_clause_predicate(config):
 
 
 # ==========================================================================
-# S10 / S19 -- thresholds and the offset
+# Thresholds and the offset
 # ==========================================================================
 
 
@@ -267,7 +265,7 @@ def test_floor_values_are_the_printed_ones(config):
 
 
 # ==========================================================================
-# S4 -- constants the maps depend on
+# Constants the maps depend on
 # ==========================================================================
 
 
@@ -316,7 +314,7 @@ def test_no_stepup_family_can_sample_into_a_deny_floor(config):
 
 
 # ==========================================================================
-# S21-S22 -- the protocol and the scenario set
+# The protocol and the scenario set
 # ==========================================================================
 
 

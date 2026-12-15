@@ -4,18 +4,16 @@ using System.Text;
 
 namespace RiskGate.Doctor;
 
-/// <summary>
 /// Audits everything RiskGate needs from the host, and installs what it can.
 ///
 ///   RiskGate.Doctor            audit only; exit 0 when the machine is ready
 ///   RiskGate.Doctor --fix      install and enable what is missing
-///   RiskGate.Doctor --quiet    no banner; one line per check (for the installer log)
+///   RiskGate.Doctor --quiet    no banner; one line per check (for scripting)
 ///
-/// Exit codes are chosen so the bootstrapper can act on them:
+/// Exit codes are chosen so a caller can act on them without parsing output:
 ///   0     ready
 ///   1     something is missing that this tool cannot fix
 ///   3010  fixed, but Windows must restart before it takes effect
-/// </summary>
 internal static class Program
 {
     private const int ExitReady = 0;
@@ -47,7 +45,7 @@ internal static class Program
         if (!_quiet)
         {
             Console.WriteLine();
-            Console.WriteLine("  RiskGate  environment check");
+            Console.WriteLine("  RiskGate -- environment check");
             Console.WriteLine("  " + new string('─', 68));
             Console.WriteLine(_fix
                 ? "  Installing and enabling what is missing."
@@ -338,8 +336,8 @@ internal static class Program
         }
 
         // Docker's own documented unattended switches. The licence is accepted
-        // here because the RiskGate installer's own licence page states the
-        // dependency, so the acceptance is informed rather than assumed.
+        // here because running this tool with --fix, documented as installing
+        // Docker Desktop, is itself the informed request to do so.
         var result = Run(installer, "install --quiet --accept-license");
         try
         {
@@ -401,7 +399,7 @@ internal static class Program
             {
                 Console.WriteLine($"    {c.Name}");
             }
-            Console.WriteLine("    DISM did not answer. Run this as administrator; the installer already does.");
+            Console.WriteLine("    DISM did not answer. Run this tool as administrator and try again.");
             Console.WriteLine();
         }
         if (blockers.Length > 0)
@@ -424,7 +422,7 @@ internal static class Program
 
         if (required.Length > 0)
         {
-            Console.WriteLine(_fix ? "  STILL MISSING" : "  MISSING  re-run with --fix");
+            Console.WriteLine(_fix ? "  STILL MISSING" : "  MISSING -- re-run with --fix");
             foreach (var c in required)
             {
                 Console.WriteLine($"    {c.Name}");
@@ -435,13 +433,13 @@ internal static class Program
 
         if (unknown.Count > 0)
         {
-            Console.WriteLine("  PROBABLY READY  but the checks above could not be confirmed.");
+            Console.WriteLine("  PROBABLY READY -- but the checks above could not be confirmed.");
             return ExitReady;
         }
 
         Console.WriteLine(failed.Count == 0
-            ? "  READY  every prerequisite is in place."
-            : "  READY  with advisories above. The laboratory will start.");
+            ? "  READY -- every prerequisite is in place."
+            : "  READY -- with advisories above. The laboratory will start.");
         return ExitReady;
     }
 
@@ -482,16 +480,14 @@ internal static class Program
         }
     }
 
-    /// <summary>
     /// One CIM property, read through the in-box PowerShell rather than through
     /// System.Management.
     ///
     /// System.Management is not trim-compatible: it drags in System.CodeDom and
-    /// fails the linker outright, which forced the whole tool to ship untrimmed at
-    /// 65 MB -- duplicated in the MSI and the bootstrapper. This tool already
-    /// shells out to dism, wsl and docker, so one more in-box process is no new
-    /// kind of dependency, and it takes the payload down by a factor of four.
-    /// </summary>
+    /// fails the linker outright, which would force the whole tool to ship
+    /// untrimmed at 65 MB. This tool already shells out to dism, wsl and docker,
+    /// so one more in-box process is no new kind of dependency, and it takes the
+    /// payload down by a factor of four.
     private static string? Cim(string @class, string property)
     {
         var result = Run("powershell.exe",

@@ -1,6 +1,6 @@
 """Derive the six PKI facts from a real X.509 certificate -- the novel claim, executed.
 
-This module is where the dissertation's central argument stops being an argument and
+This module is where the case for graded risk scoring stops being an argument and
 becomes code.
 
 In deployed systems certificate state is a **binary handshake check**: the TLS stack
@@ -90,7 +90,7 @@ def _restore_pem_line_breaks(text: str) -> str:
 
 
 # --------------------------------------------------------------------------
-# S4.3 -- effective security bits
+# Effective security bits
 # --------------------------------------------------------------------------
 
 
@@ -141,7 +141,7 @@ def _interpolate_modulus_strength(bits: int, broken_level: float) -> float:
 
 
 # --------------------------------------------------------------------------
-# S4.4 -- issuer classification
+# Issuer classification
 # --------------------------------------------------------------------------
 
 
@@ -172,7 +172,7 @@ def classify_issuer(
 
 
 # --------------------------------------------------------------------------
-# S4.4 -- key-usage compliance
+# Key-usage compliance
 # --------------------------------------------------------------------------
 
 
@@ -223,12 +223,12 @@ def extract_facts(
     now: Optional[datetime] = None,
     internal_markers: Sequence[str] = DEFAULT_INTERNAL_ISSUER_MARKERS,
 ) -> CertificateFacts:
-    """All six PKI signals of Derivation S1, read off the certificate itself.
+    """All six PKI signals, read off the certificate itself.
 
     ``revocation`` is supplied by the caller because it is the one signal *not* carried
-    on the certificate: it is the answer a responder gave, and S4.8's fail-visible
-    encoding depends on distinguishing "good" from "could not tell". The default is
-    therefore ``unknown``, never ``good``.
+    on the certificate: it is the answer a responder gave, and the revocation feature's
+    fail-visible encoding depends on distinguishing "good" from "could not tell". The
+    default is therefore ``unknown``, never ``good``.
     """
     evaluated_at = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
 

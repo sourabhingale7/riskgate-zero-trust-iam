@@ -189,7 +189,7 @@ runner.Check("the invariants are grouped into nine categories", () =>
 });
 
 // ---------------------------------------------------------------------
-runner.Group("C. The worked examples of Derivation S17");
+runner.Group("C. The worked examples");
 
 var baseline = AccessRequest.Baseline();
 
@@ -250,7 +250,7 @@ runner.Check("S17.5 nominal noise falls back into Allow", () =>
 });
 
 // ---------------------------------------------------------------------
-runner.Group("D. Theorem 3 -- the floors are necessary, not decorative");
+runner.Group("D. Why the override floors are necessary, not decorative");
 
 foreach (var (feature, expectedCore, expectedDecision) in new (string, double, Decision)[]
          {
@@ -298,7 +298,7 @@ runner.Check("the weighted model is exactly correct across 28,000 decisions", ()
     return $"{evaluation.TotalDecisions:N0} decisions, accuracy {evaluation.Weighted.Accuracy:P2}, MacroF1 {evaluation.Weighted.MacroF1:F3}";
 });
 
-runner.Check("the weighted model's interval is a degenerate point (P12)", () =>
+runner.Check("the weighted model's interval is a degenerate point", () =>
 {
     UatRunner.Require(evaluation is not null, "the evaluation did not run");
     UatRunner.Require(evaluation!.Weighted.AccuracyInterval.IsDegenerate, "the interval was not degenerate");
@@ -871,7 +871,7 @@ await runner.CheckAsync("an unseen serial is UNKNOWN, never good (fail-visible)"
     return "absence of evidence is not evidence of absence: 0.33 x 0.5 = 0.165 into the core";
 });
 
-/// The demonstration the dissertation exists for.
+/// The demonstration this whole architecture exists for.
 await runner.CheckAsync("revoking a certificate changes the decision on the NEXT request", async () =>
 {
     RequireStack(stackIsUp);
@@ -1161,7 +1161,7 @@ await runner.CheckAsync("the behavioural baseline learns rather than being hande
 });
 
 // =====================================================================
-// Optionally export every reported figure for the dissertation appendices
+// Optionally export every reported figure for inclusion in a written report
 // =====================================================================
 var exportPath = ArgValue(args, "--export", null);
 if (exportPath is not null)

@@ -6,7 +6,7 @@
     X.509 handling, standard path validation, an OCSP client, and the extraction
     of the six certificate-derived facts the risk model consumes. The divergence
     between what standard path validation concludes and what the graded model
-    concludes lives here too: it is the whole argument of the dissertation made
+    concludes lives here too: it is the whole case for graded risk scoring made
     executable.
   -->
 

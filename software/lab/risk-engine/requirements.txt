@@ -19,6 +19,6 @@ redis==5.2.1
 PyJWT[crypto]==2.10.1
 
 # Test-only, installed in the image so `pytest tests/ -v` runs inside the container
-# exactly as Thesis Appendix F step 3 documents.
+# exactly as documented.
 pytest==8.3.4
 pytest-asyncio==0.25.0

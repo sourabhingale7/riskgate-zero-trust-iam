@@ -1,16 +1,16 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    RiskGate.Core  the risk model.
+    RiskGate.Core: the risk model.
 
-    Contains the eleven feature maps (§4), the linear core (§7), the replay fold
-    (§8), the nine override floors (§9), the banding rule (§10), the evaluation
-    harness, the ablation / replay / latency studies, the two comparators, the
-    CAEP audit envelope and the 236-invariant derivation verifier.
+    Contains the eleven feature maps, the linear core, the replay fold, the nine
+    override floors, the banding rule, the evaluation harness, the ablation /
+    replay / latency studies, the two comparators, the CAEP audit envelope and
+    the 236-invariant derivation verifier.
 
     This is a class library: it has no <OutputType>, so `dotnet run` against it
     fails by design. All evaluation entry points go through RiskGate.Desktop or
-    RiskGate.Uat (Thesis Appendix F).
+    RiskGate.Uat.
   -->
 
   <PropertyGroup>

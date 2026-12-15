@@ -1,22 +1,20 @@
 namespace RiskGate.Core.Model;
 
-/// <summary>Revocation verdict as reported by the responder  Derivation §4.8.</summary>
+/// Revocation verdict as reported by the responder.
 public enum RevocationState
 {
-    /// <summary>Responder answers "good".</summary>
+    /// Responder answers "good".
     Good = 0,
 
-    /// <summary>
     /// Responder answers "unknown", is unreachable, or the query timed out.
-    /// Encoded fail-visible at 0.5  NOT silent soft-fail (§4.8, §2.2.4 of the thesis).
-    /// </summary>
+    /// Encoded fail-visible at 0.5 -- not a silent soft-fail.
     Unknown = 1,
 
-    /// <summary>Responder answers "revoked".</summary>
+    /// Responder answers "revoked".
     Revoked = 2,
 }
 
-/// <summary>Issuing-authority class  Derivation §4.4.</summary>
+/// Issuing-authority class.
 public enum IssuerTrustLevel
 {
     Internal = 0,
@@ -24,7 +22,7 @@ public enum IssuerTrustLevel
     Unknown = 2,
 }
 
-/// <summary>Key-usage / extended-key-usage compliance  Derivation §4.4.</summary>
+/// Key-usage / extended-key-usage compliance.
 public enum KeyUsageCompliance
 {
     Approved = 0,
@@ -32,7 +30,7 @@ public enum KeyUsageCompliance
     CriticalViolation = 2,
 }
 
-/// <summary>Network origin class  Derivation §4.4.</summary>
+/// Network origin class.
 public enum NetworkClass
 {
     Corporate = 0,
@@ -42,41 +40,39 @@ public enum NetworkClass
     Tor = 4,
 }
 
-/// <summary>
-/// The six PKI signals, as they come off the certificate and its lifecycle
-/// (Derivation §1). These are raw facts on their own scales  hours, bits,
-/// category labels  not yet normalised.
-/// </summary>
+/// The six PKI signals, as they come off the certificate and its lifecycle.
+/// These are raw facts on their own scales -- hours, bits, category labels --
+/// not yet normalised.
 public sealed record CertificateFacts
 {
-    /// <summary>Hours of validity remaining, q &gt;= 0. Zero means expired (§4.1).</summary>
+    /// Hours of validity remaining, q &gt;= 0. Zero means expired.
     public required double HoursUntilExpiry { get; init; }
 
-    /// <summary>Revocation verdict (§4.8).</summary>
+    /// Revocation verdict.
     public required RevocationState Revocation { get; init; }
 
-    /// <summary>Issuing-authority class (§4.4).</summary>
+    /// Issuing-authority class.
     public required IssuerTrustLevel Issuer { get; init; }
 
-    /// <summary>Effective security bits sigma of the subject public key (§4.3).</summary>
+    /// Effective security bits sigma of the subject public key.
     public required double EffectiveSecurityBits { get; init; }
 
-    /// <summary>Key-usage compliance verdict (§4.4).</summary>
+    /// Key-usage compliance verdict.
     public required KeyUsageCompliance KeyUsage { get; init; }
 
-    /// <summary>Hours elapsed since issuance, t (§4.2).</summary>
+    /// Hours elapsed since issuance, t.
     public required double AgeHours { get; init; }
 
-    /// <summary>Total certificate lifetime in hours, T. Must be &gt; 0 (§4.2).</summary>
+    /// Total certificate lifetime in hours, T. Must be &gt; 0.
     public required double TotalLifetimeHours { get; init; }
 
-    /// <summary>Serial number, carried for audit and revocation lookup. Optional.</summary>
+    /// Serial number, carried for audit and revocation lookup. Optional.
     public string? SerialNumber { get; init; }
 
-    /// <summary>Subject distinguished name, carried for audit. Optional.</summary>
+    /// Subject distinguished name, carried for audit. Optional.
     public string? Subject { get; init; }
 
-    /// <summary>A clean, healthy certificate  the baseline of Derivation §17.1.</summary>
+    /// A clean, healthy certificate -- the nominal baseline.
     public static CertificateFacts Healthy() => new()
     {
         HoursUntilExpiry = 672.0,          // 28 days
@@ -91,34 +87,32 @@ public sealed record CertificateFacts
     };
 }
 
-/// <summary>
-/// The five contextual signals (Derivation §1). Every one reads off kit a
-/// Zero-Trust deployment already runs  EDR/MDM, gateway, IdP (§4.10).
-/// </summary>
+/// The five contextual signals. Every one reads off kit a Zero-Trust deployment
+/// already runs -- EDR/MDM, gateway, IdP.
 public sealed record ContextFacts
 {
-    /// <summary>Weighted share of endpoint posture checks failed, in [0, 1] (§4.5).</summary>
+    /// Weighted share of endpoint posture checks failed, in [0, 1].
     public required double FailedPostureShare { get; init; }
 
-    /// <summary>Network origin class (§4.4).</summary>
+    /// Network origin class.
     public required NetworkClass Network { get; init; }
 
-    /// <summary>Local hour of day, 0..23 (§4.6).</summary>
+    /// Local hour of day, 0..23.
     public required int HourOfDay { get; init; }
 
-    /// <summary>Mahalanobis distance d_M of the session from the behavioural baseline (§4.7).</summary>
+    /// Mahalanobis distance d_M of the session from the behavioural baseline.
     public required double MahalanobisDistance { get; init; }
 
-    /// <summary>Whether the presented token has been seen before (§4.9).</summary>
+    /// Whether the presented token has been seen before.
     public required bool TokenReplayed { get; init; }
 
-    /// <summary>Subject identifier, carried for audit. Optional.</summary>
+    /// Subject identifier, carried for audit. Optional.
     public string? SubjectId { get; init; }
 
-    /// <summary>Roles asserted by the identity provider  consumed only by the RBAC comparator.</summary>
+    /// Roles asserted by the identity provider -- consumed only by the RBAC comparator.
     public IReadOnlyList<string> Roles { get; init; } = Array.Empty<string>();
 
-    /// <summary>Nominal context  compliant device, corporate network, business hours, baseline behaviour.</summary>
+    /// Nominal context -- compliant device, corporate network, business hours, baseline behaviour.
     public static ContextFacts Nominal() => new()
     {
         FailedPostureShare = 0.0,
@@ -131,13 +125,13 @@ public sealed record ContextFacts
     };
 }
 
-/// <summary>One access request: the raw observation vector x of Derivation §1.</summary>
+/// One access request: the raw observation vector x.
 public sealed record AccessRequest(CertificateFacts Certificate, ContextFacts Context)
 {
-    /// <summary>Resource being requested, carried into the audit envelope. Optional.</summary>
+    /// Resource being requested, carried into the audit envelope. Optional.
     public string Resource { get; init; } = "/protected";
 
-    /// <summary>The clean request of Derivation §17.1  Example 1.</summary>
+    /// The clean, nominal request used as a worked baseline example.
     public static AccessRequest Baseline() =>
         new(CertificateFacts.Healthy(), ContextFacts.Nominal());
 }

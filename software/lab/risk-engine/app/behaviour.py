@@ -1,12 +1,12 @@
 """The behavioural baseline: learning mu and Sigma, not being handed a distance.
 
-Derivation S4.7 defines behavioural drift as a squashed Mahalanobis distance from a
-baseline with mean mu and covariance Sigma. Taking that distance as an *input* would
-quietly assume the hard part is already solved: somebody, somewhere, has a baseline.
-This module is that somebody.
+Behavioural drift is defined as a squashed Mahalanobis distance from a baseline with
+mean mu and covariance Sigma. Taking that distance as an *input* would quietly assume
+the hard part is already solved: somebody, somewhere, has a baseline. This module is
+that somebody.
 
-The Mahalanobis form is used rather than Euclidean distance for the reason S4.7 gives:
-the observed quantities are on incompatible scales and they correlate. Requests per
+The Mahalanobis form is used rather than Euclidean distance because the observed
+quantities are on incompatible scales and they correlate. Requests per
 minute and bytes transferred are not comparable units, and a session that is unusual in
 *both* at once is more unusual than one that is unusual in either -- which only a
 covariance-aware distance can express.
@@ -236,7 +236,7 @@ class BaselineRegistry:
 
     Behaviour is only meaningful relative to a subject: a distance from *the average
     user* says very little, whereas a distance from *this user's own history* is the
-    quantity S4.7 is describing.
+    quantity the behavioural-deviation feature is meant to capture.
     """
 
     def __init__(self, dimensions: Sequence[str] = DIMENSIONS) -> None:

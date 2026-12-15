@@ -3,16 +3,12 @@ using System.Text.Json;
 
 namespace RiskGate.Uat;
 
-/// <summary>
 /// Obtains real bearer tokens from Keycloak for the acceptance checks.
-/// <para>
 /// The administrative endpoints are guarded by signature-verified JWTs, so the
 /// checks that exercise them have to hold a genuine token. Using a real one rather
 /// than a stub is the point: it exercises the whole chain -- Keycloak issues, the
 /// engine fetches the realm's published keys, verifies the signature, and checks
 /// issuer, audience, expiry and role.
-/// </para>
-/// </summary>
 public sealed class KeycloakTokens
 {
     private readonly HttpClient _http;
@@ -24,11 +20,9 @@ public sealed class KeycloakTokens
         _tokenEndpoint = $"{realmUrl.TrimEnd('/')}/protocol/openid-connect/token";
     }
 
-    /// <summary>
     /// Fetches an access token by the direct access grant, or null when Keycloak is
     /// unreachable. Null is returned rather than thrown so a check can SKIP honestly
     /// instead of failing for a reason that has nothing to do with what it tests.
-    /// </summary>
     public async Task<string?> GetAccessTokenAsync(
         string username = "riskgate-operator",
         string password = "operator-lab-password",
@@ -66,14 +60,10 @@ public sealed class KeycloakTokens
         }
     }
 
-    /// <summary>
     /// The token's claims, decoded WITHOUT verification.
-    /// <para>
     /// This is for inspecting what Keycloak issued, never for deciding anything. The
     /// engine is what verifies; a client that trusted its own unverified decode would
     /// be reintroducing exactly the hole the guard exists to close.
-    /// </para>
-    /// </summary>
     public static JsonElement DecodeClaimsWithoutVerifying(string token)
     {
         var segments = token.Split('.');

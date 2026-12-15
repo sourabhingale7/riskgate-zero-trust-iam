@@ -6,15 +6,11 @@ using Xunit;
 
 namespace RiskGate.Tests;
 
-/// <summary>
-/// The CAEP audit envelope and its hash chain (Thesis S5.7; Derivation Appendix B step 8).
-/// <para>
+/// The CAEP audit envelope and its hash chain.
 /// The log is tamper-evident, not merely append-only. Each record carries the SHA-256
 /// hash of its predecessor together with its own, so the file forms a chain that
 /// cannot be edited, reordered or truncated in the middle without detection. These
 /// tests attack the chain in each of those three ways and require it to notice.
-/// </para>
-/// </summary>
 public sealed class AuditTests : IDisposable
 {
     private readonly RiskConfig _config = TestConfig.Config;
@@ -35,11 +31,10 @@ public sealed class AuditTests : IDisposable
         Assert.True(record.Score >= 0.0 && record.Score <= 1.0);
     }
 
-    /// <summary>
-    /// The contributions are the envelope's answer to "why", which is the operational
-    /// form of Axiom A4 and of the transparency expectations that ISO/IEC 27001,
-    /// NIST SP 800-53 and GDPR Article 22 attach to automated access decisions.
-    /// </summary>
+    /// The contributions are the envelope's answer to "why" -- additive attribution
+    /// made operational, and the property that satisfies the transparency expectations
+    /// that ISO/IEC 27001, NIST SP 800-53 and GDPR Article 22 attach to automated
+    /// access decisions.
     [Fact]
     public void TheContributionsInTheEnvelopeReconstructTheLinearScore()
     {
@@ -161,7 +156,7 @@ public sealed class AuditTests : IDisposable
         Assert.Null(verification.FirstBrokenSequence);
     }
 
-    /// <summary>Editing a record in place must be detected: its own hash no longer matches.</summary>
+    /// Editing a record in place must be detected: its own hash no longer matches.
     [Fact]
     public void AnEditedRecordIsDetected()
     {
@@ -179,7 +174,7 @@ public sealed class AuditTests : IDisposable
         Assert.Contains("edited", verification.Reason!, StringComparison.OrdinalIgnoreCase);
     }
 
-    /// <summary>Removing a record from the middle breaks both the sequence and the link.</summary>
+    /// Removing a record from the middle breaks both the sequence and the link.
     [Fact]
     public void ATruncationInTheMiddleIsDetected()
     {
@@ -195,7 +190,7 @@ public sealed class AuditTests : IDisposable
         Assert.NotNull(verification.Reason);
     }
 
-    /// <summary>Reordering records breaks the prev_hash link even though every record is individually intact.</summary>
+    /// Reordering records breaks the prev_hash link even though every record is individually intact.
     [Fact]
     public void AReorderingIsDetected()
     {
@@ -211,12 +206,10 @@ public sealed class AuditTests : IDisposable
         Assert.NotNull(verification.Reason);
     }
 
-    /// <summary>
     /// Truncation at the END is the one modification a plain chain cannot detect from
     /// the file alone -- which is exactly why the head hash is exposed. A verifier that
     /// remembers the previous head detects the rollback; one that does not, cannot.
     /// This test pins that limitation down rather than leaving it implicit.
-    /// </summary>
     [Fact]
     public void TruncationAtTheEndIsOnlyDetectableAgainstARememberedHead()
     {
@@ -284,10 +277,8 @@ public sealed class AuditTests : IDisposable
         Assert.Equal(30, recent[^1].Sequence);
     }
 
-    /// <summary>
     /// Concurrent scoring threads must not interleave records or race on the head hash,
     /// or the sequence numbers stop meaning anything under load.
-    /// </summary>
     [Fact]
     public void TheChainIsSafeUnderConcurrentAppends()
     {

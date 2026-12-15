@@ -11,11 +11,9 @@ using RiskGate.Probe;
 
 namespace RiskGate.ProbeUi;
 
-/// <summary>
 /// Draws the two verdicts side by side. It contains no model logic: every number it
-/// shows comes from <see cref="HostProbe"/>, which the console tool calls too, so this
+/// shows comes from HostProbe, which the console tool calls too, so this
 /// window and the published CSV cannot disagree about a certificate.
-/// </summary>
 public partial class MainWindow : Window
 {
     private readonly RiskConfig _config = RiskConfigLoader.Default;
@@ -82,11 +80,9 @@ public partial class MainWindow : Window
 
     // ── drag and drop ───────────────────────────────────────────────────────
 
-    /// <summary>
     /// Anywhere on the window is a drop target. Confining it to the small strip beside
     /// the button would be tidier and worse: during a demonstration the file lands
     /// wherever the pointer happens to be.
-    /// </summary>
     private void Window_DragOver(object sender, DragEventArgs e)
     {
         e.Effects = DroppedFile(e) is not null ? DragDropEffects.Copy : DragDropEffects.None;
@@ -158,19 +154,17 @@ public partial class MainWindow : Window
 
     // ── validation ──────────────────────────────────────────────────────────
 
-    /// <summary>
     /// Accepts what people actually paste. "https://example.com/login", "example.com:443"
     /// and "example.com" all name the same host, and a demonstration that rejected the
     /// first two would be answering a question nobody asked. What it will not do is
     /// send a malformed string to the network and report the resulting socket error as
     /// though it said something about the certificate.
-    /// </summary>
     private static (string Host, string? Error) ValidateHost(string raw)
     {
         var text = raw.Trim();
         if (text.Length == 0)
         {
-            return (string.Empty, "Enter a host name or URL  for example revoked.badssl.com.");
+            return (string.Empty, "Enter a host name or URL -- for example revoked.badssl.com.");
         }
 
         if (Uri.TryCreate(text, UriKind.Absolute, out var absolute) && absolute.Host.Length > 0)
@@ -220,7 +214,7 @@ public partial class MainWindow : Window
         // and reading it would be a slow way to find that out.
         if (info.Length > 1024 * 1024)
         {
-            return $"{info.Name} is {info.Length / 1024:N0} KB  far too large to be a certificate.";
+            return $"{info.Name} is {info.Length / 1024:N0} KB -- far too large to be a certificate.";
         }
 
         return null;
@@ -326,7 +320,7 @@ public partial class MainWindow : Window
 
             DivergenceText.Text =
                 "The host refused at the transport layer, before any certificate was presented. "
-                + "Nothing about either verdict is being reported here  there was nothing to judge.";
+                + "Nothing about either verdict is being reported here -- there was nothing to judge.";
             return;
         }
 
@@ -378,14 +372,12 @@ public partial class MainWindow : Window
             : new SolidColorBrush(Color.FromRgb(0xFF, 0xF8, 0xE8));
     }
 
-    /// <summary>
     /// One feature: its name, a proportional bar, its value and what produced it.
     ///
     /// The bar is drawn with two star-weighted columns rather than a pixel width, so it
     /// stays correct when the window is resized. It is deliberately a single neutral
     /// colour: in this application colour means a decision, and a feature value is an
     /// input to one, not one itself.
-    /// </summary>
     private FrameworkElement FeatureRow(HostProbe.FeatureReading f)
     {
         var row = new Grid { Margin = new Thickness(0, 0, 0, 6) };

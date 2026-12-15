@@ -6,38 +6,30 @@ using Xunit;
 
 namespace RiskGate.Tests;
 
-/// <summary>
 /// Configuration invariants asserted against config/risk_config.yaml.
-/// <para>
-/// These are the tests Appendix C of the derivation names by obligation. They do
-/// not test the code against itself: they test the <b>configuration the shipped
-/// artefact actually loads</b> against the relationships the derivation proves.
+/// These are the tests named by rule number in the design documentation. They do
+/// not test the code against itself: they test the configuration the shipped
+/// artefact actually loads against the relationships it must satisfy.
 /// A weight nudged by hand, a floor moved off theta + epsilon, or a sampling range
 /// widened back to [0.40, 1.00] fails here with the section reference that forbids it.
-/// </para>
-/// </summary>
 public sealed class ConfigInvariantTests
 {
     private readonly RiskConfig _config = TestConfig.Config;
 
     // =================================================================
-    // Obligation O3 -- tau
+    // Rule O3 -- tau
     // =================================================================
 
-    /// <summary>
-    /// O3: an equality assertion, not a range check. tau is pinned at exactly 0.40.
-    /// </summary>
+    /// Rule O3: an equality assertion, not a range check. tau is pinned at exactly 0.40.
     [Fact]
     public void TauIsPinned()
     {
         Assert.Equal(0.40, _config.Floors.CompanionTau, precision: 10);
     }
 
-    /// <summary>
-    /// The <b>upper</b> bracket is the sound half of the argument: tau must not exceed
+    /// The upper bracket is the sound half of the argument: tau must not exceed
     /// the smallest single-feature step-up trigger, or the issuer conjunction could
     /// fire on a request that no single feature would escalate.
-    /// </summary>
     [Fact]
     public void TauUpperBracketIsSound()
     {
@@ -51,14 +43,12 @@ public sealed class ConfigInvariantTests
             $"trigger {smallestSingleFeatureTrigger}.");
     }
 
-    /// <summary>
-    /// The <b>lower</b> bracket is a POLICY ANCHOR, not a derivation (D14, qualified in
+    /// The lower bracket is a POLICY ANCHOR, not a derivation (D14, qualified in
     /// derivation v6). The brackets meet at 0.40 only because two independent policy
     /// constants coincide: the expiry step-up trigger and the network ladder's remote
     /// rung. This test records that coincidence as a coincidence. It deliberately does
     /// not assert that the pin is forced, because it is not, and the derivation stopped
     /// pretending otherwise.
-    /// </summary>
     [Fact]
     public void TauLowerBracketIsAPolicyAnchor()
     {
@@ -74,10 +64,8 @@ public sealed class ConfigInvariantTests
         Assert.Equal(networkRemoteRung, expiryStepUpTrigger, precision: 10);
     }
 
-    /// <summary>
     /// O3, second clause: f_issuer &gt;= 0.5 must be unreachable for internal and
     /// public-CA issuers, so the issuer conjunction can only fire on `unknown`.
-    /// </summary>
     [Fact]
     public void IssuerHalfIsUnreachableBelowUnknown()
     {
@@ -90,7 +78,7 @@ public sealed class ConfigInvariantTests
     }
 
     // =================================================================
-    // C1-C7 -- the weight constraint system (Derivation S18)
+    // C1-C7 -- the weight constraint system
     // =================================================================
 
     [Fact]
@@ -119,25 +107,22 @@ public sealed class ConfigInvariantTests
         Assert.Equal(FeatureNames.RevocationStatus, above[0].Key);
     }
 
-    /// <summary>
-    /// Theorem 3(i) for this weight vector, and the counting argument that closes
-    /// the obvious reply to it.
+    /// Confirms no single feature in this weight vector can Deny alone through the
+    /// core, and closes the obvious reply to it -- "then choose better weights".
     ///
-    /// The first assertion is the one S11 states: no single feature in THIS vector
-    /// reaches theta_high, so none can Deny through the core alone. That leaves open
-    /// the answer "then choose better weights", which the rest of this test refutes.
+    /// The first assertion is direct: no single feature in THIS vector reaches
+    /// theta_high, so none can Deny through the core alone. The rest of this test
+    /// shows no weight vector could.
     ///
     /// For the core alone to deny when only feature j is maxed, S_lin = w_j must
     /// exceed theta_high. The floor table carries three Deny rules -- revocation,
     /// key-usage and full expiry -- so three separate weights would each have to
-    /// exceed theta_high, summing to more than 3 x 0.65 = 1.95. Axiom A1 forces the
-    /// whole vector to sum to exactly 1 (Theorem 1, Step 5) with every weight
-    /// non-negative.
+    /// exceed theta_high, summing to more than 3 x 0.65 = 1.95. Since the weights
+    /// are non-negative and must sum to exactly 1, that is impossible.
     ///
     /// So a convex core can give single-feature Deny power to at most
     /// floor(1 / theta_high) features. Here that is one; the policy requires three.
     /// The override layer is forced by arithmetic, not preferred for convenience.
-    /// </summary>
     [Fact]
     public void C3_NoSingleWeightCanDenyAlone()
     {
@@ -230,11 +215,9 @@ public sealed class ConfigInvariantTests
     // O1 -- the floor table has no independent freedom
     // =================================================================
 
-    /// <summary>
     /// O1: every floor equals theta + epsilon. The floors are not free parameters that
     /// happen to sit near the thresholds -- they are determined by them, and this test
     /// is what stops someone "tuning" one.
-    /// </summary>
     [Fact]
     public void FloorValuesHaveNoFreedom()
     {
@@ -261,11 +244,9 @@ public sealed class ConfigInvariantTests
         Assert.Equal(6, _config.Floors.StepUpRuleCount);
     }
 
-    /// <summary>
     /// O1, second clause: a Deny floor is a definitive failure, so it fires only at
     /// f = 1.0. A Deny rule triggering below unity would deny on a graded concern,
     /// which is precisely the policy failure the three-valued decision exists to avoid.
-    /// </summary>
     [Fact]
     public void DenyFloorsFireOnlyAtUnity()
     {
@@ -306,12 +287,10 @@ public sealed class ConfigInvariantTests
         Assert.Equal(floor, rule.Floor, precision: 10);
     }
 
-    /// <summary>
     /// O2, second clause: expiry carries two rules and they are exercised separately.
     /// A certificate 24 hours from expiry is stepped up; an expired certificate is
     /// denied. Both are single-feature thresholds, so S9.2 is untouched, and because
     /// Phi is a max a request tripping both simply takes the larger.
-    /// </summary>
     [Fact]
     public void ExpiryHasTwoRules()
     {
@@ -391,11 +370,9 @@ public sealed class ConfigInvariantTests
     // S4 -- constants that the maps depend on
     // =================================================================
 
-    /// <summary>
     /// q_ref is solved, not chosen. If someone edits reference_hours away from 40,
     /// f(24 h) no longer lands on the expiry step-up trigger and the derivation's
     /// corner check fails.
-    /// </summary>
     [Fact]
     public void QReferenceIsSolvedFromThePolicyAnchor()
     {
@@ -426,12 +403,10 @@ public sealed class ConfigInvariantTests
     // O8 -- the near-expiry sampling range (D15, closed in D20)
     // =================================================================
 
-    /// <summary>
     /// O8, structural half: the configured upper bound must lie strictly below the
     /// expiry Deny trigger, and the lower bound must reach the Step-up trigger. This
     /// makes the family's expected verdict a property of the configuration rather than
     /// an accident of the generator being half-open.
-    /// </summary>
     [Fact]
     public void NearExpiryRangeCannotReachTheDenyFloor()
     {
@@ -451,11 +426,9 @@ public sealed class ConfigInvariantTests
         Assert.Equal(0.99, range.Max, precision: 10);
     }
 
-    /// <summary>
     /// Generalised O8: no Step-up family may sample any feature into a Deny trigger.
     /// The concrete S3 case is the one the derivation caught; this is the property
     /// that would have caught it automatically.
-    /// </summary>
     [Fact]
     public void NoStepUpFamilyCanSampleIntoADenyFloor()
     {
@@ -512,10 +485,8 @@ public sealed class ConfigInvariantTests
         Assert.True(_config.Evaluation.NominalMax < _config.Floors.Rules.Min(r => r.Trigger));
     }
 
-    /// <summary>
     /// O7: the design condition on nominal traffic,
     /// theta_low (1 - max w_j) = 0.30 x 0.67 = 0.201.
-    /// </summary>
     [Fact]
     public void O7_NominalDesignBoundIsRederived()
     {
@@ -657,17 +628,15 @@ public sealed class ConfigInvariantTests
         Assert.Equal(9, report.Groups.Count);
     }
 
-    /// <summary>
     /// A floor on the invariant count. The suite must not shrink silently: if a group
     /// is deleted or a loop stops iterating, this fails.
-    /// </summary>
     [Fact]
     public void TheVerifierAssertsAtLeastTwoHundredAndThirtySixInvariants()
     {
         var report = new DerivationVerifier(_config).Verify();
         Assert.True(
             report.Total >= 236,
-            $"the verifier asserts only {report.Total} invariants; the thesis reports at least 236");
+            $"the verifier asserts only {report.Total} invariants; at least 236 are expected");
     }
 
     [Fact]

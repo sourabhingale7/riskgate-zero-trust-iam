@@ -1,4 +1,4 @@
-"""The CAEP audit envelope and its hash chain -- Thesis S5.7, Derivation Appendix B step 8.
+"""The CAEP audit envelope and its hash chain.
 
 Each decision produces a structured event written to a JSON Lines log. The envelope is
 aligned with the OpenID Continuous Access Evaluation Profile and records the subject,

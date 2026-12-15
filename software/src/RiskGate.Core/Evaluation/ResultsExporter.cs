@@ -7,18 +7,11 @@ using RiskGate.Core.Verification;
 
 namespace RiskGate.Core.Evaluation;
 
-/// <summary>
-/// Writes every reported figure to disk in a form that can be pasted into the
-/// dissertation without being retyped.
-/// <para>
-/// Transcription is where reported values go wrong. The derivation's own change log
-/// records five code references that "did not resolve against the running tree" and a
-/// dispersion ratio that survived three versions before an independent measurement
-/// caught it. Every number below is generated from the artefact at the moment of
-/// export, so a table in the dissertation and the behaviour of the software cannot
-/// disagree without someone deliberately editing one of them.
-/// </para>
-/// </summary>
+/// Writes every reported figure to disk in a form that can be pasted into a written
+/// report without being retyped.
+/// Transcription is where reported values go wrong. Every number below is generated
+/// from the artefact at the moment of export, so a reported table and the behaviour
+/// of the software cannot disagree without someone deliberately editing one of them.
 public sealed class ResultsExporter
 {
     private readonly RiskConfig _config;
@@ -30,10 +23,8 @@ public sealed class ResultsExporter
     {
     }
 
-    /// <summary>
-    /// Runs every study and writes the full result set to <paramref name="outputDirectory"/>.
+    /// Runs every study and writes the full result set to outputDirectory.
     /// Returns the paths written.
-    /// </summary>
     public IReadOnlyList<string> ExportAll(string outputDirectory, int? seed = null)
     {
         Directory.CreateDirectory(outputDirectory);
@@ -119,14 +110,10 @@ public sealed class ResultsExporter
         return sb.ToString();
     }
 
-    /// <summary>
-    /// The (FPR, TPR) points behind Figure 2, one row per threshold per model.
-    /// <para>
+    /// The (FPR, TPR) points behind the ROC curve, one row per threshold per model.
     /// Exported so the figure is drawn from measured data rather than sketched from
     /// the AUC. A reader can replot it, or check any single point by hand against the
-    /// scores  which is the whole reason the results directory exists.
-    /// </para>
-    /// </summary>
+    /// scores -- which is the whole reason the results directory exists.
     private static string RocCsv(EvaluationReport report)
     {
         var sb = new StringBuilder();
@@ -275,7 +262,7 @@ public sealed class ResultsExporter
     }
 
     // -----------------------------------------------------------------
-    // Markdown, for pasting into the dissertation
+    // Markdown, for pasting directly into a written report
     // -----------------------------------------------------------------
 
     private string Markdown(
@@ -383,7 +370,7 @@ public sealed class ResultsExporter
         sb.AppendLine(FormattableString.Invariant(
             $"| **TOTAL** | **{replay.TotalTrials}** | **{replay.DetectionRate:F2}** | **{replay.FalseAllowRate:F2}** | **{replay.Vectors.Sum(v => v.BehaviouralFloorFirings)}/{replay.TotalTrials}** |"));
         sb.AppendLine();
-        sb.AppendLine("P17 is verified per trial rather than inferred from the aggregate.");
+        sb.AppendLine("The replay guarantee is verified per trial rather than inferred from the aggregate.");
         sb.AppendLine();
 
         // ---- ablation ----

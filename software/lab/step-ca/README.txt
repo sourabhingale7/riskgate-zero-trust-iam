@@ -13,7 +13,7 @@ The container self-initialises on first start from the DOCKER_STEPCA_INIT_* envi
 variables in lab/docker-compose.yml. Its state lives in the step-ca-data volume, so the
 authority, its keys and every certificate it issues are created and destroyed with the
 stack. That is what makes the laboratory client's trustAnyCertificate posture defensible
-rather than negligent (Thesis §5.11).
+rather than negligent.
 
 Getting the root certificate
 ----------------------------
@@ -29,8 +29,8 @@ Issuing a client certificate
 
 The certificate lifetime matters to the model rather than merely to the operator: cert_age
 is the ratio of elapsed to total lifetime, so a 24-hour workload certificate and a 30-day
-user certificate are judged against their own designs (§4.2), and cert_expiry reads the
-remaining hours against a 40-hour reference horizon (§4.1).
+user certificate are judged against their own designs, and cert_expiry reads the
+remaining hours against a 40-hour reference horizon.
 
 Revoking a certificate
 ----------------------
@@ -51,7 +51,7 @@ forwards the client certificate, and the Policy Engine then decides. That is the
 architecture -- the PEP enforces, the Policy Engine decides -- but it means the transport
 does not itself require a CA-verified client certificate, and this deployment must not be
 described as requiring mutual TLS at the edge. A production deployment would verify at the
-edge in addition to the engine. See Thesis §5.11.
+edge in addition to the engine.
 
 Be precise about what the engine verifies: the validity window, revocation over OCSP, key
 strength, key-usage compliance and issuer class -- each graded. It does not perform X.509

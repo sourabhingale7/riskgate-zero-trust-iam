@@ -9,7 +9,7 @@ figure without leaving the workbook.
 
 The data is read from the same CSVs the PNG figures are drawn from -- the files the
 evaluation harness and the certificate probe write -- so the workbook, the images and
-the tables in Chapter 6 cannot disagree with each other. Nothing here is typed: every
+the published tables cannot disagree with each other. Nothing here is typed: every
 value on every sheet is read from a file that a run produced.
 
     Figure 1  no sheet          the architecture is a drawn schematic, not a plot
@@ -18,9 +18,6 @@ value on every sheet is read from a file that a run produced.
     Figure 4  real-certificates.csv       nine certificates fetched over real TLS
     Figure 5  per-family-accuracy.csv     shortfall from a perfect score by family
 
-This does not replace the PNGs. Those are what the dissertation embeds, drawn by
-make_figures.py with matplotlib pinned so the same data redraws the same image; this
-workbook is the same data in a form a reader can interrogate.
 """
 
 import csv
@@ -96,10 +93,7 @@ def sheet_roc(wb):
             ws.cell(row=4 + offset, column=fpr_col + 1, value=tpr)
 
     # Titled from what the export actually contains rather than from the figure
-    # caption. The ROC export carries a curve per model that sweeps a threshold; a
-    # comparator that decides by a fixed rule has no threshold to sweep and so
-    # contributes no curve. Naming a series count the data does not have would be the
-    # first thing an examiner checked.
+       
     chart = ScatterChart()
     chart.title = "ROC — " + " and ".join(models)
     chart.x_axis.title = "False positive rate"
@@ -191,7 +185,7 @@ def sheet_real_certificates(wb):
 
 
 def sheet_per_family(wb):
-    """Figure 5. Shortfall from a perfect score, as the thesis plots it.
+    """Figure 5. Shortfall from a perfect score, plotted the same way the published figure is.
 
     Shortfall rather than accuracy, for the reason make_figures.py gives: every series
     sits at or near 100%, so an accuracy axis spends its whole height on the part that
@@ -268,7 +262,7 @@ def sheet_provenance(wb, counts):
         "Figure 1 has no sheet: the eight-layer architecture is a drawn schematic, not a",
         "plot of anything measured, so there is no data behind it to tabulate.",
         "",
-        "This workbook does not replace the PNG figures. Those are what the dissertation",
+        "This workbook does not replace the PNG figures. Those are what the published report",
         "embeds, drawn by make_figures.py with matplotlib pinned so the same data redraws",
         "the same image. This is the same data in a form a reader can interrogate.",
     ]:

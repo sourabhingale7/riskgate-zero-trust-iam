@@ -61,7 +61,7 @@ docs/uat-results.csv
 # products of `sh docs/figures/run.sh`, not sources: the script and the CSVs it
 # reads are tracked, the PNGs it emits are not. The rendered copies ship in the
 # delivery package under 05-Results/figures/.
-# docs/figures/*.png  (tracked here so the README can show them)
+# docs/figures/*.png  (tracked so the README can show them)
 
 # ---- Editors and OS ---------------------------------------------------------
 .idea/

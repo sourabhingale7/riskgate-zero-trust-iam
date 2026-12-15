@@ -3,30 +3,24 @@ using System.Security.Cryptography.X509Certificates;
 
 namespace RiskGate.Uat;
 
-/// <summary>
 /// Issues genuine X.509 certificates for the acceptance checks.
-/// <para>
-/// The checks that matter most are about what the Policy Engine reads <i>off a real
-/// certificate</i>. Handing it a fixture that merely looks certificate-shaped would
+/// The checks that matter most are about what the Policy Engine reads off a real
+/// certificate. Handing it a fixture that merely looks certificate-shaped would
 /// test the fixture. These are real ASN.1 structures with real key material, so when
 /// a check asserts that RSA-2048 reads as 112 effective bits, it is asserting
 /// something about a modulus rather than about a constant.
-/// </para>
-/// </summary>
 public static class LaboratoryCertificate
 {
-    /// <summary>A healthy certificate: RSA-2048, internal CA, clientAuth, well inside its window.</summary>
+    /// A healthy certificate: RSA-2048, internal CA, clientAuth, well inside its window.
     public static (X509Certificate2 Certificate, string Pem) Healthy()
         => Issue("demo-client", keySize: 2048, hoursRemaining: 28 * 24, ageHours: 1);
 
-    /// <summary>
     /// A certificate hours from expiry and otherwise perfect. Standard path validation
     /// has nothing whatever to say about it, which is the point.
-    /// </summary>
     public static (X509Certificate2 Certificate, string Pem) NearExpiry(double hoursRemaining)
         => Issue("demo-client-near-expiry", keySize: 2048, hoursRemaining: hoursRemaining, ageHours: 29 * 24);
 
-    /// <summary>An RSA-1024 certificate, valid in every other respect.</summary>
+    /// An RSA-1024 certificate, valid in every other respect.
     public static (X509Certificate2 Certificate, string Pem) WeakKey()
         => Issue("demo-client-weak-key", keySize: 1024, hoursRemaining: 28 * 24, ageHours: 1);
 

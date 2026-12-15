@@ -1,4 +1,4 @@
-﻿using RiskGate.Core.Configuration;
+using RiskGate.Core.Configuration;
 using RiskGate.Core.Features;
 using RiskGate.Core.Model;
 using RiskGate.Core.Scoring;
@@ -7,10 +7,8 @@ using Xunit;
 
 namespace RiskGate.Tests;
 
-/// <summary>
-/// The two-stage scorer: the linear core (S7), the replay fold (S8), the override
-/// floors (S9), the composite (Eq. 4.4) and the banding rule (S10).
-/// </summary>
+/// The two-stage scorer: the linear core, the replay fold, the override floors,
+/// the composite score and the banding rule.
 public sealed class ScoringTests
 {
     private readonly RiskScorer _scorer = TestConfig.Scorer();
@@ -47,7 +45,7 @@ public sealed class ScoringTests
         Assert.Equal(0.31, result.CompositeScore, precision: 10);
         Assert.Equal(Decision.StepUp, result.Decision);
 
-        // Theorem 3, row 1, in the flesh: without the floor this is waved through.
+        // Direct evidence the floor is necessary: without it this would be waved through.
         Assert.Equal(Decision.Allow, result.CoreOnlyDecision);
     }
 
@@ -116,10 +114,8 @@ public sealed class ScoringTests
         Assert.Equal(Decision.Allow, result.Decision);
     }
 
-    /// <summary>
     /// Examples 4 and 5 bracket the Allow/Step-up boundary from both sides. That pair
     /// is the whole point of a graded core: the floors decide nothing here.
-    /// </summary>
     [Fact]
     public void Examples4And5BracketTheBoundaryWithoutAnyFloorFiring()
     {
@@ -183,10 +179,9 @@ public sealed class ScoringTests
         Assert.Equal(Decision.Allow, result.Decision);
     }
 
-    /// <summary>
     /// In six of the seven families the floor is decisive: the core alone would have
-    /// said Allow (S3-S7) or merely Step-up (S2). This is Theorem 3 acting on the corpus.
-    /// </summary>
+    /// said Allow (S3-S7) or merely Step-up (S2) -- direct evidence that no single
+    /// feature can reach Deny through the linear core alone.
     [Fact]
     public void InSixOfSevenFamiliesTheFloorIsDecisive()
     {
@@ -257,7 +252,7 @@ public sealed class ScoringTests
         Assert.True(both.CompositeScore >= driftOnly.CompositeScore);
     }
 
-    /// <summary>P17: a replay can never land in Allow, for any values of the other ten features.</summary>
+    /// A replay can never land in Allow, for any values of the other ten features.
     [Fact]
     public void P17_AReplayCanNeverLandInAllow()
     {
@@ -310,11 +305,9 @@ public sealed class ScoringTests
         Assert.Equal(shouldFire, result.FiredFloors.Count > 0);
     }
 
-    /// <summary>
     /// The issuer conjunction needs both clauses. An unknown issuer on an otherwise
     /// clean request does not escalate; an unknown issuer alongside any other signal
     /// at or above tau does.
-    /// </summary>
     [Fact]
     public void TheIssuerConjunctionNeedsACompanionSignal()
     {
@@ -353,7 +346,7 @@ public sealed class ScoringTests
     }
 
     // =================================================================
-    // Theorem 2 -- the floors are safe
+    // The floors are safe
     // =================================================================
 
     [Fact]

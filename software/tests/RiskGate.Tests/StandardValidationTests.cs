@@ -8,18 +8,14 @@ using Xunit;
 
 namespace RiskGate.Tests;
 
-/// <summary>
 /// The PKI layer, and the divergence between standard X.509 path validation and the
 /// graded model.
-/// <para>
-/// This is the dissertation's central argument made executable. Standard validation
-/// returns pass or fail; the graded model returns one of three answers over a
+/// This is the central argument for graded risk scoring made executable. Standard
+/// validation returns pass or fail; the graded model returns one of three answers over a
 /// continuous score. Where they agree, nothing is gained. Where the graded model is
-/// <i>stricter</i>, the discarded certificate state was worth having. Where the
-/// graded model were ever <i>looser</i> on a definitive failure, the design would be
+/// stricter, the discarded certificate state was worth having. Where the
+/// graded model were ever looser on a definitive failure, the design would be
 /// unsafe -- and that is the property this file exists to pin down.
-/// </para>
-/// </summary>
 public sealed class StandardValidationTests : IDisposable
 {
     private readonly RiskConfig _config = TestConfig.Config;
@@ -29,16 +25,12 @@ public sealed class StandardValidationTests : IDisposable
     // The definitive failures
     // =================================================================
 
-    /// <summary>
     /// O2 / Thesis S5.9: a certificate refused on a definitive condition -- a closed
     /// validity window, a violated critical extension, a withdrawn credential -- must
-    /// be <b>denied</b> by the graded model too, never merely challenged.
-    /// <para>
+    /// be denied by the graded model too, never merely challenged.
     /// This is the safety direction. A graded model that softened a definitive failure
     /// into a step-up would be strictly worse than the binary check it replaces, and
     /// the whole argument would collapse.
-    /// </para>
-    /// </summary>
     [Fact]
     public void DefinitiveFailuresDeny()
     {
@@ -78,11 +70,9 @@ public sealed class StandardValidationTests : IDisposable
         }
     }
 
-    /// <summary>
     /// The interesting direction: a certificate that standard validation waves through
     /// but whose operational posture the graded model can see. A weak key and a
     /// near-expiry certificate both pass path validation and both are escalated here.
-    /// </summary>
     [Theory]
     [InlineData(80.0, 672.0)]    // RSA-1024, plenty of validity left
     [InlineData(128.0, 12.0)]    // strong key, twelve hours from expiry
@@ -182,11 +172,9 @@ public sealed class StandardValidationTests : IDisposable
         Assert.Equal(IssuerTrustLevel.Internal, level);
     }
 
-    /// <summary>
     /// A self-signed certificate that is not a recognised authority is classified
     /// `unknown`, not `public`. Nothing vouches for it but itself, and the conservative
     /// reading is the correct one on the authorisation path.
-    /// </summary>
     [Fact]
     public void ASelfSignedUnrecognisedCertificateIsClassifiedUnknown()
     {
@@ -215,11 +203,9 @@ public sealed class StandardValidationTests : IDisposable
         Assert.Equal(KeyUsageCompliance.Approved, new CertificateFactExtractor(_config).ClassifyKeyUsage(certificate));
     }
 
-    /// <summary>
     /// A critical Key Usage extension that forbids digital signature is a definitive
     /// failure: presenting the certificate for client authentication contradicts the
     /// issuer's own stated constraint.
-    /// </summary>
     [Fact]
     public void ACriticalKeyUsageThatForbidsSignatureIsACriticalViolation()
     {
@@ -324,11 +310,9 @@ public sealed class StandardValidationTests : IDisposable
         Assert.Contains(result.Failures, f => f.Contains("revoked", StringComparison.OrdinalIgnoreCase));
     }
 
-    /// <summary>
-    /// The gap the dissertation is about: a certificate hours from expiry passes path
-    /// validation without comment. The stack has nothing to say about it, because
-    /// "valid" is all it can say.
-    /// </summary>
+    /// The gap graded risk scoring closes: a certificate hours from expiry passes
+    /// path validation without comment. The stack has nothing to say about it,
+    /// because "valid" is all it can say.
     [Fact]
     public void PathValidationHasNothingToSayAboutACertificateHoursFromExpiry()
     {
@@ -347,12 +331,9 @@ public sealed class StandardValidationTests : IDisposable
     // The OCSP client -- fail visible, not silent
     // =================================================================
 
-    /// <summary>
-    /// The heart of S4.8. A responder that cannot be reached must produce Unknown,
-    /// which the feature map scores at 0.5. Returning Good would be the silent
-    /// soft-fail the thesis criticises: an unreachable responder becoming an
-    /// invisible pass.
-    /// </summary>
+    /// A responder that cannot be reached must produce Unknown, which the feature
+    /// map scores at 0.5. Returning Good would be a silent soft-fail: an unreachable
+    /// responder becoming an invisible pass.
     [Fact]
     public async Task AnUnreachableResponderYieldsUnknownNotGood()
     {

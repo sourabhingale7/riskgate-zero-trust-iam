@@ -1,237 +1,237 @@
 id,group,claim,reference,expected,actual,outcome
-INV-001,"Group 1  S4  Feature maps and their constants","q_ref is 40 h","S4.1","40","40",pass
-INV-002,"Group 1  S4  Feature maps and their constants","f_expiry(0) = 1.00 (expired, maximal)","S4.1","1","1",pass
-INV-003,"Group 1  S4  Feature maps and their constants","f_expiry(24) = 0.40 (step-up trigger)","S4.1","0.4","0.4",pass
-INV-004,"Group 1  S4  Feature maps and their constants","f_expiry(40) = 0.00 (saturates)","S4.1","0","0",pass
-INV-005,"Group 1  S4  Feature maps and their constants","f_expiry(672) = 0.00 (28-day cert)","S4.1","0","0",pass
-INV-006,"Group 1  S4  Feature maps and their constants","f_expiry(20) = 0.50","S4.1","0.5","0.5",pass
-INV-007,"Group 1  S4  Feature maps and their constants","f_expiry is non-increasing in q","S4.1","True","True",pass
-INV-008,"Group 1  S4  Feature maps and their constants","q_ref solves f(24) = the expiry step-up trigger","S4.1","0.4","0.4",pass
-INV-009,"Group 1  S4  Feature maps and their constants","f_age(2 d of 30 d) = 2/30","S4.2","0.066667","0.066667",pass
-INV-010,"Group 1  S4  Feature maps and their constants","f_age(0) = 0 at issuance","S4.2","0","0",pass
-INV-011,"Group 1  S4  Feature maps and their constants","f_age = 1 at end of life","S4.2","1","1",pass
-INV-012,"Group 1  S4  Feature maps and their constants","f_age clips above 1 past end of life","S4.2","1","1",pass
-INV-013,"Group 1  S4  Feature maps and their constants","f_age(60% through) = 0.60","S4.2","0.6","0.6",pass
-INV-014,"Group 1  S4  Feature maps and their constants","f_age is scale-free: 12 h of 24 h = 15 d of 30 d","S4.2","0.5","0.5",pass
-INV-015,"Group 1  S4  Feature maps and their constants","sigma_min = 112 bits","S4.3","112","112",pass
-INV-016,"Group 1  S4  Feature maps and their constants","sigma_fail = 80 bits","S4.3","80","80",pass
-INV-017,"Group 1  S4  Feature maps and their constants","span sigma_min - sigma_fail = 32","S4.3","32","32",pass
-INV-018,"Group 1  S4  Feature maps and their constants","RSA-1024 (80 bits) -> 32/32 = 1.00","S4.3","1","1",pass
-INV-019,"Group 1  S4  Feature maps and their constants","RSA-2048 (112 bits) -> 0/32 = 0.00","S4.3","0","0",pass
-INV-020,"Group 1  S4  Feature maps and their constants","P-256 (128 bits) -> -16/32 clips to 0.00","S4.3","0","0",pass
-INV-021,"Group 1  S4  Feature maps and their constants","f_key(96) = 0.50 (midpoint)","S4.3","0.5","0.5",pass
-INV-022,"Group 1  S4  Feature maps and their constants","a strong key is not a credit: lower clip holds","S4.3","True","True",pass
-INV-023,"Group 1  S4  Feature maps and their constants","f_issuer(internal) = 0.00","S4.4","0","0",pass
-INV-024,"Group 1  S4  Feature maps and their constants","f_issuer(public) = 0.30","S4.4","0.3","0.3",pass
-INV-025,"Group 1  S4  Feature maps and their constants","f_issuer(unknown) = 1.00","S4.4","1","1",pass
-INV-026,"Group 1  S4  Feature maps and their constants","f_network ladder is 0 / 0.20 / 0.40 / 0.70 / 1.00","S4.4","0, 0.2, 0.4, 0.7, 1","0, 0.2, 0.4, 0.7, 1",pass
-INV-027,"Group 1  S4  Feature maps and their constants","f_keyuse is 0 / 0.50 / 1.00","S4.4","0, 0.5, 1","0, 0.5, 1",pass
-INV-028,"Group 1  S4  Feature maps and their constants","public network 0.70 sits ABOVE the 0.6 network trigger","S4.4","True","True",pass
-INV-029,"Group 1  S4  Feature maps and their constants","remote network 0.40 sits BELOW the 0.6 network trigger","S4.4","True","True",pass
-INV-030,"Group 1  S4  Feature maps and their constants","issuer ladder is strictly increasing","S4.4","True","True",pass
-INV-031,"Group 1  S4  Feature maps and their constants","network ladder is strictly increasing","S4.4","True","True",pass
-INV-032,"Group 1  S4  Feature maps and their constants","f_device(0 of 5 failed) = 0.00","S4.5","0","0",pass
-INV-033,"Group 1  S4  Feature maps and their constants","f_device(5 of 5 failed) = 1.00","S4.5","1","1",pass
-INV-034,"Group 1  S4  Feature maps and their constants","business window is 09:00-17:00","S4.6","9-17","9-17",pass
-INV-035,"Group 1  S4  Feature maps and their constants","f_time(14:00) = 0 (inside business hours)","S4.6","0","0",pass
-INV-036,"Group 1  S4  Feature maps and their constants","d(03:00) = min(6, 10) = 6","S4.6","6","6",pass
-INV-037,"Group 1  S4  Feature maps and their constants","f_time(03:00) = 0.50","S4.6","0.5","0.5",pass
-INV-038,"Group 1  S4  Feature maps and their constants","01:00 is the farthest hour, d = 8","S4.6","8","8",pass
-INV-039,"Group 1  S4  Feature maps and their constants","attainable maximum is 8/12 = 2/3","S4.6","0.666667","0.666667",pass
-INV-040,"Group 1  S4  Feature maps and their constants","the upper clip never engages on the hourly sweep","S4.6","True","True",pass
-INV-041,"Group 1  S4  Feature maps and their constants","01:00 is the hourly-sweep maximum (O7)","S4.6","1","1",pass
-INV-042,"Group 1  S4  Feature maps and their constants","the normaliser stays 12 h","S4.6","12","12",pass
-INV-043,"Group 1  S4  Feature maps and their constants","f_behav(d = 0) = 0 at baseline","S4.7","0","0",pass
-INV-044,"Group 1  S4  Feature maps and their constants","f_behav -> 1 as d -> infinity","S4.7","True","True",pass
-INV-045,"Group 1  S4  Feature maps and their constants","f_behav is strictly monotone in d","S4.7","True","True",pass
-INV-046,"Group 1  S4  Feature maps and their constants","f_behav(d = 1) = 1 - e^-0.5","S4.7","0.393469","0.393469",pass
-INV-047,"Group 1  S4  Feature maps and their constants","f_rev(good) = 0.0","S4.8","0","0",pass
-INV-048,"Group 1  S4  Feature maps and their constants","f_rev(unknown) = 0.5 (fail-visible, not soft-fail)","S4.8","0.5","0.5",pass
-INV-049,"Group 1  S4  Feature maps and their constants","f_rev(revoked) = 1.0","S4.8","1","1",pass
-INV-050,"Group 1  S4  Feature maps and their constants","responder uncertainty contributes 0.33 x 0.5 = 0.165","S4.8","0.165","0.165",pass
-INV-051,"Group 1  S4  Feature maps and their constants","f_replay is a {0, 1} indicator","S4.9","0, 1","0, 1",pass
-INV-052,"Group 1  S4  Feature maps and their constants","eleven features are observed","S1","11","11",pass
-INV-053,"Group 1  S4  Feature maps and their constants","six of them are PKI signals","S1","6","6",pass
-INV-054,"Group 1  S4  Feature maps and their constants","five of them are contextual","S1","5","5",pass
-INV-055,"Group 1  S4  Feature maps and their constants","the two index sets are disjoint","S1","0","0",pass
-INV-056,"Group 1  S4  Feature maps and their constants","every map lands in [0, 1] on a swept domain","S4","True","True",pass
-INV-057,"Group 2  S5-S7  Aggregation axioms and the linear core","A1 unanimity at c = 0","S5 A1","0","0",pass
-INV-058,"Group 2  S5-S7  Aggregation axioms and the linear core","A1 unanimity at c = 0.25","S5 A1","0.25","0.25",pass
-INV-059,"Group 2  S5-S7  Aggregation axioms and the linear core","A1 unanimity at c = 0.5","S5 A1","0.5","0.5",pass
-INV-060,"Group 2  S5-S7  Aggregation axioms and the linear core","A1 unanimity at c = 0.75","S5 A1","0.75","0.75",pass
-INV-061,"Group 2  S5-S7  Aggregation axioms and the linear core","A1 unanimity at c = 1","S5 A1","1","1",pass
-INV-062,"Group 2  S5-S7  Aggregation axioms and the linear core","A2 monotonicity: f <= g coordinatewise => S_lin(f) <= S_lin(g)","S5 A2","True","True",pass
-INV-063,"Group 2  S5-S7  Aggregation axioms and the linear core","P3: every partial derivative dS/df_i equals w_i >= 0","S7 P3","True","True",pass
-INV-064,"Group 2  S5-S7  Aggregation axioms and the linear core","P3: dS/d(revocation_status) = w = 0.33","S7 P3","0.33","0.33",pass
-INV-065,"Group 2  S5-S7  Aggregation axioms and the linear core","P3: dS/d(cert_expiry) = w = 0.17","S7 P3","0.17","0.17",pass
-INV-066,"Group 2  S5-S7  Aggregation axioms and the linear core","A3 continuity: |dS| <= max w for a 1e-6 input nudge","S5 A3","True","True",pass
-INV-067,"Group 2  S5-S7  Aggregation axioms and the linear core","A4: S_lin equals the sum of the per-feature contributions","S5 A4","True","True",pass
-INV-068,"Group 2  S5-S7  Aggregation axioms and the linear core","A5 increment additivity on every weighted feature","S5 A5","True","True",pass
-INV-069,"Group 2  S5-S7  Aggregation axioms and the linear core","Theorem 1: Sum w_i = 1","Thm 1","1","1",pass
-INV-070,"Group 2  S5-S7  Aggregation axioms and the linear core","Theorem 1: every w_i >= 0","Thm 1","True","True",pass
-INV-071,"Group 2  S5-S7  Aggregation axioms and the linear core","Theorem 1: exactly ten coefficients","S7","10","10",pass
-INV-072,"Group 2  S5-S7  Aggregation axioms and the linear core","Step 1: phi(0) = 0","Thm 1","0","0",pass
-INV-073,"Group 2  S5-S7  Aggregation axioms and the linear core","P2: S_lin(0) = 0","S7 P2","0","0",pass
-INV-074,"Group 2  S5-S7  Aggregation axioms and the linear core","P2: S_lin(1) = 1","S7 P2","1","1",pass
-INV-075,"Group 2  S5-S7  Aggregation axioms and the linear core","P2: min f <= S_lin <= max f on random draws","S7 P2","True","True",pass
-INV-076,"Group 2  S5-S7  Aggregation axioms and the linear core","P4: |S(f) - S(g)| <= ||f - g||_inf","S7 P4","True","True",pass
-INV-077,"Group 2  S5-S7  Aggregation axioms and the linear core","P4: one sensor wrong by delta shifts S_lin by at most w_i delta","S7 P4","True","True",pass
-INV-078,"Group 3  S8  The replay fold","token_replay carries no weight of its own","S8","False","False",pass
-INV-079,"Group 3  S8  The replay fold","max is idempotent: max(c, c) = c","S8 P5","True","True",pass
-INV-080,"Group 3  S8  The replay fold","max is inert when replay is absent","S8","True","True",pass
-INV-081,"Group 3  S8  The replay fold","max stays in [0, 1] where the sum would not (0.7 + 0.6 = 1.3)","S8","0.7","0.7",pass
-INV-082,"Group 3  S8  The replay fold","max is monotone in both arguments","S8","True","True",pass
-INV-083,"Group 3  S8  The replay fold","P5: max is the pointwise smallest t-conorm","S8 P5","True","True",pass
-INV-084,"Group 3  S8  The replay fold","a confirmed replay saturates the behavioural channel","S8","1","1",pass
-INV-085,"Group 3  S8  The replay fold","replay saturation reaches the 0.95 behavioural trigger","S8/S9.4","True","True",pass
-INV-086,"Group 4  S9  The override floors","nine floor rules","S9.4","9","9",pass
-INV-087,"Group 4  S9  The override floors","three of them Deny","S9.4","3","3",pass
-INV-088,"Group 4  S9  The override floors","six of them Step-up","S9.4","6","6",pass
-INV-089,"Group 4  S9  The override floors","revocation_deny_floor = theta + eps","S9.4/S20","0.66","0.66",pass
-INV-090,"Group 4  S9  The override floors","key_usage_deny_floor = theta + eps","S9.4/S20","0.66","0.66",pass
-INV-091,"Group 4  S9  The override floors","expiry_deny_floor = theta + eps","S9.4/S20","0.66","0.66",pass
-INV-092,"Group 4  S9  The override floors","behavioural_stepup_floor = theta + eps","S9.4/S20","0.31","0.31",pass
-INV-093,"Group 4  S9  The override floors","device_stepup_floor = theta + eps","S9.4/S20","0.31","0.31",pass
-INV-094,"Group 4  S9  The override floors","expiry_stepup_floor = theta + eps","S9.4/S20","0.31","0.31",pass
-INV-095,"Group 4  S9  The override floors","network_stepup_floor = theta + eps","S9.4/S20","0.31","0.31",pass
-INV-096,"Group 4  S9  The override floors","key_strength_stepup_floor = theta + eps","S9.4/S20","0.31","0.31",pass
-INV-097,"Group 4  S9  The override floors","issuer_conjunction_stepup_floor = theta + eps","S9.4/S20","0.31","0.31",pass
-INV-098,"Group 4  S9  The override floors","every Deny floor is 0.66","S9.4","True","True",pass
-INV-099,"Group 4  S9  The override floors","every Step-up floor is 0.31","S9.4","True","True",pass
-INV-100,"Group 4  S9  The override floors","DenyFloorsFireOnlyAtUnity: every Deny rule triggers at f = 1.0","S9.4","True","True",pass
-INV-101,"Group 4  S9  The override floors","every floor trigger is strictly positive (S14 warning 4)","S14","True","True",pass
-INV-102,"Group 4  S9  The override floors","the smallest floor trigger is 0.4","S14","0.4","0.4",pass
-INV-103,"Group 4  S9  The override floors","ExpiryHasTwoRules: expiry carries exactly two floors","S9.4","2","2",pass
-INV-104,"Group 4  S9  The override floors","expiry step-up trigger is 0.4 (24 h left)","S9.4","0.4","0.4",pass
-INV-105,"Group 4  S9  The override floors","expiry Deny trigger is 1.0 (expired)","S9.4","1","1",pass
-INV-106,"Group 4  S9  The override floors","a request tripping both expiry rules takes the larger floor","S9.4","0.66","0.66",pass
-INV-107,"Group 4  S9  The override floors","TauIsPinned: tau = 0.40 exactly","S9.4","0.4","0.4",pass
-INV-108,"Group 4  S9  The override floors","tau upper bracket: tau <= smallest single-feature step-up trigger","S9.4","True","True",pass
-INV-109,"Group 4  S9  The override floors","tau lower bracket coincides with the network 'remote' rung (POLICY ANCHOR)","S9.4/D14","0.4","0.4",pass
-INV-110,"Group 4  S9  The override floors","exactly one floor rule is a two-clause predicate","S9.4","1","1",pass
-INV-111,"Group 4  S9  The override floors","that rule is the issuer conjunction","S9.4","issuer_trust","issuer_trust",pass
-INV-112,"Group 4  S9  The override floors","f_issuer >= 0.5 is unreachable for an internal CA","S9.4/O3","True","True",pass
-INV-113,"Group 4  S9  The override floors","f_issuer >= 0.5 is unreachable for a public CA","S9.4/O3","True","True",pass
-INV-114,"Group 4  S9  The override floors","f_issuer >= 0.5 is reachable only via 'unknown'","S9.4/O3","1","1",pass
-INV-115,"Group 4  S9  The override floors","S9.2: every predicate defines an upward-closed region","S9.2","True","True",pass
-INV-116,"Group 4  S9  The override floors","Theorem 2(i): S stays in [0, 1]","Thm 2","True","True",pass
-INV-117,"Group 4  S9  The override floors","Theorem 2(ii): S is monotone","Thm 2","True","True",pass
-INV-118,"Group 4  S9  The override floors","Theorem 2(iii): S >= S_lin always (monotone safety)","Thm 2","True","True",pass
-INV-119,"Group 4  S9  The override floors","Theorem 2(iv): S = S_lin when no floor fires (transparency)","Thm 2","True","True",pass
-INV-120,"Group 4  S9  The override floors","Phi = 0 on a perfectly clean request","S9.1","0","0",pass
-INV-121,"Group 4  S9  The override floors","Phi is the max over fired floors, not their sum","S9.1","0.66","0.66",pass
-INV-122,"Group 4  S9  The override floors","revocation_deny_floor fires at its trigger","S9.4","True","True",pass
-INV-123,"Group 4  S9  The override floors","key_usage_deny_floor fires at its trigger","S9.4","True","True",pass
-INV-124,"Group 4  S9  The override floors","expiry_deny_floor fires at its trigger","S9.4","True","True",pass
-INV-125,"Group 4  S9  The override floors","behavioural_stepup_floor fires at its trigger","S9.4","True","True",pass
-INV-126,"Group 4  S9  The override floors","device_stepup_floor fires at its trigger","S9.4","True","True",pass
-INV-127,"Group 4  S9  The override floors","expiry_stepup_floor fires at its trigger","S9.4","True","True",pass
-INV-128,"Group 4  S9  The override floors","network_stepup_floor fires at its trigger","S9.4","True","True",pass
-INV-129,"Group 4  S9  The override floors","key_strength_stepup_floor fires at its trigger","S9.4","True","True",pass
-INV-130,"Group 4  S9  The override floors","issuer_conjunction_stepup_floor fires at its trigger","S9.4","True","True",pass
-INV-131,"Group 5  S10  Thresholds, bands and the offset","theta_low = 0.30","S10/S19","0.3","0.3",pass
-INV-132,"Group 5  S10  Thresholds, bands and the offset","theta_high = 0.65","S10/S19","0.65","0.65",pass
-INV-133,"Group 5  S10  Thresholds, bands and the offset","epsilon = 0.01","S10/S20","0.01","0.01",pass
-INV-134,"Group 5  S10  Thresholds, bands and the offset","R1: a Deny floor exceeds theta_high when the core is silent","S10 R1","True","True",pass
-INV-135,"Group 5  S10  Thresholds, bands and the offset","R2: a Step-up floor leaves the Allow band","S10 R2","True","True",pass
-INV-136,"Group 5  S10  Thresholds, bands and the offset","R3: a Step-up floor cannot by itself manufacture a Deny","S10 R3","True","True",pass
-INV-137,"Group 5  S10  Thresholds, bands and the offset","R4: the largest floor stays within [0, 1]","S10 R4","True","True",pass
-INV-138,"Group 5  S10  Thresholds, bands and the offset","theta_high - theta_low = 0.35","S10","0.35","0.35",pass
-INV-139,"Group 5  S10  Thresholds, bands and the offset","1 - theta_high = 0.35 (the symmetric arms)","S10","0.35","0.35",pass
-INV-140,"Group 5  S10  Thresholds, bands and the offset","the epsilon bound collected from R1-R4 is 0.35","S10","0.35","0.35",pass
-INV-141,"Group 5  S10  Thresholds, bands and the offset","epsilon sits inside its bound by a factor of 35","S10","35","35",pass
-INV-142,"Group 5  S10  Thresholds, bands and the offset","phi_D = 0.66 and phi_S = 0.31","S10","0.66 / 0.31","0.66 / 0.31",pass
-INV-143,"Group 5  S10  Thresholds, bands and the offset","banding: S = theta_low is Allow (the band is closed below)","S10","Allow","Allow",pass
-INV-144,"Group 5  S10  Thresholds, bands and the offset","banding: S just above theta_low is Step-up","S10","StepUp","StepUp",pass
-INV-145,"Group 5  S10  Thresholds, bands and the offset","banding: S = theta_high is Step-up (the band is closed above)","S10","StepUp","StepUp",pass
-INV-146,"Group 5  S10  Thresholds, bands and the offset","banding: S just above theta_high is Deny","S10","Deny","Deny",pass
-INV-147,"Group 5  S10  Thresholds, bands and the offset","a Deny floor alone lands in the Deny band","S10","Deny","Deny",pass
-INV-148,"Group 5  S10  Thresholds, bands and the offset","a Step-up floor alone lands in the Step-up band","S10","StepUp","StepUp",pass
-INV-149,"Group 6  S11-S12  Necessity of the floors, and counting","Theorem 3(i): max_j w_j = 0.33","Thm 3","0.33","0.33",pass
-INV-150,"Group 6  S11-S12  Necessity of the floors, and counting","Theorem 3(i): 0.33 < 0.65, so no single feature can Deny alone","Thm 3","True","True",pass
-INV-151,"Group 6  S11-S12  Necessity of the floors, and counting","Theorem 3(ii): only revocation exceeds theta_low alone","Thm 3","1","1",pass
-INV-152,"Group 6  S11-S12  Necessity of the floors, and counting","Theorem 3(ii): that feature is revocation_status","Thm 3","revocation_status","revocation_status",pass
-INV-153,"Group 6  S11-S12  Necessity of the floors, and counting","the second-largest weight is 0.17 <= theta_low","Thm 3","True","True",pass
-INV-154,"Group 6  S11-S12  Necessity of the floors, and counting","RSA-1024 alone scores 0.06 in the core (would be ALLOWED)","S11","0.06","0.06",pass
-INV-155,"Group 6  S11-S12  Necessity of the floors, and counting","an expired certificate alone scores 0.17 in the core (would be ALLOWED)","S11","0.17","0.17",pass
-INV-156,"Group 6  S11-S12  Necessity of the floors, and counting","a fully non-compliant device alone scores 0.12 (would be ALLOWED)","S11","0.12","0.12",pass
-INV-157,"Group 6  S11-S12  Necessity of the floors, and counting","with floors on, the weak key is stepped up","S11","StepUp","StepUp",pass
-INV-158,"Group 6  S11-S12  Necessity of the floors, and counting","with floors on, the expired certificate is denied","S11","Deny","Deny",pass
-INV-159,"Group 6  S11-S12  Necessity of the floors, and counting","with floors on, the non-compliant device is stepped up","S11","StepUp","StepUp",pass
-INV-160,"Group 6  S11-S12  Necessity of the floors, and counting","P9: four maxed features are needed for a core Deny","S12/P9","4","4",pass
-INV-161,"Group 6  S11-S12  Necessity of the floors, and counting","P9: the top four sum to 0.70 > 0.65","S12","0.7","0.7",pass
-INV-162,"Group 6  S11-S12  Necessity of the floors, and counting","P9: the top three sum to 0.62 <= 0.65","S12","0.62","0.62",pass
-INV-163,"Group 6  S11-S12  Necessity of the floors, and counting","P9: two lesser signals give 0.29 <= 0.30 (not enough, by one hundredth)","S12","0.29","0.29",pass
-INV-164,"Group 6  S11-S12  Necessity of the floors, and counting","P9: three lesser signals give 0.37 > 0.30 (enough)","S12","0.37","0.37",pass
-INV-165,"Group 6  S11-S12  Necessity of the floors, and counting","behavioural_deviation is the first to pass theta_high in the running total","S12","behavioural_deviation","behavioural_deviation",pass
-INV-166,"Group 7  S18-S20  Weight constraint system and remaining constants","C1 unit budget: Sum w_i = 1","C1","1","1",pass
-INV-167,"Group 7  S18-S20  Weight constraint system and remaining constants","C2: w_rev = 0.33 > theta_low","C2","True","True",pass
-INV-168,"Group 7  S18-S20  Weight constraint system and remaining constants","C2: every other weight is <= theta_low","C2","True","True",pass
-INV-169,"Group 7  S18-S20  Weight constraint system and remaining constants","C3 no lone Deny: max_j w_j < theta_high","C3","True","True",pass
-INV-170,"Group 7  S18-S20  Weight constraint system and remaining constants","C4: w2 + w3 = 0.29 <= theta_low","C4","True","True",pass
-INV-171,"Group 7  S18-S20  Weight constraint system and remaining constants","C4: w2 + w3 + w4 = 0.37 > theta_low","C4","True","True",pass
-INV-172,"Group 7  S18-S20  Weight constraint system and remaining constants","C5: w1 + w2 + w3 = 0.62 <= theta_high","C5","True","True",pass
-INV-173,"Group 7  S18-S20  Weight constraint system and remaining constants","C5: w1 + w2 + w3 + w4 = 0.70 > theta_high","C5","True","True",pass
-INV-174,"Group 7  S18-S20  Weight constraint system and remaining constants","C6: PKI carries the majority, Sum_PKI w_i = 0.71 > 0.50","C6","0.71","0.71",pass
-INV-175,"Group 7  S18-S20  Weight constraint system and remaining constants","C7: proxy weights are 0.02, far below the band widths","C7","True","True",pass
-INV-176,"Group 7  S18-S20  Weight constraint system and remaining constants","the weight vector matches the criticality order of S18","S18","True","True",pass
-INV-177,"Group 7  S18-S20  Weight constraint system and remaining constants","S19.1: theta_low is sandwiched, 0.29 <= theta_low < 0.33","S19.1","True","True",pass
-INV-178,"Group 7  S18-S20  Weight constraint system and remaining constants","P13: theta_high = (1 + theta_low) / 2 maximises the epsilon headroom","S19.2/P13","0.65","0.65",pass
-INV-179,"Group 7  S18-S20  Weight constraint system and remaining constants","S19.2 check: theta_high > max_j w_j","S19.2","True","True",pass
-INV-180,"Group 7  S18-S20  Weight constraint system and remaining constants","S19.2 check: theta_high < 2 x w_rev = 0.66","S19.2","True","True",pass
-INV-181,"Group 7  S18-S20  Weight constraint system and remaining constants","the weight vector is the printed one","S18/Table 4","0.33, 0.17, 0.12, 0.08, 0.07, 0.07, 0.06, 0.06, 0.02, 0.02","0.33, 0.17, 0.12, 0.08, 0.07, 0.07, 0.06, 0.06, 0.02, 0.02",pass
-INV-182,"Group 8  S21-S22  Evaluation protocol and the scenario set","seed 17 is pinned","S21","17","17",pass
-INV-183,"Group 8  S21-S22  Evaluation protocol and the scenario set","80 samples per repeat","S21","80","80",pass
-INV-184,"Group 8  S21-S22  Evaluation protocol and the scenario set","50 repeats","S21","50","50",pass
-INV-185,"Group 8  S21-S22  Evaluation protocol and the scenario set","80 x 50 = 4,000 decisions per family","S21","4000","4000",pass
-INV-186,"Group 8  S21-S22  Evaluation protocol and the scenario set","seven families give 28,000 decisions","S21","28000","28000",pass
-INV-187,"Group 8  S21-S22  Evaluation protocol and the scenario set","B = 1000 bootstrap resamples","S21","1000","1000",pass
-INV-188,"Group 8  S21-S22  Evaluation protocol and the scenario set","per-family precision: 2 SE is about +/- 1.6 pp at n = 4,000","S21","True","True",pass
-INV-189,"Group 8  S21-S22  Evaluation protocol and the scenario set","whole-corpus precision: 2 SE is about +/- 0.6 pp at n = 28,000","S21","True","True",pass
-INV-190,"Group 8  S21-S22  Evaluation protocol and the scenario set","exactly seven scenario families","S22.1","7","7",pass
-INV-191,"Group 8  S21-S22  Evaluation protocol and the scenario set","the mix is 1 Allow, 1 Deny, 5 Step-up","S22.1","1/1/5","1/1/5",pass
-INV-192,"Group 8  S21-S22  Evaluation protocol and the scenario set","S3's sampling range is [0.40, 0.99], not [0.40, 1.00] (O8)","S22.1/D20","[0.4, 0.99]","[0.4, 0.99]",pass
-INV-193,"Group 8  S21-S22  Evaluation protocol and the scenario set","NearExpiryRangeCannotReachTheDenyFloor: upper bound < Deny trigger","O8","True","True",pass
-INV-194,"Group 8  S21-S22  Evaluation protocol and the scenario set","S3's lower bound reaches the Step-up trigger","O8","True","True",pass
-INV-195,"Group 8  S21-S22  Evaluation protocol and the scenario set","the nominal band cannot trip any floor","S22.1","True","True",pass
-INV-196,"Group 8  S21-S22  Evaluation protocol and the scenario set","O7 design condition: theta_low (1 - max w_j) = 0.201","S14/O7","0.201","0.201",pass
-INV-197,"Group 8  S21-S22  Evaluation protocol and the scenario set","the maximal clean weighted sum stays below theta_low","S14/O7","True","True",pass
-INV-198,"Group 8  S21-S22  Evaluation protocol and the scenario set","three families' floors have no scenario of their own","S22.1","3","3",pass
-INV-199,"Group 8  S21-S22  Evaluation protocol and the scenario set","the replay study is 200 x 3 = 600 trials","S24","600","600",pass
-INV-200,"Group 8  S21-S22  Evaluation protocol and the scenario set","the three replay vectors are distinct","S24","3","3",pass
-INV-201,"Group 9  S23-S26  Reported values, closed forms and obligations","S22.2 S1: S_lin = 0","S22.2","0","0",pass
-INV-202,"Group 9  S23-S26  Reported values, closed forms and obligations","S22.2 S1: decision is Allow","S22.2","Allow","Allow",pass
-INV-203,"Group 9  S23-S26  Reported values, closed forms and obligations","S22.2 S2: S_lin = 0.33","S22.2","0.33","0.33",pass
-INV-204,"Group 9  S23-S26  Reported values, closed forms and obligations","S22.2 S2: decision is Deny","S22.2","Deny","Deny",pass
-INV-205,"Group 9  S23-S26  Reported values, closed forms and obligations","S22.2 S3: S_lin = 0.1445","S22.2","0.1445","0.1445",pass
-INV-206,"Group 9  S23-S26  Reported values, closed forms and obligations","S22.2 S3: decision is StepUp","S22.2","StepUp","StepUp",pass
-INV-207,"Group 9  S23-S26  Reported values, closed forms and obligations","S22.2 S4: S_lin = 0.12","S22.2","0.12","0.12",pass
-INV-208,"Group 9  S23-S26  Reported values, closed forms and obligations","S22.2 S4: decision is StepUp","S22.2","StepUp","StepUp",pass
-INV-209,"Group 9  S23-S26  Reported values, closed forms and obligations","S22.2 S5: S_lin = 0.049","S22.2","0.049","0.049",pass
-INV-210,"Group 9  S23-S26  Reported values, closed forms and obligations","S22.2 S5: decision is StepUp","S22.2","StepUp","StepUp",pass
-INV-211,"Group 9  S23-S26  Reported values, closed forms and obligations","S22.2 S6: S_lin = 0.08","S22.2","0.08","0.08",pass
-INV-212,"Group 9  S23-S26  Reported values, closed forms and obligations","S22.2 S6: decision is StepUp","S22.2","StepUp","StepUp",pass
-INV-213,"Group 9  S23-S26  Reported values, closed forms and obligations","S22.2 S7: S_lin = 0.06","S22.2","0.06","0.06",pass
-INV-214,"Group 9  S23-S26  Reported values, closed forms and obligations","S22.2 S7: decision is StepUp","S22.2","StepUp","StepUp",pass
-INV-215,"Group 9  S23-S26  Reported values, closed forms and obligations","S17.1 clean request scores 0.0013 and is allowed","S17.1","0.0013","0.0013",pass
-INV-216,"Group 9  S23-S26  Reported values, closed forms and obligations","S17.2 weak key: core 0.0613, floor lifts it to 0.31","S17.2","0.31","0.31",pass
-INV-217,"Group 9  S23-S26  Reported values, closed forms and obligations","S17.3 revoked: core 0.3313 would only STEP UP; the floor denies","S17.3","0.66","0.66",pass
-INV-218,"Group 9  S23-S26  Reported values, closed forms and obligations","S17.3a expired: core 0.1713 would ALLOW; the expiry Deny floor denies","S17.3a","0.66","0.66",pass
-INV-219,"Group 9  S23-S26  Reported values, closed forms and obligations","S17.4 accumulation region: S_lin = 0.30675","S17.4","0.30675","0.30675",pass
-INV-220,"Group 9  S23-S26  Reported values, closed forms and obligations","S17.4: no floor fires, yet the aggregate says Step-up","S17.4","0","0",pass
-INV-221,"Group 9  S23-S26  Reported values, closed forms and obligations","S17.4: the decision is Step-up","S17.4","StepUp","StepUp",pass
-INV-222,"Group 9  S23-S26  Reported values, closed forms and obligations","S17.5 nominal noise: S_lin = 0.23275","S17.5","0.23275","0.23275",pass
-INV-223,"Group 9  S23-S26  Reported values, closed forms and obligations","S17.5: the decision is Allow, bracketing the boundary from below","S17.5","Allow","Allow",pass
-INV-224,"Group 9  S23-S26  Reported values, closed forms and obligations","P17: a replay can never land in Allow, whatever the other ten features do","S24/P17","True","True",pass
-INV-225,"Group 9  S23-S26  Reported values, closed forms and obligations","P11: renormalised ablation weights still sum to one","S14/P11","True","True",pass
-INV-226,"Group 9  S23-S26  Reported values, closed forms and obligations","S25.1: Delta_rev = 4/9 in closed form","S25.1","4/9","4/9",pass
-INV-227,"Group 9  S23-S26  Reported values, closed forms and obligations","S25.1: a single-family collapse costs 4/27","S25.1","4/27","4/27",pass
-INV-228,"Group 9  S23-S26  Reported values, closed forms and obligations","S25.1: the ratio is exactly 3","S25.1","3","3",pass
-INV-229,"Group 9  S23-S26  Reported values, closed forms and obligations","S14 warning 4: readings (a) and (b) coincide for every weighted feature","S14","True","True",pass
-INV-230,"Group 9  S23-S26  Reported values, closed forms and obligations","S14 warning 1: the replay row is the sole divergence between the readings","S14","True","True",pass
-INV-231,"Group 9  S23-S26  Reported values, closed forms and obligations","P14: a consistent classifier scores on the k/7 grid","S23.1/P14","True","True",pass
-INV-232,"Group 9  S23-S26  Reported values, closed forms and obligations","P15a: RBAC = 1/7 = 14.29% exactly, by construction","S23.5/P15a","1/7","1/7",pass
-INV-233,"Group 9  S23-S26  Reported values, closed forms and obligations","S23.4: lambda_0 = log 5 on the 1:1:5 corpus","S23.4","1.609438","1.609438",pass
-INV-234,"Group 9  S23-S26  Reported values, closed forms and obligations","O10: no stable p95/median ratio is claimed anywhere in the artefact","S26.3/O10","True","True",pass
-INV-235,"Group 9  S23-S26  Reported values, closed forms and obligations","S26.1: supplementary scenarios are disabled by default","S26.1","False","False",pass
-INV-236,"Group 9  S23-S26  Reported values, closed forms and obligations","S26.1: two supplementary candidates are declared (S8, S9)","S26.1","2","2",pass
+INV-001,Group 1  S4  Feature maps and their constants,q_ref is 40 h,S4.1,40,40,pass
+INV-002,Group 1  S4  Feature maps and their constants,"f_expiry(0) = 1.00 (expired, maximal)",S4.1,1,1,pass
+INV-003,Group 1  S4  Feature maps and their constants,f_expiry(24) = 0.40 (step-up trigger),S4.1,0.4,0.4,pass
+INV-004,Group 1  S4  Feature maps and their constants,f_expiry(40) = 0.00 (saturates),S4.1,0,0,pass
+INV-005,Group 1  S4  Feature maps and their constants,f_expiry(672) = 0.00 (28-day cert),S4.1,0,0,pass
+INV-006,Group 1  S4  Feature maps and their constants,f_expiry(20) = 0.50,S4.1,0.5,0.5,pass
+INV-007,Group 1  S4  Feature maps and their constants,f_expiry is non-increasing in q,S4.1,TRUE,TRUE,pass
+INV-008,Group 1  S4  Feature maps and their constants,q_ref solves f(24) = the expiry step-up trigger,S4.1,0.4,0.4,pass
+INV-009,Group 1  S4  Feature maps and their constants,f_age(2 d of 30 d) = 2/30,S4.2,0.066667,0.066667,pass
+INV-010,Group 1  S4  Feature maps and their constants,f_age(0) = 0 at issuance,S4.2,0,0,pass
+INV-011,Group 1  S4  Feature maps and their constants,f_age = 1 at end of life,S4.2,1,1,pass
+INV-012,Group 1  S4  Feature maps and their constants,f_age clips above 1 past end of life,S4.2,1,1,pass
+INV-013,Group 1  S4  Feature maps and their constants,f_age(60% through) = 0.60,S4.2,0.6,0.6,pass
+INV-014,Group 1  S4  Feature maps and their constants,f_age is scale-free: 12 h of 24 h = 15 d of 30 d,S4.2,0.5,0.5,pass
+INV-015,Group 1  S4  Feature maps and their constants,sigma_min = 112 bits,S4.3,112,112,pass
+INV-016,Group 1  S4  Feature maps and their constants,sigma_fail = 80 bits,S4.3,80,80,pass
+INV-017,Group 1  S4  Feature maps and their constants,span sigma_min - sigma_fail = 32,S4.3,32,32,pass
+INV-018,Group 1  S4  Feature maps and their constants,RSA-1024 (80 bits) -> 32/32 = 1.00,S4.3,1,1,pass
+INV-019,Group 1  S4  Feature maps and their constants,RSA-2048 (112 bits) -> 0/32 = 0.00,S4.3,0,0,pass
+INV-020,Group 1  S4  Feature maps and their constants,P-256 (128 bits) -> -16/32 clips to 0.00,S4.3,0,0,pass
+INV-021,Group 1  S4  Feature maps and their constants,f_key(96) = 0.50 (midpoint),S4.3,0.5,0.5,pass
+INV-022,Group 1  S4  Feature maps and their constants,a strong key is not a credit: lower clip holds,S4.3,TRUE,TRUE,pass
+INV-023,Group 1  S4  Feature maps and their constants,f_issuer(internal) = 0.00,S4.4,0,0,pass
+INV-024,Group 1  S4  Feature maps and their constants,f_issuer(public) = 0.30,S4.4,0.3,0.3,pass
+INV-025,Group 1  S4  Feature maps and their constants,f_issuer(unknown) = 1.00,S4.4,1,1,pass
+INV-026,Group 1  S4  Feature maps and their constants,f_network ladder is 0 / 0.20 / 0.40 / 0.70 / 1.00,S4.4,"0, 0.2, 0.4, 0.7, 1","0, 0.2, 0.4, 0.7, 1",pass
+INV-027,Group 1  S4  Feature maps and their constants,f_keyuse is 0 / 0.50 / 1.00,S4.4,"0, 0.5, 1","0, 0.5, 1",pass
+INV-028,Group 1  S4  Feature maps and their constants,public network 0.70 sits ABOVE the 0.6 network trigger,S4.4,TRUE,TRUE,pass
+INV-029,Group 1  S4  Feature maps and their constants,remote network 0.40 sits BELOW the 0.6 network trigger,S4.4,TRUE,TRUE,pass
+INV-030,Group 1  S4  Feature maps and their constants,issuer ladder is strictly increasing,S4.4,TRUE,TRUE,pass
+INV-031,Group 1  S4  Feature maps and their constants,network ladder is strictly increasing,S4.4,TRUE,TRUE,pass
+INV-032,Group 1  S4  Feature maps and their constants,f_device(0 of 5 failed) = 0.00,S4.5,0,0,pass
+INV-033,Group 1  S4  Feature maps and their constants,f_device(5 of 5 failed) = 1.00,S4.5,1,1,pass
+INV-034,Group 1  S4  Feature maps and their constants,business window is 09:00-17:00,S4.6,17-Sep,17-Sep,pass
+INV-035,Group 1  S4  Feature maps and their constants,f_time(14:00) = 0 (inside business hours),S4.6,0,0,pass
+INV-036,Group 1  S4  Feature maps and their constants,"d(03:00) = min(6, 10) = 6",S4.6,6,6,pass
+INV-037,Group 1  S4  Feature maps and their constants,f_time(03:00) = 0.50,S4.6,0.5,0.5,pass
+INV-038,Group 1  S4  Feature maps and their constants,"01:00 is the farthest hour, d = 8",S4.6,8,8,pass
+INV-039,Group 1  S4  Feature maps and their constants,attainable maximum is 8/12 = 2/3,S4.6,0.666667,0.666667,pass
+INV-040,Group 1  S4  Feature maps and their constants,the upper clip never engages on the hourly sweep,S4.6,TRUE,TRUE,pass
+INV-041,Group 1  S4  Feature maps and their constants,01:00 is the hourly-sweep maximum (O7),S4.6,1,1,pass
+INV-042,Group 1  S4  Feature maps and their constants,the normaliser stays 12 h,S4.6,12,12,pass
+INV-043,Group 1  S4  Feature maps and their constants,f_behav(d = 0) = 0 at baseline,S4.7,0,0,pass
+INV-044,Group 1  S4  Feature maps and their constants,f_behav -> 1 as d -> infinity,S4.7,TRUE,TRUE,pass
+INV-045,Group 1  S4  Feature maps and their constants,f_behav is strictly monotone in d,S4.7,TRUE,TRUE,pass
+INV-046,Group 1  S4  Feature maps and their constants,f_behav(d = 1) = 1 - e^-0.5,S4.7,0.393469,0.393469,pass
+INV-047,Group 1  S4  Feature maps and their constants,f_rev(good) = 0.0,S4.8,0,0,pass
+INV-048,Group 1  S4  Feature maps and their constants,"f_rev(unknown) = 0.5 (fail-visible, not soft-fail)",S4.8,0.5,0.5,pass
+INV-049,Group 1  S4  Feature maps and their constants,f_rev(revoked) = 1.0,S4.8,1,1,pass
+INV-050,Group 1  S4  Feature maps and their constants,responder uncertainty contributes 0.33 x 0.5 = 0.165,S4.8,0.165,0.165,pass
+INV-051,Group 1  S4  Feature maps and their constants,"f_replay is a {0, 1} indicator",S4.9,"0, 1","0, 1",pass
+INV-052,Group 1  S4  Feature maps and their constants,eleven features are observed,S1,11,11,pass
+INV-053,Group 1  S4  Feature maps and their constants,six of them are PKI signals,S1,6,6,pass
+INV-054,Group 1  S4  Feature maps and their constants,five of them are contextual,S1,5,5,pass
+INV-055,Group 1  S4  Feature maps and their constants,the two index sets are disjoint,S1,0,0,pass
+INV-056,Group 1  S4  Feature maps and their constants,"every map lands in [0, 1] on a swept domain",S4,TRUE,TRUE,pass
+INV-057,Group 2  S5-S7  Aggregation axioms and the linear core,A1 unanimity at c = 0,S5 A1,0,0,pass
+INV-058,Group 2  S5-S7  Aggregation axioms and the linear core,A1 unanimity at c = 0.25,S5 A1,0.25,0.25,pass
+INV-059,Group 2  S5-S7  Aggregation axioms and the linear core,A1 unanimity at c = 0.5,S5 A1,0.5,0.5,pass
+INV-060,Group 2  S5-S7  Aggregation axioms and the linear core,A1 unanimity at c = 0.75,S5 A1,0.75,0.75,pass
+INV-061,Group 2  S5-S7  Aggregation axioms and the linear core,A1 unanimity at c = 1,S5 A1,1,1,pass
+INV-062,Group 2  S5-S7  Aggregation axioms and the linear core,A2 monotonicity: f <= g coordinatewise => S_lin(f) <= S_lin(g),S5 A2,TRUE,TRUE,pass
+INV-063,Group 2  S5-S7  Aggregation axioms and the linear core,P3: every partial derivative dS/df_i equals w_i >= 0,S7 P3,TRUE,TRUE,pass
+INV-064,Group 2  S5-S7  Aggregation axioms and the linear core,P3: dS/d(revocation_status) = w = 0.33,S7 P3,0.33,0.33,pass
+INV-065,Group 2  S5-S7  Aggregation axioms and the linear core,P3: dS/d(cert_expiry) = w = 0.17,S7 P3,0.17,0.17,pass
+INV-066,Group 2  S5-S7  Aggregation axioms and the linear core,A3 continuity: |dS| <= max w for a 1e-6 input nudge,S5 A3,TRUE,TRUE,pass
+INV-067,Group 2  S5-S7  Aggregation axioms and the linear core,A4: S_lin equals the sum of the per-feature contributions,S5 A4,TRUE,TRUE,pass
+INV-068,Group 2  S5-S7  Aggregation axioms and the linear core,A5 increment additivity on every weighted feature,S5 A5,TRUE,TRUE,pass
+INV-069,Group 2  S5-S7  Aggregation axioms and the linear core,Theorem 1: Sum w_i = 1,Thm 1,1,1,pass
+INV-070,Group 2  S5-S7  Aggregation axioms and the linear core,Theorem 1: every w_i >= 0,Thm 1,TRUE,TRUE,pass
+INV-071,Group 2  S5-S7  Aggregation axioms and the linear core,Theorem 1: exactly ten coefficients,S7,10,10,pass
+INV-072,Group 2  S5-S7  Aggregation axioms and the linear core,Step 1: phi(0) = 0,Thm 1,0,0,pass
+INV-073,Group 2  S5-S7  Aggregation axioms and the linear core,P2: S_lin(0) = 0,S7 P2,0,0,pass
+INV-074,Group 2  S5-S7  Aggregation axioms and the linear core,P2: S_lin(1) = 1,S7 P2,1,1,pass
+INV-075,Group 2  S5-S7  Aggregation axioms and the linear core,P2: min f <= S_lin <= max f on random draws,S7 P2,TRUE,TRUE,pass
+INV-076,Group 2  S5-S7  Aggregation axioms and the linear core,P4: |S(f) - S(g)| <= ||f - g||_inf,S7 P4,TRUE,TRUE,pass
+INV-077,Group 2  S5-S7  Aggregation axioms and the linear core,P4: one sensor wrong by delta shifts S_lin by at most w_i delta,S7 P4,TRUE,TRUE,pass
+INV-078,Group 3  S8  The replay fold,token_replay carries no weight of its own,S8,FALSE,FALSE,pass
+INV-079,Group 3  S8  The replay fold,"max is idempotent: max(c, c) = c",S8 P5,TRUE,TRUE,pass
+INV-080,Group 3  S8  The replay fold,max is inert when replay is absent,S8,TRUE,TRUE,pass
+INV-081,Group 3  S8  The replay fold,"max stays in [0, 1] where the sum would not (0.7 + 0.6 = 1.3)",S8,0.7,0.7,pass
+INV-082,Group 3  S8  The replay fold,max is monotone in both arguments,S8,TRUE,TRUE,pass
+INV-083,Group 3  S8  The replay fold,P5: max is the pointwise smallest t-conorm,S8 P5,TRUE,TRUE,pass
+INV-084,Group 3  S8  The replay fold,a confirmed replay saturates the behavioural channel,S8,1,1,pass
+INV-085,Group 3  S8  The replay fold,replay saturation reaches the 0.95 behavioural trigger,S8/S9.4,TRUE,TRUE,pass
+INV-086,Group 4  S9  The override floors,nine floor rules,S9.4,9,9,pass
+INV-087,Group 4  S9  The override floors,three of them Deny,S9.4,3,3,pass
+INV-088,Group 4  S9  The override floors,six of them Step-up,S9.4,6,6,pass
+INV-089,Group 4  S9  The override floors,revocation_deny_floor = theta + eps,S9.4/S20,0.66,0.66,pass
+INV-090,Group 4  S9  The override floors,key_usage_deny_floor = theta + eps,S9.4/S20,0.66,0.66,pass
+INV-091,Group 4  S9  The override floors,expiry_deny_floor = theta + eps,S9.4/S20,0.66,0.66,pass
+INV-092,Group 4  S9  The override floors,behavioural_stepup_floor = theta + eps,S9.4/S20,0.31,0.31,pass
+INV-093,Group 4  S9  The override floors,device_stepup_floor = theta + eps,S9.4/S20,0.31,0.31,pass
+INV-094,Group 4  S9  The override floors,expiry_stepup_floor = theta + eps,S9.4/S20,0.31,0.31,pass
+INV-095,Group 4  S9  The override floors,network_stepup_floor = theta + eps,S9.4/S20,0.31,0.31,pass
+INV-096,Group 4  S9  The override floors,key_strength_stepup_floor = theta + eps,S9.4/S20,0.31,0.31,pass
+INV-097,Group 4  S9  The override floors,issuer_conjunction_stepup_floor = theta + eps,S9.4/S20,0.31,0.31,pass
+INV-098,Group 4  S9  The override floors,every Deny floor is 0.66,S9.4,TRUE,TRUE,pass
+INV-099,Group 4  S9  The override floors,every Step-up floor is 0.31,S9.4,TRUE,TRUE,pass
+INV-100,Group 4  S9  The override floors,DenyFloorsFireOnlyAtUnity: every Deny rule triggers at f = 1.0,S9.4,TRUE,TRUE,pass
+INV-101,Group 4  S9  The override floors,every floor trigger is strictly positive (S14 warning 4),S14,TRUE,TRUE,pass
+INV-102,Group 4  S9  The override floors,the smallest floor trigger is 0.4,S14,0.4,0.4,pass
+INV-103,Group 4  S9  The override floors,ExpiryHasTwoRules: expiry carries exactly two floors,S9.4,2,2,pass
+INV-104,Group 4  S9  The override floors,expiry step-up trigger is 0.4 (24 h left),S9.4,0.4,0.4,pass
+INV-105,Group 4  S9  The override floors,expiry Deny trigger is 1.0 (expired),S9.4,1,1,pass
+INV-106,Group 4  S9  The override floors,a request tripping both expiry rules takes the larger floor,S9.4,0.66,0.66,pass
+INV-107,Group 4  S9  The override floors,TauIsPinned: tau = 0.40 exactly,S9.4,0.4,0.4,pass
+INV-108,Group 4  S9  The override floors,tau upper bracket: tau <= smallest single-feature step-up trigger,S9.4,TRUE,TRUE,pass
+INV-109,Group 4  S9  The override floors,tau lower bracket coincides with the network 'remote' rung (POLICY ANCHOR),S9.4/D14,0.4,0.4,pass
+INV-110,Group 4  S9  The override floors,exactly one floor rule is a two-clause predicate,S9.4,1,1,pass
+INV-111,Group 4  S9  The override floors,that rule is the issuer conjunction,S9.4,issuer_trust,issuer_trust,pass
+INV-112,Group 4  S9  The override floors,f_issuer >= 0.5 is unreachable for an internal CA,S9.4/O3,TRUE,TRUE,pass
+INV-113,Group 4  S9  The override floors,f_issuer >= 0.5 is unreachable for a public CA,S9.4/O3,TRUE,TRUE,pass
+INV-114,Group 4  S9  The override floors,f_issuer >= 0.5 is reachable only via 'unknown',S9.4/O3,1,1,pass
+INV-115,Group 4  S9  The override floors,S9.2: every predicate defines an upward-closed region,S9.2,TRUE,TRUE,pass
+INV-116,Group 4  S9  The override floors,"Theorem 2(i): S stays in [0, 1]",Thm 2,TRUE,TRUE,pass
+INV-117,Group 4  S9  The override floors,Theorem 2(ii): S is monotone,Thm 2,TRUE,TRUE,pass
+INV-118,Group 4  S9  The override floors,Theorem 2(iii): S >= S_lin always (monotone safety),Thm 2,TRUE,TRUE,pass
+INV-119,Group 4  S9  The override floors,Theorem 2(iv): S = S_lin when no floor fires (transparency),Thm 2,TRUE,TRUE,pass
+INV-120,Group 4  S9  The override floors,Phi = 0 on a perfectly clean request,S9.1,0,0,pass
+INV-121,Group 4  S9  The override floors,"Phi is the max over fired floors, not their sum",S9.1,0.66,0.66,pass
+INV-122,Group 4  S9  The override floors,revocation_deny_floor fires at its trigger,S9.4,TRUE,TRUE,pass
+INV-123,Group 4  S9  The override floors,key_usage_deny_floor fires at its trigger,S9.4,TRUE,TRUE,pass
+INV-124,Group 4  S9  The override floors,expiry_deny_floor fires at its trigger,S9.4,TRUE,TRUE,pass
+INV-125,Group 4  S9  The override floors,behavioural_stepup_floor fires at its trigger,S9.4,TRUE,TRUE,pass
+INV-126,Group 4  S9  The override floors,device_stepup_floor fires at its trigger,S9.4,TRUE,TRUE,pass
+INV-127,Group 4  S9  The override floors,expiry_stepup_floor fires at its trigger,S9.4,TRUE,TRUE,pass
+INV-128,Group 4  S9  The override floors,network_stepup_floor fires at its trigger,S9.4,TRUE,TRUE,pass
+INV-129,Group 4  S9  The override floors,key_strength_stepup_floor fires at its trigger,S9.4,TRUE,TRUE,pass
+INV-130,Group 4  S9  The override floors,issuer_conjunction_stepup_floor fires at its trigger,S9.4,TRUE,TRUE,pass
+INV-131,"Group 5  S10  Thresholds, bands and the offset",theta_low = 0.30,S10/S19,0.3,0.3,pass
+INV-132,"Group 5  S10  Thresholds, bands and the offset",theta_high = 0.65,S10/S19,0.65,0.65,pass
+INV-133,"Group 5  S10  Thresholds, bands and the offset",epsilon = 0.01,S10/S20,0.01,0.01,pass
+INV-134,"Group 5  S10  Thresholds, bands and the offset",R1: a Deny floor exceeds theta_high when the core is silent,S10 R1,TRUE,TRUE,pass
+INV-135,"Group 5  S10  Thresholds, bands and the offset",R2: a Step-up floor leaves the Allow band,S10 R2,TRUE,TRUE,pass
+INV-136,"Group 5  S10  Thresholds, bands and the offset",R3: a Step-up floor cannot by itself manufacture a Deny,S10 R3,TRUE,TRUE,pass
+INV-137,"Group 5  S10  Thresholds, bands and the offset","R4: the largest floor stays within [0, 1]",S10 R4,TRUE,TRUE,pass
+INV-138,"Group 5  S10  Thresholds, bands and the offset",theta_high - theta_low = 0.35,S10,0.35,0.35,pass
+INV-139,"Group 5  S10  Thresholds, bands and the offset",1 - theta_high = 0.35 (the symmetric arms),S10,0.35,0.35,pass
+INV-140,"Group 5  S10  Thresholds, bands and the offset",the epsilon bound collected from R1-R4 is 0.35,S10,0.35,0.35,pass
+INV-141,"Group 5  S10  Thresholds, bands and the offset",epsilon sits inside its bound by a factor of 35,S10,35,35,pass
+INV-142,"Group 5  S10  Thresholds, bands and the offset",phi_D = 0.66 and phi_S = 0.31,S10,0.66 / 0.31,0.66 / 0.31,pass
+INV-143,"Group 5  S10  Thresholds, bands and the offset",banding: S = theta_low is Allow (the band is closed below),S10,Allow,Allow,pass
+INV-144,"Group 5  S10  Thresholds, bands and the offset",banding: S just above theta_low is Step-up,S10,StepUp,StepUp,pass
+INV-145,"Group 5  S10  Thresholds, bands and the offset",banding: S = theta_high is Step-up (the band is closed above),S10,StepUp,StepUp,pass
+INV-146,"Group 5  S10  Thresholds, bands and the offset",banding: S just above theta_high is Deny,S10,Deny,Deny,pass
+INV-147,"Group 5  S10  Thresholds, bands and the offset",a Deny floor alone lands in the Deny band,S10,Deny,Deny,pass
+INV-148,"Group 5  S10  Thresholds, bands and the offset",a Step-up floor alone lands in the Step-up band,S10,StepUp,StepUp,pass
+INV-149,"Group 6  S11-S12  Necessity of the floors, and counting",Theorem 3(i): max_j w_j = 0.33,Thm 3,0.33,0.33,pass
+INV-150,"Group 6  S11-S12  Necessity of the floors, and counting","Theorem 3(i): 0.33 < 0.65, so no single feature can Deny alone",Thm 3,TRUE,TRUE,pass
+INV-151,"Group 6  S11-S12  Necessity of the floors, and counting",Theorem 3(ii): only revocation exceeds theta_low alone,Thm 3,1,1,pass
+INV-152,"Group 6  S11-S12  Necessity of the floors, and counting",Theorem 3(ii): that feature is revocation_status,Thm 3,revocation_status,revocation_status,pass
+INV-153,"Group 6  S11-S12  Necessity of the floors, and counting",the second-largest weight is 0.17 <= theta_low,Thm 3,TRUE,TRUE,pass
+INV-154,"Group 6  S11-S12  Necessity of the floors, and counting",RSA-1024 alone scores 0.06 in the core (would be ALLOWED),S11,0.06,0.06,pass
+INV-155,"Group 6  S11-S12  Necessity of the floors, and counting",an expired certificate alone scores 0.17 in the core (would be ALLOWED),S11,0.17,0.17,pass
+INV-156,"Group 6  S11-S12  Necessity of the floors, and counting",a fully non-compliant device alone scores 0.12 (would be ALLOWED),S11,0.12,0.12,pass
+INV-157,"Group 6  S11-S12  Necessity of the floors, and counting","with floors on, the weak key is stepped up",S11,StepUp,StepUp,pass
+INV-158,"Group 6  S11-S12  Necessity of the floors, and counting","with floors on, the expired certificate is denied",S11,Deny,Deny,pass
+INV-159,"Group 6  S11-S12  Necessity of the floors, and counting","with floors on, the non-compliant device is stepped up",S11,StepUp,StepUp,pass
+INV-160,"Group 6  S11-S12  Necessity of the floors, and counting",P9: four maxed features are needed for a core Deny,S12/P9,4,4,pass
+INV-161,"Group 6  S11-S12  Necessity of the floors, and counting",P9: the top four sum to 0.70 > 0.65,S12,0.7,0.7,pass
+INV-162,"Group 6  S11-S12  Necessity of the floors, and counting",P9: the top three sum to 0.62 <= 0.65,S12,0.62,0.62,pass
+INV-163,"Group 6  S11-S12  Necessity of the floors, and counting","P9: two lesser signals give 0.29 <= 0.30 (not enough, by one hundredth)",S12,0.29,0.29,pass
+INV-164,"Group 6  S11-S12  Necessity of the floors, and counting",P9: three lesser signals give 0.37 > 0.30 (enough),S12,0.37,0.37,pass
+INV-165,"Group 6  S11-S12  Necessity of the floors, and counting",behavioural_deviation is the first to pass theta_high in the running total,S12,behavioural_deviation,behavioural_deviation,pass
+INV-166,Group 7  S18-S20  Weight constraint system and remaining constants,C1 unit budget: Sum w_i = 1,C1,1,1,pass
+INV-167,Group 7  S18-S20  Weight constraint system and remaining constants,C2: w_rev = 0.33 > theta_low,C2,TRUE,TRUE,pass
+INV-168,Group 7  S18-S20  Weight constraint system and remaining constants,C2: every other weight is <= theta_low,C2,TRUE,TRUE,pass
+INV-169,Group 7  S18-S20  Weight constraint system and remaining constants,C3 no lone Deny: max_j w_j < theta_high,C3,TRUE,TRUE,pass
+INV-170,Group 7  S18-S20  Weight constraint system and remaining constants,C4: w2 + w3 = 0.29 <= theta_low,C4,TRUE,TRUE,pass
+INV-171,Group 7  S18-S20  Weight constraint system and remaining constants,C4: w2 + w3 + w4 = 0.37 > theta_low,C4,TRUE,TRUE,pass
+INV-172,Group 7  S18-S20  Weight constraint system and remaining constants,C5: w1 + w2 + w3 = 0.62 <= theta_high,C5,TRUE,TRUE,pass
+INV-173,Group 7  S18-S20  Weight constraint system and remaining constants,C5: w1 + w2 + w3 + w4 = 0.70 > theta_high,C5,TRUE,TRUE,pass
+INV-174,Group 7  S18-S20  Weight constraint system and remaining constants,"C6: PKI carries the majority, Sum_PKI w_i = 0.71 > 0.50",C6,0.71,0.71,pass
+INV-175,Group 7  S18-S20  Weight constraint system and remaining constants,"C7: proxy weights are 0.02, far below the band widths",C7,TRUE,TRUE,pass
+INV-176,Group 7  S18-S20  Weight constraint system and remaining constants,the weight vector matches the criticality order of S18,S18,TRUE,TRUE,pass
+INV-177,Group 7  S18-S20  Weight constraint system and remaining constants,"S19.1: theta_low is sandwiched, 0.29 <= theta_low < 0.33",S19.1,TRUE,TRUE,pass
+INV-178,Group 7  S18-S20  Weight constraint system and remaining constants,P13: theta_high = (1 + theta_low) / 2 maximises the epsilon headroom,S19.2/P13,0.65,0.65,pass
+INV-179,Group 7  S18-S20  Weight constraint system and remaining constants,S19.2 check: theta_high > max_j w_j,S19.2,TRUE,TRUE,pass
+INV-180,Group 7  S18-S20  Weight constraint system and remaining constants,S19.2 check: theta_high < 2 x w_rev = 0.66,S19.2,TRUE,TRUE,pass
+INV-181,Group 7  S18-S20  Weight constraint system and remaining constants,the weight vector is the printed one,S18/Table 4,"0.33, 0.17, 0.12, 0.08, 0.07, 0.07, 0.06, 0.06, 0.02, 0.02","0.33, 0.17, 0.12, 0.08, 0.07, 0.07, 0.06, 0.06, 0.02, 0.02",pass
+INV-182,Group 8  S21-S22  Evaluation protocol and the scenario set,seed 17 is pinned,S21,17,17,pass
+INV-183,Group 8  S21-S22  Evaluation protocol and the scenario set,80 samples per repeat,S21,80,80,pass
+INV-184,Group 8  S21-S22  Evaluation protocol and the scenario set,50 repeats,S21,50,50,pass
+INV-185,Group 8  S21-S22  Evaluation protocol and the scenario set,"80 x 50 = 4,000 decisions per family",S21,4000,4000,pass
+INV-186,Group 8  S21-S22  Evaluation protocol and the scenario set,"seven families give 28,000 decisions",S21,28000,28000,pass
+INV-187,Group 8  S21-S22  Evaluation protocol and the scenario set,B = 1000 bootstrap resamples,S21,1000,1000,pass
+INV-188,Group 8  S21-S22  Evaluation protocol and the scenario set,"per-family precision: 2 SE is about +/- 1.6 pp at n = 4,000",S21,TRUE,TRUE,pass
+INV-189,Group 8  S21-S22  Evaluation protocol and the scenario set,"whole-corpus precision: 2 SE is about +/- 0.6 pp at n = 28,000",S21,TRUE,TRUE,pass
+INV-190,Group 8  S21-S22  Evaluation protocol and the scenario set,exactly seven scenario families,S22.1,7,7,pass
+INV-191,Group 8  S21-S22  Evaluation protocol and the scenario set,"the mix is 1 Allow, 1 Deny, 5 Step-up",S22.1,1/1/2005,1/1/2005,pass
+INV-192,Group 8  S21-S22  Evaluation protocol and the scenario set,"S3's sampling range is [0.40, 0.99], not [0.40, 1.00] (O8)",S22.1/D20,"[0.4, 0.99]","[0.4, 0.99]",pass
+INV-193,Group 8  S21-S22  Evaluation protocol and the scenario set,NearExpiryRangeCannotReachTheDenyFloor: upper bound < Deny trigger,O8,TRUE,TRUE,pass
+INV-194,Group 8  S21-S22  Evaluation protocol and the scenario set,S3's lower bound reaches the Step-up trigger,O8,TRUE,TRUE,pass
+INV-195,Group 8  S21-S22  Evaluation protocol and the scenario set,the nominal band cannot trip any floor,S22.1,TRUE,TRUE,pass
+INV-196,Group 8  S21-S22  Evaluation protocol and the scenario set,O7 design condition: theta_low (1 - max w_j) = 0.201,S14/O7,0.201,0.201,pass
+INV-197,Group 8  S21-S22  Evaluation protocol and the scenario set,the maximal clean weighted sum stays below theta_low,S14/O7,TRUE,TRUE,pass
+INV-198,Group 8  S21-S22  Evaluation protocol and the scenario set,three families' floors have no scenario of their own,S22.1,3,3,pass
+INV-199,Group 8  S21-S22  Evaluation protocol and the scenario set,the replay study is 200 x 3 = 600 trials,S24,600,600,pass
+INV-200,Group 8  S21-S22  Evaluation protocol and the scenario set,the three replay vectors are distinct,S24,3,3,pass
+INV-201,"Group 9  S23-S26  Reported values, closed forms and obligations",S22.2 S1: S_lin = 0,S22.2,0,0,pass
+INV-202,"Group 9  S23-S26  Reported values, closed forms and obligations",S22.2 S1: decision is Allow,S22.2,Allow,Allow,pass
+INV-203,"Group 9  S23-S26  Reported values, closed forms and obligations",S22.2 S2: S_lin = 0.33,S22.2,0.33,0.33,pass
+INV-204,"Group 9  S23-S26  Reported values, closed forms and obligations",S22.2 S2: decision is Deny,S22.2,Deny,Deny,pass
+INV-205,"Group 9  S23-S26  Reported values, closed forms and obligations",S22.2 S3: S_lin = 0.1445,S22.2,0.1445,0.1445,pass
+INV-206,"Group 9  S23-S26  Reported values, closed forms and obligations",S22.2 S3: decision is StepUp,S22.2,StepUp,StepUp,pass
+INV-207,"Group 9  S23-S26  Reported values, closed forms and obligations",S22.2 S4: S_lin = 0.12,S22.2,0.12,0.12,pass
+INV-208,"Group 9  S23-S26  Reported values, closed forms and obligations",S22.2 S4: decision is StepUp,S22.2,StepUp,StepUp,pass
+INV-209,"Group 9  S23-S26  Reported values, closed forms and obligations",S22.2 S5: S_lin = 0.049,S22.2,0.049,0.049,pass
+INV-210,"Group 9  S23-S26  Reported values, closed forms and obligations",S22.2 S5: decision is StepUp,S22.2,StepUp,StepUp,pass
+INV-211,"Group 9  S23-S26  Reported values, closed forms and obligations",S22.2 S6: S_lin = 0.08,S22.2,0.08,0.08,pass
+INV-212,"Group 9  S23-S26  Reported values, closed forms and obligations",S22.2 S6: decision is StepUp,S22.2,StepUp,StepUp,pass
+INV-213,"Group 9  S23-S26  Reported values, closed forms and obligations",S22.2 S7: S_lin = 0.06,S22.2,0.06,0.06,pass
+INV-214,"Group 9  S23-S26  Reported values, closed forms and obligations",S22.2 S7: decision is StepUp,S22.2,StepUp,StepUp,pass
+INV-215,"Group 9  S23-S26  Reported values, closed forms and obligations",S17.1 clean request scores 0.0013 and is allowed,S17.1,0.0013,0.0013,pass
+INV-216,"Group 9  S23-S26  Reported values, closed forms and obligations","S17.2 weak key: core 0.0613, floor lifts it to 0.31",S17.2,0.31,0.31,pass
+INV-217,"Group 9  S23-S26  Reported values, closed forms and obligations",S17.3 revoked: core 0.3313 would only STEP UP; the floor denies,S17.3,0.66,0.66,pass
+INV-218,"Group 9  S23-S26  Reported values, closed forms and obligations",S17.3a expired: core 0.1713 would ALLOW; the expiry Deny floor denies,S17.3a,0.66,0.66,pass
+INV-219,"Group 9  S23-S26  Reported values, closed forms and obligations",S17.4 accumulation region: S_lin = 0.30675,S17.4,0.30675,0.30675,pass
+INV-220,"Group 9  S23-S26  Reported values, closed forms and obligations","S17.4: no floor fires, yet the aggregate says Step-up",S17.4,0,0,pass
+INV-221,"Group 9  S23-S26  Reported values, closed forms and obligations",S17.4: the decision is Step-up,S17.4,StepUp,StepUp,pass
+INV-222,"Group 9  S23-S26  Reported values, closed forms and obligations",S17.5 nominal noise: S_lin = 0.23275,S17.5,0.23275,0.23275,pass
+INV-223,"Group 9  S23-S26  Reported values, closed forms and obligations","S17.5: the decision is Allow, bracketing the boundary from below",S17.5,Allow,Allow,pass
+INV-224,"Group 9  S23-S26  Reported values, closed forms and obligations","P17: a replay can never land in Allow, whatever the other ten features do",S24/P17,TRUE,TRUE,pass
+INV-225,"Group 9  S23-S26  Reported values, closed forms and obligations",P11: renormalised ablation weights still sum to one,S14/P11,TRUE,TRUE,pass
+INV-226,"Group 9  S23-S26  Reported values, closed forms and obligations",S25.1: Delta_rev = 4/9 in closed form,S25.1,9-Apr,9-Apr,pass
+INV-227,"Group 9  S23-S26  Reported values, closed forms and obligations",S25.1: a single-family collapse costs 4/27,S25.1,27-Apr,27-Apr,pass
+INV-228,"Group 9  S23-S26  Reported values, closed forms and obligations",S25.1: the ratio is exactly 3,S25.1,3,3,pass
+INV-229,"Group 9  S23-S26  Reported values, closed forms and obligations",S14 warning 4: readings (a) and (b) coincide for every weighted feature,S14,TRUE,TRUE,pass
+INV-230,"Group 9  S23-S26  Reported values, closed forms and obligations",S14 warning 1: the replay row is the sole divergence between the readings,S14,TRUE,TRUE,pass
+INV-231,"Group 9  S23-S26  Reported values, closed forms and obligations",P14: a consistent classifier scores on the k/7 grid,S23.1/P14,TRUE,TRUE,pass
+INV-232,"Group 9  S23-S26  Reported values, closed forms and obligations","P15a: RBAC = 1/7 = 14.29% exactly, by construction",S23.5/P15a,7-Jan,7-Jan,pass
+INV-233,"Group 9  S23-S26  Reported values, closed forms and obligations",S23.4: lambda_0 = log 5 on the 1:1:5 corpus,S23.4,1.609438,1.609438,pass
+INV-234,"Group 9  S23-S26  Reported values, closed forms and obligations",O10: no stable p95/median ratio is claimed anywhere in the artefact,S26.3/O10,TRUE,TRUE,pass
+INV-235,"Group 9  S23-S26  Reported values, closed forms and obligations",S26.1: supplementary scenarios are disabled by default,S26.1,FALSE,FALSE,pass
+INV-236,"Group 9  S23-S26  Reported values, closed forms and obligations","S26.1: two supplementary candidates are declared (S8, S9)",S26.1,2,2,pass

@@ -57,7 +57,7 @@ Table 8 -- token-replay study
   unconstrained  | 200    | 1.00      | 0.00        | 200/200
   TOTAL          | 600    | 1.00      | 0.00        | 600/600
 
-P17 is verified per trial rather than inferred from the aggregate.
+The replay guarantee is verified per trial rather than inferred from the aggregate.
 
 Figure 3 -- leave-one-feature-out ablation
 ------------------------------------------

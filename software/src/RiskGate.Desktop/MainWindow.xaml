@@ -1,7 +1,7 @@
 <Window x:Class="RiskGate.Desktop.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="RiskGate  PKI-Backed Risk-Adaptive IAM"
+        Title="RiskGate -- PKI-Backed Risk-Adaptive IAM"
         Height="900" Width="1360"
         MinHeight="640" MinWidth="1040"
         Background="{StaticResource Surface}"
@@ -44,7 +44,7 @@
                 BorderBrush="{StaticResource Border}" BorderThickness="0,0,0,1" Padding="18,13">
             <StackPanel>
                 <TextBlock Text="RiskGate" FontSize="21" FontWeight="SemiBold"/>
-                <TextBlock Text="A PKI-backed risk-adaptive IAM model for Zero-Trust cloud environments  laboratory prototype"
+                <TextBlock Text="A PKI-backed risk-adaptive IAM model for Zero-Trust cloud environments -- laboratory prototype"
                            FontSize="12" Foreground="{StaticResource InkMuted}" Margin="0,2,0,0"/>
             </StackPanel>
         </Border>
@@ -67,7 +67,7 @@
                         <TextBlock Style="{StaticResource Caption}">
                             Eight services, of which seven run by default. Every command below is the same
                             <Run FontFamily="{StaticResource MonoFont}">docker compose</Run> invocation the
-                            reproduction instructions document  nothing happens here that cannot also be
+                            reproduction instructions document -- nothing happens here that cannot also be
                             done by typing the command.
                         </TextBlock>
                     </StackPanel>
@@ -98,9 +98,9 @@
                     <StackPanel Grid.Row="0">
                         <TextBlock Text="Evaluation" Style="{StaticResource Heading}"/>
                         <TextBlock Style="{StaticResource Caption}">
-                            The three-way comparison of Chapter 6. All three comparators are driven from one
-                            seeded corpus under identical conditions, which is what makes the comparison exact
-                            rather than merely contemporaneous.
+                            The three-way comparison between the weighted model, Naive Bayes and RBAC. All
+                            three comparators are driven from one seeded corpus under identical conditions,
+                            which is what makes the comparison exact rather than merely contemporaneous.
                         </TextBlock>
                     </StackPanel>
 
@@ -183,7 +183,7 @@
             </TabItem>
 
             <!-- ========================================================
-                 PKI  the novel claim, made visible
+                 PKI signals: certificate state as graded evidence
                  ======================================================== -->
             <TabItem Header="PKI signals">
                 <Grid Margin="6,12,6,6">
@@ -198,8 +198,8 @@
                         <TextBlock Text="Certificate lifecycle state as graded evidence" Style="{StaticResource Heading}"/>
                         <TextBlock Style="{StaticResource Caption}">
                             A conventional TLS stack has one thing to say about a certificate: valid,
-                            or not valid. Issue the certificates below  all three are perfectly valid,
-                            correctly chained and inside their validity window  and watch the engine
+                            or not valid. Issue the certificates below -- all three are perfectly valid,
+                            correctly chained and inside their validity window -- and watch the engine
                             read six graded signals off each and reach three different decisions.
                         </TextBlock>
                     </StackPanel>
@@ -218,7 +218,7 @@
                             <TextBlock Text="Continuous verification" FontWeight="SemiBold" Margin="0,0,0,4"/>
                             <TextBlock Style="{StaticResource Caption}" Margin="0,0,0,8">
                                 Revoke the last inspected certificate and inspect it again. The session
-                                does not end, no token expires, nothing is re-authenticated  only the
+                                does not end, no token expires, nothing is re-authenticated -- only the
                                 certificate's lifecycle state changes, and the decision changes with it.
                             </TextBlock>
                             <WrapPanel>

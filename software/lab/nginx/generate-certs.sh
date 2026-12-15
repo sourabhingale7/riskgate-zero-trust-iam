@@ -8,7 +8,7 @@
 #
 # These are LABORATORY certificates. They are created and destroyed with the
 # Compose stack, they protect only synthetic data, and they are not intended to
-# be trusted by anything outside it (Thesis S5.11).
+# be trusted by anything outside it.
 # =============================================================================
 
 set -eu
@@ -25,7 +25,7 @@ NEAR_EXPIRY_FLOOR=3600
 # The near-expiry client certificate: RSA-2048, correctly chained, inside its
 # validity window, not revoked -- and with well under 24 hours left to run.
 #
-# This is the purest demonstration of the dissertation's argument. No TLS stack
+# This is the purest demonstration of the case for graded risk scoring. No TLS stack
 # anywhere objects to a certificate with six hours remaining: standard path
 # validation has literally nothing to say about it. The graded model reads
 # f_expiry = clip(1 - 6/40) = 0.85, the expiry step-up floor fires, and the

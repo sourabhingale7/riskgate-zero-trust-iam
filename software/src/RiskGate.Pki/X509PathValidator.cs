@@ -6,7 +6,7 @@ using RiskGate.Core.Scoring;
 
 namespace RiskGate.Pki;
 
-/// <summary>The binary verdict a conventional TLS stack reaches: pass, or fail.</summary>
+/// The binary verdict a conventional TLS stack reaches: pass, or fail.
 public sealed record PathValidationResult(
     bool Valid,
     IReadOnlyList<string> Failures,
@@ -16,16 +16,12 @@ public sealed record PathValidationResult(
         => Valid ? "pass" : $"fail ({string.Join("; ", Failures)})";
 }
 
-/// <summary>
 /// Standard X.509 path validation -- the check a deployed TLS stack performs today.
-/// <para>
-/// This class exists to be <i>compared against</i>. In deployed systems certificate
+/// This class exists to be compared against. In deployed systems certificate
 /// state is exactly this: a binary handshake check, where the stack says pass or
 /// fail and the IAM policy engine never sees anything more graded than that verdict.
-/// The dissertation's claim is that the discarded information is worth having, and
-/// the way to demonstrate that is to run both and show where they part company.
-/// </para>
-/// </summary>
+/// This system's claim is that the discarded information is worth having, and the
+/// way to demonstrate that is to run both and show where they part company.
 public sealed class X509PathValidator
 {
     private readonly X509Certificate2Collection _trustAnchors;
@@ -33,11 +29,9 @@ public sealed class X509PathValidator
     public X509PathValidator(X509Certificate2Collection? trustAnchors = null)
         => _trustAnchors = trustAnchors ?? new X509Certificate2Collection();
 
-    /// <summary>
     /// Validates a certificate against the configured trust anchors. Revocation is
     /// checked separately and supplied by the caller, matching how a real enforcement
     /// point separates chain building from status lookup.
-    /// </summary>
     public PathValidationResult Validate(
         X509Certificate2 certificate,
         DateTimeOffset? now = null,
@@ -97,37 +91,31 @@ public sealed class X509PathValidator
     }
 }
 
-/// <summary>How the standard verdict and the graded verdict compare on one request.</summary>
+/// How the standard verdict and the graded verdict compare on one request.
 public sealed record DivergenceResult(
     PathValidationResult Standard,
     ScoreResult Graded,
     bool StandardWouldAdmit,
     bool GradedWouldAdmit)
 {
-    /// <summary>
     /// True when standard path validation admits the request unconditionally but the
-    /// graded model does not. This is the interesting direction and the one the
-    /// dissertation is about: the certificate is technically valid but operationally
-    /// weak, and today's stack cannot express the difference.
-    /// </summary>
+    /// graded model does not. This is the interesting direction: the certificate is
+    /// technically valid but operationally weak, and today's stack cannot express
+    /// the difference.
     public bool GradedIsStricter => StandardWouldAdmit && !GradedWouldAdmit;
 
-    /// <summary>
     /// True when standard validation refuses but the graded model would admit. This
     /// must never happen for a definitive failure -- a closed validity window, a
     /// violated critical extension, a withdrawn credential -- and
-    /// <see cref="StandardVersusGraded.DefinitiveFailuresDeny"/> asserts it.
-    /// </summary>
+    /// StandardVersusGraded.DefinitiveFailuresDeny asserts it.
     public bool GradedIsLooser => !StandardWouldAdmit && GradedWouldAdmit;
 
     public override string ToString()
         => $"standard={Standard}, graded={Graded.Decision} (S={Graded.CompositeScore:F4})";
 }
 
-/// <summary>
 /// Runs both verdicts side by side (Thesis S5.9: "the divergence between standard
 /// path validation and the graded model").
-/// </summary>
 public sealed class StandardVersusGraded
 {
     private readonly X509PathValidator _validator;
@@ -149,7 +137,7 @@ public sealed class StandardVersusGraded
     {
     }
 
-    /// <summary>Compares the two verdicts for a live certificate.</summary>
+    /// Compares the two verdicts for a live certificate.
     public DivergenceResult Compare(
         X509Certificate2 certificate,
         ContextFacts context,
@@ -167,7 +155,7 @@ public sealed class StandardVersusGraded
             graded.Decision == Decision.Allow);
     }
 
-    /// <summary>Compares the two verdicts for a set of already-extracted facts.</summary>
+    /// Compares the two verdicts for a set of already-extracted facts.
     public DivergenceResult Compare(CertificateFacts facts, ContextFacts context)
     {
         var failures = new List<string>();
@@ -193,12 +181,10 @@ public sealed class StandardVersusGraded
         return new DivergenceResult(standard, graded, standard.Valid, graded.Decision == Decision.Allow);
     }
 
-    /// <summary>
     /// The three definitive failures. A certificate refused on any of these must be
-    /// <b>denied</b> by the graded model too -- never merely challenged -- and each is
-    /// carried by a Deny floor rather than by a weight, which is exactly why Theorem 3
-    /// says the floors are necessary.
-    /// </summary>
+    /// denied by the graded model too -- never merely challenged -- and each is
+    /// carried by a Deny floor rather than by a weight, which is exactly why the
+    /// override floors are necessary rather than decorative.
     public IReadOnlyList<(string Name, CertificateFacts Facts)> DefinitiveFailures()
     {
         var healthy = CertificateFacts.Healthy();
@@ -211,10 +197,8 @@ public sealed class StandardVersusGraded
         };
     }
 
-    /// <summary>
     /// Asserts that every definitive failure is denied by the graded model.
     /// Returns the failures that were not denied -- empty when the property holds.
-    /// </summary>
     public IReadOnlyList<string> DefinitiveFailuresThatDoNotDeny(ContextFacts? context = null)
     {
         var ctx = context ?? ContextFacts.Nominal();

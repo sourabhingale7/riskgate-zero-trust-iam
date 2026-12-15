@@ -13,7 +13,7 @@ them. A configuration change invalidates the whole cache implicitly, because the
 fingerprint is part of every key.
 
 **The TTL is bounded by policy, not by convenience.** A cached decision is a decision
-made in the past, and the whole argument of the dissertation is that certificate
+made in the past, and the whole point of continuous evaluation is that certificate
 lifecycle state changes *during* a session. A five-second TTL means a revocation takes
 effect within five seconds rather than within a session; a five-minute TTL would
 quietly reintroduce the gap the architecture exists to close. The default comes from

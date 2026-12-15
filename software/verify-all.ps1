@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Runs every check the dissertation reports, in order, and reports one verdict.
+    Runs every reported check, in order, and reports one verdict.
 
 .DESCRIPTION
     The same sequence as .github/workflows/ci.yml, runnable on a machine with no
@@ -17,13 +17,12 @@
       6. Desktop client          every button and interaction, driven through the UI
       7. Demonstrations          the two novel claims, executed
 
-    A document cross-check used to run here as stage 7, comparing every figure the
-    dissertation and the derivation print against the configuration, the mathematics
-    and the harness exports. Its harness read the submitted .docx and .pdf and lived
-    in docs\thesis-work, which is no longer part of the source tree, so the stage has
-    been removed rather than left to fail or -- worse -- to skip while the summary
-    still counted eight. A skip is not a pass, and a stage that cannot run is not a
-    stage.
+    A document cross-check used to run here as stage 7, comparing every reported
+    figure against the configuration, the mathematics and the harness exports. Its
+    harness read external report files from a directory that is no longer part of
+    the source tree, so the stage has been removed rather than left to fail or --
+    worse -- to skip while the summary still counted eight. A skip is not a pass,
+    and a stage that cannot run is not a stage.
 
 .PARAMETER SkipStack
     Run only the stages that need no containers (1 and 2).

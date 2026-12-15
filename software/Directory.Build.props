@@ -3,9 +3,8 @@
   <!--
     Solution-wide build settings.
 
-    RiskGate targets .NET 8 (LTS) exactly as reported in the dissertation
-    (Chapter 5, Table 5 and Appendix G: ".NET 8"). Building with a newer
-    SDK is supported; the target framework is what is pinned.
+    RiskGate targets .NET 8 (LTS). Building with a newer SDK is supported;
+    the target framework is what is pinned.
   -->
 
   <PropertyGroup>
@@ -21,11 +20,10 @@
     <Deterministic>true</Deterministic>
     <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
     <NoWarn>$(NoWarn);CA1848;CA1031;CA2007;CA1303;CA1062</NoWarn>
-    <Company>Oxford Brookes University</Company>
     <Authors>Sourabh Narayan Ingale</Authors>
     <Product>RiskGate — PKI-Backed Risk-Adaptive IAM</Product>
     <Version>1.0.0</Version>
-    <Copyright>© 2026 Sourabh Narayan Ingale. MSc Cybersecurity dissertation artefact.</Copyright>
+    <Copyright>© 2026 Sourabh Narayan Ingale. All rights reserved.</Copyright>
   </PropertyGroup>
 
   <!--

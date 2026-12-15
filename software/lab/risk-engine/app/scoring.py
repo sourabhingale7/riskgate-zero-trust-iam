@@ -4,13 +4,13 @@ The Python mirror of ``RiskGate.Core.Scoring.RiskScorer``. Both engines read the
 configuration, so the weights, thresholds and floors below are not duplicated -- they
 are loaded.
 
-Stage 1 is *forced*, not chosen: Theorem 1 shows the five aggregation axioms admit
-exactly one aggregator, the convex weighted sum. Stage 2 is *necessary*, not
-decorative: Theorem 3 shows that with this weight vector no single feature can Deny
-alone through the core, so a weak RSA-1024 key (0.06) and an expired certificate
-(0.17) would both be waved through. Theorem 2 proves the repair is safe -- the floors
-can only raise the score, they preserve monotonicity, and they are inert on nominal
-traffic so the audit record is the plain weighted sum.
+Stage 1 is *forced*, not chosen: five aggregation axioms admit exactly one
+aggregator, the convex weighted sum. Stage 2 is *necessary*, not decorative: with
+this weight vector no single feature can Deny alone through the core, so a weak
+RSA-1024 key (0.06) and an expired certificate (0.17) would both be waved through.
+The repair is provably safe -- the floors can only raise the score, they preserve
+monotonicity, and they are inert on nominal traffic so the audit record is the
+plain weighted sum.
 """
 
 from __future__ import annotations
@@ -136,18 +136,18 @@ class RiskScorer:
         """Score an already-normalised observation.
 
         The supplied vector carries ``behavioural_deviation`` as the raw drift value
-        and ``token_replay`` separately; the S8 fold is applied here so a caller
+        and ``token_replay`` separately; the replay fold is applied here so a caller
         cannot accidentally bypass it.
         """
         validated = validate_feature_vector(raw)
 
-        # -- Step 2: fold replay into behaviour (S8; Eq. 4.3) ----------------
+        # -- Fold replay into behaviour ---------------------------------------
         folded = dict(validated)
         folded[BEHAVIOURAL_DEVIATION] = FeatureMaps.fold_replay(
             validated[BEHAVIOURAL_DEVIATION], validated[TOKEN_REPLAY]
         )
 
-        # -- Steps 3 & 4: contributions and the linear core (S7) -------------
+        # -- Per-feature contributions and the linear core --------------------
         contributions: Dict[str, float] = {}
         linear = 0.0
         for feature, weight in zip(self._weighted, self._weights):
@@ -155,18 +155,18 @@ class RiskScorer:
             contributions[feature] = contribution
             linear += contribution
 
-        # P2: a convex combination of values in [0, 1] lies in [0, 1]. Remove
+        # A convex combination of values in [0, 1] lies in [0, 1]. Remove
         # floating-point dust without hiding a real violation.
         linear = clip(linear)
 
-        # -- Step 5: evaluate the floors (S9) --------------------------------
+        # -- Evaluate the override floors --------------------------------------
         fired = self._evaluate_floors(folded)
         phi = max((f.floor for f in fired), default=0.0)
 
-        # -- Step 6: composite (S9.1; Eq. 4.4) -------------------------------
+        # -- Composite score: the greater of the core and the floor ------------
         composite = clip(max(linear, phi))
 
-        # -- Step 7: banding (S10; Eqs. 4.5-4.7) -----------------------------
+        # -- Band the composite score into Allow / Step-up / Deny --------------
         return ScoreResult(
             raw_features=validated,
             features=folded,
@@ -188,7 +188,7 @@ class RiskScorer:
         return clip(sum(w * folded[f] for f, w in zip(self._weighted, self._weights)))
 
     def floor_operator(self, folded: Mapping[str, float]) -> float:
-        """Phi(x) = max{phi_k : predicate c_k fires}, and 0 when none fire (S9.1)."""
+        """Phi(x) = max{phi_k : predicate c_k fires}, and 0 when none fire."""
         return max((f.floor for f in self._evaluate_floors(folded)), default=0.0)
 
     # -- the floor layer -----------------------------------------------------
@@ -220,8 +220,8 @@ class RiskScorer:
         """The second clause of the issuer conjunction: exists j != issuer with f_j >= tau.
 
         Evaluated over the ten weighted features. token_replay is excluded because it
-        has already been folded into behavioural deviation by S8; counting it again
-        would let one signal satisfy the companion clause twice.
+        has already been folded into behavioural deviation; counting it again would
+        let one signal satisfy the companion clause twice.
         """
         tau = self._config.companion_tau
         return any(
@@ -239,7 +239,7 @@ def explain(result: ScoreResult, config: Optional[RiskConfig] = None) -> str:
         f"Bands: Allow <= {cfg.thresholds.theta_low:.2f} "
         f"< Step-up <= {cfg.thresholds.theta_high:.2f} < Deny",
         "",
-        f"Stage 1 -- linear core  S_lin = {result.linear_score:.5f}",
+        f"Stage 1 -- linear core   S_lin = {result.linear_score:.5f}",
     ]
 
     for feature in WEIGHTED_FEATURES:
@@ -252,7 +252,7 @@ def explain(result: ScoreResult, config: Optional[RiskConfig] = None) -> str:
 
     lines.append("")
     if not result.fired_floors:
-        lines.append("Stage 2 -- no override floor fired; Phi = 0, so S = S_lin (Theorem 2 (iv)).")
+        lines.append("Stage 2 -- no override floor fired; Phi = 0, so S = S_lin.")
     else:
         lines.append(f"Stage 2 -- override floors, Phi = {result.floor_value:.2f}")
         for f in result.fired_floors:

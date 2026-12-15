@@ -8,18 +8,14 @@ using RiskGate.Core.Scoring;
 
 namespace RiskGate.Core.Audit;
 
-/// <summary>
 /// One decision, recorded as a Continuous Access Evaluation Profile event
-/// (OpenID Foundation, 2024) -- Thesis S5.7, Derivation Appendix B step 8.
-/// <para>
+/// (OpenID Foundation, 2024).
 /// The envelope carries the subject, resource, decision, score, the per-feature
 /// contribution dictionary, the name of any floor that fired, a monotonically
 /// increasing sequence number and a timestamp. The contributions are what make
-/// the record answer "why", which is the operational form of Axiom A4 and of the
-/// transparency expectations that ISO/IEC 27001, NIST SP 800-53 and GDPR
+/// the record answer "why" -- additive attribution made operational -- satisfying
+/// the transparency expectations that ISO/IEC 27001, NIST SP 800-53 and GDPR
 /// Article 22 attach to automated access decisions.
-/// </para>
-/// </summary>
 public sealed record CaepEvent
 {
     private static readonly JsonSerializerOptions SerializerOptions = new()
@@ -30,7 +26,7 @@ public sealed record CaepEvent
         // record, which matters because the hash chain is computed over the JSON.
     };
 
-    /// <summary>CAEP event type URI.</summary>
+    /// CAEP event type URI.
     [JsonPropertyName("event_type")]
     public string EventType { get; init; } = "https://schemas.openid.net/secevent/caep/event-type/session-revoked";
 
@@ -58,27 +54,27 @@ public sealed record CaepEvent
     [JsonPropertyName("floor_value")]
     public required double FloorValue { get; init; }
 
-    /// <summary>c_i = w_i f_i -- the audit envelope's answer to "why".</summary>
+    /// c_i = w_i f_i -- the audit envelope's answer to "why".
     [JsonPropertyName("weighted_contributions")]
     public required IReadOnlyDictionary<string, double> WeightedContributions { get; init; }
 
-    /// <summary>The normalised feature vector after the S8 replay fold.</summary>
+    /// The normalised feature vector after the replay fold.
     [JsonPropertyName("features")]
     public required IReadOnlyDictionary<string, double> Features { get; init; }
 
-    /// <summary>Names of every floor rule that fired, or an empty list on nominal traffic.</summary>
+    /// Names of every floor rule that fired, or an empty list on nominal traffic.
     [JsonPropertyName("fired_floors")]
     public required IReadOnlyList<string> FiredFloors { get; init; }
 
-    /// <summary>SHA-256 of the previous record -- the link that makes the log a chain.</summary>
+    /// SHA-256 of the previous record -- the link that makes the log a chain.
     [JsonPropertyName("prev_hash")]
     public required string PreviousHash { get; init; }
 
-    /// <summary>SHA-256 over this record's canonical payload, including <see cref="PreviousHash"/>.</summary>
+    /// SHA-256 over this record's canonical payload, including PreviousHash.
     [JsonPropertyName("hash")]
     public string Hash { get; init; } = string.Empty;
 
-    /// <summary>Builds an unhashed event from a scoring result, then seals it.</summary>
+    /// Builds an unhashed event from a scoring result, then seals it.
     public static CaepEvent FromScore(
         string subject,
         string resource,
@@ -115,28 +111,22 @@ public sealed record CaepEvent
         _ => d.ToString().ToLowerInvariant(),
     };
 
-    /// <summary>
     /// The canonical numeric encoding: fixed-point, seventeen decimal places,
     /// invariant culture.
-    /// <para>
     /// This is specified rather than inherited. Left to each language's default,
-    /// .NET's round-trip format renders 0.0 as <c>"0"</c> while Python's
-    /// <c>repr</c> renders it as <c>"0.0"</c>, and their exponent notation differs
+    /// .NET's round-trip format renders 0.0 as "0" while Python's
+    /// repr renders it as "0.0", and their exponent notation differs
     /// in both case and digit count. Either divergence makes a record written by
     /// one engine unverifiable by the other, which would defeat the point of a
     /// portable audit envelope. Seventeen decimal places is exact for every value
     /// this envelope carries: scores, contributions and normalised features all
     /// live in [0, 1].
-    /// </para>
-    /// </summary>
     internal static string CanonicalNumber(double value)
         => value.ToString("F17", CultureInfo.InvariantCulture);
 
-    /// <summary>
     /// The canonical payload the hash is taken over: every field except the hash
     /// itself, serialised deterministically, with the fields separated by an ASCII
     /// unit separator so no two distinct records can canonicalise identically.
-    /// </summary>
     public string CanonicalPayload()
     {
         var sb = new StringBuilder();
@@ -168,17 +158,17 @@ public sealed record CaepEvent
         return sb.ToString();
     }
 
-    /// <summary>SHA-256 of the canonical payload, lower-case hex.</summary>
+    /// SHA-256 of the canonical payload, lower-case hex.
     public string ComputeHash()
     {
         var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(CanonicalPayload()));
         return Convert.ToHexString(bytes).ToLowerInvariant();
     }
 
-    /// <summary>True when the stored hash matches a freshly computed one.</summary>
+    /// True when the stored hash matches a freshly computed one.
     public bool HashIsIntact() => string.Equals(Hash, ComputeHash(), StringComparison.Ordinal);
 
-    /// <summary>One JSON Lines record.</summary>
+    /// One JSON Lines record.
     public string ToJson() => JsonSerializer.Serialize(this, SerializerOptions);
 
     public static CaepEvent FromJson(string json)

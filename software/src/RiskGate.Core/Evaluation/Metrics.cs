@@ -4,10 +4,10 @@ using RiskGate.Core.Util;
 
 namespace RiskGate.Core.Evaluation;
 
-/// <summary>One-versus-rest counts for a single class.</summary>
+/// One-versus-rest counts for a single class.
 public sealed record ClassCounts(Decision Class, long TruePositives, long FalsePositives, long FalseNegatives)
 {
-    /// <summary>F1_c = 2 TP / (2 TP + FP + FN), computed exactly.</summary>
+    /// F1_c = 2 TP / (2 TP + FP + FN), computed exactly.
     public Rational F1Exact
     {
         get
@@ -15,8 +15,8 @@ public sealed record ClassCounts(Decision Class, long TruePositives, long FalseP
             var denominator = (2 * TruePositives) + FalsePositives + FalseNegatives;
             return denominator == 0
                 // No sample of this class exists and none was predicted: the class is
-                // vacuous. Scoring it 0 rather than 1 keeps macro-F1 conservative and
-                // matches the convention used throughout Derivation §25.1.
+                // vacuous. Scoring it 0 rather than 1 keeps macro-F1 conservative,
+                // consistent with the convention used throughout this metric.
                 ? Rational.Zero
                 : new Rational(2 * TruePositives, denominator);
         }
@@ -27,20 +27,16 @@ public sealed record ClassCounts(Decision Class, long TruePositives, long FalseP
     public long Support => TruePositives + FalseNegatives;
 }
 
-/// <summary>
-/// Decision-quality metrics for a three-class decision (Derivation §15).
-/// <para>
+/// Decision-quality metrics for a three-class decision.
 /// Macro, not micro: the 1:1:5 scenario mix is a design artefact, not a claim about
 /// production traffic, so macro-averaging refuses to let the populous Step-up class
 /// dominate. TPR and FPR collapse the codomain by escalation: the positive class is
 /// {Step-up, Deny} and the negative class is {Allow}.
-/// </para>
-/// </summary>
 public sealed class ConfusionMatrix
 {
     private readonly long[,] _counts = new long[3, 3];
 
-    /// <summary>Records one decision: what was expected against what was returned.</summary>
+    /// Records one decision: what was expected against what was returned.
     public void Record(Decision expected, Decision actual)
     {
         _counts[(int)expected, (int)actual]++;
@@ -65,7 +61,7 @@ public sealed class ConfusionMatrix
         }
     }
 
-    /// <summary>Overall accuracy as an exact rational  the k/7 grid of P14 lives here.</summary>
+    /// Overall accuracy as an exact rational -- the k/7 grid lives here.
     public Rational AccuracyExact => Total == 0 ? Rational.Zero : new Rational(Correct, Total);
 
     public double Accuracy => AccuracyExact.ToDouble();
@@ -87,7 +83,7 @@ public sealed class ConfusionMatrix
         return new ClassCounts(c, tp, fp, fn);
     }
 
-    /// <summary>MacroF1 = (1/3) Sum_c F1_c, computed exactly (Derivation §15).</summary>
+    /// MacroF1 = (1/3) Sum_c F1_c, computed exactly.
     public Rational MacroF1Exact
     {
         get
@@ -104,13 +100,11 @@ public sealed class ConfusionMatrix
 
     public double MacroF1 => MacroF1Exact.ToDouble();
 
-    /// <summary>Positive class under the escalation binarisation: {Step-up, Deny}.</summary>
+    /// Positive class under the escalation binarisation: {Step-up, Deny}.
     public static bool IsEscalation(Decision d) => d != Decision.Allow;
 
-    /// <summary>
     /// TPR = escalated positives / all positives, where "positive" means the request
-    /// genuinely should not be admitted unconditionally (Derivation §15).
-    /// </summary>
+    /// genuinely should not be admitted unconditionally.
     public double TruePositiveRate
     {
         get
@@ -137,7 +131,7 @@ public sealed class ConfusionMatrix
         }
     }
 
-    /// <summary>FPR = escalated negatives / all negatives  honest traffic challenged.</summary>
+    /// FPR = escalated negatives / all negatives -- honest traffic challenged.
     public double FalsePositiveRate
     {
         get
@@ -156,7 +150,7 @@ public sealed class ConfusionMatrix
         }
     }
 
-    /// <summary>A readable 3x3 grid for the console and the desktop client.</summary>
+    /// A readable 3x3 grid for the console and the desktop client.
     public string Render()
     {
         var names = new[] { "Allow", "Step-up", "Deny" };
@@ -175,14 +169,12 @@ public sealed class ConfusionMatrix
     }
 }
 
-/// <summary>Discriminative performance over the continuous score, prior to thresholding.</summary>
+/// Discriminative performance over the continuous score, prior to thresholding.
 public static class RocAnalysis
 {
-    /// <summary>
     /// ROC AUC computed as P(S_pos &gt; S_neg) + 0.5 P(S_pos = S_neg)  the
     /// Mann-Whitney U statistic, which handles ties correctly and is exact rather
     /// than a trapezoidal approximation over a sampled threshold grid.
-    /// </summary>
     public static double AreaUnderCurve(IReadOnlyList<double> positiveScores, IReadOnlyList<double> negativeScores)
     {
         if (positiveScores.Count == 0 || negativeScores.Count == 0)
@@ -232,10 +224,8 @@ public static class RocAnalysis
         return u / (n1 * n2);
     }
 
-    /// <summary>
-    /// The operating point adopted by the thesis: the highest TPR attainable subject
-    /// to FPR &lt;= <paramref name="maxFpr"/> (Thesis §3.5, §6.1).
-    /// </summary>
+    /// The adopted operating point: the highest TPR attainable subject to
+    /// FPR &lt;= maxFpr.
     public static (double Threshold, double Tpr, double Fpr) OperatingPoint(
         IReadOnlyList<double> positiveScores, IReadOnlyList<double> negativeScores, double maxFpr = 0.05)
     {
@@ -257,21 +247,15 @@ public static class RocAnalysis
         return best;
     }
 
-    /// <summary>
     /// The ROC curve itself, as the (FPR, TPR) points a reader can plot.
-    /// <para>
-    /// Figure 2 is a picture of this. Drawing that figure from the AUC alone would
-    /// mean inventing the shape of a curve from a single summary statistic  two very
-    /// different classifiers can share an AUC. The points are therefore computed from
-    /// the same scores the AUC is computed from, so the figure and the number in
-    /// Table 7 cannot disagree.
-    /// </para>
-    /// <para>
+    /// A plotted ROC curve is a picture of this. Drawing that figure from the AUC
+    /// alone would mean inventing the shape of a curve from a single summary
+    /// statistic -- two very different classifiers can share an AUC. The points are
+    /// therefore computed from the same scores the AUC is computed from, so the
+    /// figure and the headline accuracy table cannot disagree.
     /// Thresholds are the distinct observed scores, descending, under the rule
     /// "escalate when S &gt;= threshold". The curve is anchored at (0,0) and (1,1) so
     /// it spans the unit square regardless of the score range a model happens to emit.
-    /// </para>
-    /// </summary>
     public static IReadOnlyList<(double Fpr, double Tpr, double Threshold)> Curve(
         IReadOnlyList<double> positiveScores, IReadOnlyList<double> negativeScores)
     {
@@ -325,10 +309,10 @@ public static class RocAnalysis
     }
 }
 
-/// <summary>A percentile bootstrap confidence interval.</summary>
+/// A percentile bootstrap confidence interval.
 public sealed record ConfidenceInterval(double Lower, double Upper, double Point)
 {
-    /// <summary>True when every repeat produced the same value, so the interval is a point (P12).</summary>
+    /// True when every repeat produced the same value, so the interval is a point.
     public bool IsDegenerate => Math.Abs(Upper - Lower) < 1e-12;
 
     public override string ToString()
@@ -338,23 +322,17 @@ public sealed record ConfidenceInterval(double Lower, double Upper, double Point
         => FormattableString.Invariant($"[{Lower * 100.0:F2}, {Upper * 100.0:F2}]");
 }
 
-/// <summary>
-/// The percentile bootstrap of Derivation §16 and Thesis §3.6.
-/// <para>
-/// P12 (degenerate-interval lemma). If every repeat gives the same value theta*, then
+/// The percentile bootstrap used for the headline confidence intervals.
+/// Degenerate-interval property: if every repeat gives the same value theta*, then
 /// CI95 = [theta*, theta*]: every resample draws from a multiset of identical values,
-/// so every resample statistic is theta* and both percentiles equal theta*. When
-/// Chapter 6 reports [100.0, 100.0] for the weighted model, that interval is the
-/// statement "zero variation across fifty repeats"  a provable consequence of the
+/// so every resample statistic is theta* and both percentiles equal theta*. Where the
+/// evaluation reports [100.0, 100.0] for the weighted model, that interval is the
+/// statement "zero variation across fifty repeats" -- a provable consequence of the
 /// floor construction on this corpus, not miraculous precision.
-/// </para>
-/// </summary>
 public static class Bootstrap
 {
-    /// <summary>
     /// Resamples the per-repeat estimates B times with replacement and returns the
     /// percentile interval of the resample means.
-    /// </summary>
     public static ConfidenceInterval PercentileInterval(
         IReadOnlyList<double> perRepeatEstimates,
         int resamples,
@@ -368,7 +346,7 @@ public static class Bootstrap
 
         var point = perRepeatEstimates.Average();
 
-        // P12  short-circuit the degenerate case exactly rather than relying on the
+        // Short-circuit the degenerate case exactly rather than relying on the
         // resampling to reproduce it to floating-point precision.
         if (perRepeatEstimates.All(v => Math.Abs(v - perRepeatEstimates[0]) < 1e-15))
         {
@@ -398,7 +376,7 @@ public static class Bootstrap
         return new ConfidenceInterval(lower, upper, point);
     }
 
-    /// <summary>Linear-interpolated percentile of a sorted array.</summary>
+    /// Linear-interpolated percentile of a sorted array.
     public static double Percentile(IReadOnlyList<double> sorted, double p)
     {
         if (sorted.Count == 0)

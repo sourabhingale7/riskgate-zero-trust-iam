@@ -1,4 +1,4 @@
-"""The eleven normalisation maps f_i : X_i -> [0, 1] of Derivation S4.
+"""The eleven normalisation maps f_i : X_i -> [0, 1].
 
 The Python mirror of ``RiskGate.Core.Features.FeatureMaps``. Every map is oriented so
 that **bigger always means riskier**, and every one is a pure function of its raw
@@ -7,8 +7,8 @@ saturating ramp, a ratio, a security-level deficit, ordinal ladders and a squash
 distance.
 
 The two engines are held to the same corner values by the shared configuration and by
-the derivation invariants, so a divergence here is a bug that the suite catches rather
-than a difference of opinion between implementations.
+the runtime invariant checks, so a divergence here is a bug that the suite catches
+rather than a difference of opinion between implementations.
 """
 
 from __future__ import annotations
@@ -37,7 +37,7 @@ from .config import (
 
 
 def clip(u: float, low: float = 0.0, high: float = 1.0) -> float:
-    """clip(u, 0, 1) = max(0, min(1, u)) -- Derivation S4.1."""
+    """clip(u, 0, 1) = max(0, min(1, u))."""
     if isinstance(u, float) and math.isnan(u):
         raise ValueError("Feature value is NaN; a sensor produced an undefined reading.")
     return max(low, min(high, u))
@@ -53,7 +53,7 @@ class FeatureMaps:
     def config(self) -> RiskConfig:
         return self._config
 
-    # -- S4.1 the saturating ramp: time to expiry ---------------------------
+    # -- The saturating ramp: time to expiry ---------------------------------
 
     def cert_expiry(self, hours_until_expiry: float) -> float:
         """f_expiry(q) = clip(1 - q / q_ref), with q_ref = 40 h solved from f(24) = 0.4.
@@ -65,15 +65,15 @@ class FeatureMaps:
         q_ref = float(self._config.features[CERT_EXPIRY]["reference_hours"])
         return clip(1.0 - (q / q_ref))
 
-    # -- S4.2 the ratio to the certificate's own window ---------------------
+    # -- The ratio to the certificate's own window ---------------------------
 
     def cert_age(self, age_hours: float, total_lifetime_hours: float) -> float:
         """f_age = clip(t / T) -- a ratio, so each certificate is judged against its own design."""
         if total_lifetime_hours <= 0.0:
-            raise ValueError("Total certificate lifetime T must be positive (S4.2).")
+            raise ValueError("Total certificate lifetime T must be positive.")
         return clip(max(0.0, float(age_hours)) / float(total_lifetime_hours))
 
-    # -- S4.3 the security-level deficit ------------------------------------
+    # -- The security-level deficit -------------------------------------------
 
     def key_strength(self, effective_security_bits: float) -> float:
         """f_key(sigma) = clip((sigma_min - sigma) / (sigma_min - sigma_fail)) = clip((112 - sigma) / 32).
@@ -96,7 +96,7 @@ class FeatureMaps:
             "Add it to features.key_strength.algorithm_bits."
         )
 
-    # -- S4.4 the ordinal ladders -------------------------------------------
+    # -- The ordinal ladders ---------------------------------------------------
 
     def _ladder(self, feature: str, level: str) -> float:
         levels = self._config.features[feature]["levels"]
@@ -109,14 +109,14 @@ class FeatureMaps:
         """internal -> 0.00 | public -> 0.30 | unknown -> 1.00.
 
         The hole between 0.30 and 1.00 is deliberate: f_issuer >= 0.5 is reachable
-        only through ``unknown``, which is what obligation O3 asserts.
+        only through ``unknown``, which the issuer step-up floor relies on.
         """
         return self._ladder(ISSUER_TRUST, level)
 
     def network_class(self, level: str) -> float:
         """corporate 0.00 | VPN 0.20 | remote 0.40 | public 0.70 | Tor 1.00.
 
-        Spaced against the S9 trigger: public sits above 0.6, remote below it.
+        Spaced against the network step-up trigger: public sits above 0.6, remote below it.
         """
         return self._ladder(NETWORK_CLASS, level)
 
@@ -125,7 +125,7 @@ class FeatureMaps:
         return self._ladder(KEY_USAGE_COMPLIANCE, level)
 
     def revocation(self, level: str) -> float:
-        """good 0.0 | unknown 0.5 (fail-visible) | revoked 1.0 -- Derivation S4.8.
+        """good 0.0 | unknown 0.5 (fail-visible) | revoked 1.0.
 
         0.5 is the adopted middle policy: an unreachable responder registers in the
         score (0.33 x 0.5 = 0.165 into the core) rather than becoming an invisible
@@ -133,7 +133,7 @@ class FeatureMaps:
         """
         return self._ladder(REVOCATION_STATUS, level)
 
-    # -- S4.5 the graded share ----------------------------------------------
+    # -- A graded share --------------------------------------------------------
 
     def device_compliance(self, failed_share: float) -> float:
         """The weighted share of endpoint posture checks failed. 0 = compliant, 1 = fails everything."""
@@ -144,7 +144,7 @@ class FeatureMaps:
             raise ValueError("Posture reporting must contain at least one check.")
         return clip(failed / total)
 
-    # -- S4.6 circular distance ---------------------------------------------
+    # -- Circular distance -----------------------------------------------------
 
     def hours_from_business_window(self, hour_of_day: int) -> float:
         """d(h): 0 inside business hours, else the shortest arc (mod 24) to the nearest edge."""
@@ -172,7 +172,7 @@ class FeatureMaps:
         normaliser = float(self._config.features[TIME_OF_DAY]["normaliser_hours"])
         return clip(self.hours_from_business_window(hour_of_day) / normaliser)
 
-    # -- S4.7 the squashed Mahalanobis distance -----------------------------
+    # -- The squashed Mahalanobis distance -------------------------------------
 
     def behavioural_deviation_raw(self, mahalanobis_distance: float) -> float:
         """f_behav_raw = 1 - exp(-d^2 / 2).
@@ -207,24 +207,24 @@ class FeatureMaps:
         # Sigma^-1 is positive semi-definite, so clamp floating-point dust.
         return math.sqrt(max(0.0, quadratic))
 
-    # -- S4.9 the replay indicator ------------------------------------------
+    # -- The replay indicator ---------------------------------------------------
 
     @staticmethod
     def token_replay(replayed: bool) -> float:
-        """f_replay in {0, 1}. Carries no weight of its own -- S8 derives why."""
+        """f_replay in {0, 1}. Carries no independent weight of its own -- it is folded into behaviour."""
         return 1.0 if replayed else 0.0
 
-    # -- S8 the fold ---------------------------------------------------------
+    # -- Folding replay into behaviour ------------------------------------------
 
     @staticmethod
     def fold_replay(behavioural_raw: float, replay_indicator: float) -> float:
-        """f_behav = max(f_behav_raw, f_replay) -- Derivation S8.
+        """f_behav = max(f_behav_raw, f_replay).
 
-        max is chosen against its rivals: among all t-conorms it is the pointwise
-        smallest (P5), so it is the most cautious admissible OR. A request with both
-        drift and replay scores the worse of the two, never an inflated blend. A
-        confirmed replay therefore saturates the channel and the behavioural step-up
-        floor fires regardless of drift.
+        max is chosen against its rivals: among the standard fuzzy-OR operators it
+        is the pointwise smallest, so it is the most cautious admissible choice. A
+        request with both drift and replay scores the worse of the two, never an
+        inflated blend. A confirmed replay therefore saturates the channel and the
+        behavioural step-up floor fires regardless of drift.
         """
         return max(float(behavioural_raw), float(replay_indicator))
 
@@ -275,8 +275,8 @@ class FeatureExtractor:
     def extract(self, certificate: CertificateFacts, context: ContextFacts) -> Dict[str, float]:
         """Extract the eleven normalised features.
 
-        ``behavioural_deviation`` is the **raw** drift value here; the S8 fold happens
-        in the scorer, so the audit envelope can show both.
+        ``behavioural_deviation`` is the **raw** drift value here; the replay fold
+        happens in the scorer, so the audit envelope can show both.
         """
         m = self._maps
         return {
@@ -305,7 +305,7 @@ def validate_feature_vector(values: Mapping[str, float]) -> Dict[str, float]:
     for feature in ALL_FEATURES:
         if feature not in values:
             raise ValueError(
-                f"Feature vector is missing {feature!r}. All eleven features of S1 must be present."
+                f"Feature vector is missing {feature!r}. All eleven features must be present."
             )
 
         value = float(values[feature])
@@ -314,7 +314,7 @@ def validate_feature_vector(values: Mapping[str, float]) -> Dict[str, float]:
         if not 0.0 <= value <= 1.0:
             raise ValueError(
                 f"Feature {feature!r} is {value}, outside [0, 1]. "
-                "The normalisation contract of S4 is violated."
+                "Every normalised feature must lie in this range."
             )
         validated[feature] = value
 

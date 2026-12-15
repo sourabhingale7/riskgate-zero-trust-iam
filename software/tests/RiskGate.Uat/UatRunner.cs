@@ -4,7 +4,7 @@ using System.Text;
 
 namespace RiskGate.Uat;
 
-/// <summary>The outcome of one acceptance check.</summary>
+/// The outcome of one acceptance check.
 public sealed record CheckResult(
     string Group,
     string Id,
@@ -14,19 +14,13 @@ public sealed record CheckResult(
     TimeSpan Elapsed,
     bool Skipped = false);
 
-/// <summary>
 /// A small, dependency-free harness for scripted user-acceptance checks.
-/// <para>
 /// Every check reports what it expected and what it found, so a reader can audit the
 /// comparison rather than trust a bare pass/fail -- the same discipline the derivation
 /// verifier applies to the mathematics, applied here to the deployment.
-/// </para>
-/// <para>
-/// A check that cannot run because a prerequisite is absent is <b>skipped and said to
-/// be skipped</b>, never silently passed. A green run that quietly tested nothing is
+/// A check that cannot run because a prerequisite is absent is skipped and said to
+/// be skipped, never silently passed. A green run that quietly tested nothing is
 /// worse than a red one.
-/// </para>
-/// </summary>
 public sealed class UatRunner
 {
     private readonly List<CheckResult> _results = new();
@@ -53,7 +47,7 @@ public sealed class UatRunner
         Console.WriteLine("  " + new string('-', Math.Max(60, name.Length)));
     }
 
-    /// <summary>Runs one check. An exception is a failure, never a crash.</summary>
+    /// Runs one check. An exception is a failure, never a crash.
     public void Check(string description, Func<string> assertion)
     {
         var id = $"UAT-{++_counter:000}";
@@ -77,7 +71,7 @@ public sealed class UatRunner
         }
     }
 
-    /// <summary>Runs an asynchronous check.</summary>
+    /// Runs an asynchronous check.
     public async Task CheckAsync(string description, Func<Task<string>> assertion)
     {
         var id = $"UAT-{++_counter:000}";
@@ -122,7 +116,7 @@ public sealed class UatRunner
         }
     }
 
-    /// <summary>Assert a condition, or fail the check with a message that says what was found.</summary>
+    /// Assert a condition, or fail the check with a message that says what was found.
     public static void Require(bool condition, string message)
     {
         if (!condition)
@@ -131,7 +125,7 @@ public sealed class UatRunner
         }
     }
 
-    /// <summary>Skip a check because a prerequisite is absent. Never counted as a pass.</summary>
+    /// Skip a check because a prerequisite is absent. Never counted as a pass.
     public static void Skip(string reason) => throw new SkipException(reason);
 
     public string RenderSummary()
@@ -168,7 +162,7 @@ public sealed class UatRunner
         return sb.ToString();
     }
 
-    /// <summary>Writes the results as CSV, for inclusion in the dissertation's appendices.</summary>
+    /// Writes the results as CSV, for inclusion in a written report.
     public void WriteCsv(string path)
     {
         var lines = new List<string> { "id,group,description,outcome,elapsed_ms,detail" };

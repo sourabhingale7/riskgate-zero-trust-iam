@@ -448,7 +448,7 @@ async def authorize_nginx(
 ) -> Response:
     """The ``auth_request`` variant the enforcement point calls on **every** request.
 
-    This is where the dissertation's novel claim is executed rather than described.
+    This is where graded risk scoring is executed rather than described.
     The enforcement point forwards the presented certificate, and all six PKI signals
     are read off it here -- time to expiry, certificate age against its own lifetime,
     issuer class, effective key strength, key-usage compliance, and revocation state

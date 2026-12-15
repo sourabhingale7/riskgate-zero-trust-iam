@@ -3,9 +3,9 @@
 This is the other half of the novel claim. Certificate lifecycle state is not merely
 *read* from the certificate (see :mod:`app.certificates`) -- one part of it, revocation,
 lives outside the certificate and changes **during a session**. Consulting it once at
-handshake is exactly the gap the dissertation is about: a certificate revoked
-mid-session continues to underpin an access decision until that session ends of its own
-accord.
+handshake leaves exactly the gap continuous evaluation is meant to close: a certificate
+revoked mid-session continues to underpin an access decision until that session ends of
+its own accord.
 
 Here it is consulted on **every request**. Revoke a certificate and the very next
 request through the enforcement point is denied -- not the next session, the next
@@ -265,7 +265,7 @@ class RevocationRegistry:
 
         Returns ``unknown`` on every failure path. There is deliberately no branch
         here that turns an unreachable or silent authority into a ``good`` answer --
-        that is precisely the soft-fail S4.8 exists to refuse.
+        that is precisely the soft-fail the revocation feature is designed to refuse.
         """
         if self._authority is None:
             return (UNKNOWN, "the authority has not answered for this serial", "registry")

@@ -71,9 +71,9 @@ services:
     environment:
       POSTGRES_DB: keycloak
       POSTGRES_USER: keycloak
-      # Laboratory credential. Declared in Chapter 5 as a deliberate affordance of
-      # a disposable, synthetic-data-only environment; a production deployment
-      # would source this from a secrets manager.
+      # Laboratory credential -- a deliberate affordance of a disposable,
+      # synthetic-data-only environment; a production deployment would source
+      # this from a secrets manager.
       POSTGRES_PASSWORD: keycloak-lab-password
     volumes:
       - postgres-data:/var/lib/postgresql/data

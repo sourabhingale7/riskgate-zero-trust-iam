@@ -9,7 +9,6 @@ using RiskGate.Pki;
 
 namespace RiskGate.Probe;
 
-/// <summary>
 /// One host, two verdicts.
 ///
 /// This is the single implementation. The console tool and the side-by-side window
@@ -17,14 +16,11 @@ namespace RiskGate.Probe;
 /// this logic the two could drift, and an examiner comparing the window against the
 /// published CSV would be entitled to ask which one to believe. There is only ever
 /// one answer for a given certificate.
-/// </summary>
 public static class HostProbe
 {
-    /// <summary>
     /// Hosts chosen because their behaviour is known in advance, which is what makes
     /// the output checkable rather than merely interesting. badssl.com is the
     /// industry's own TLS test estate.
-    /// </summary>
     public static readonly (string Host, string Why)[] Default =
     [
         ("expired.badssl.com",        "expired months ago"),
@@ -38,15 +34,13 @@ public static class HostProbe
         ("www.bbc.co.uk",             "live production site"),
     ];
 
-    /// <summary>One graded feature, as the window draws it and the CSV records it.</summary>
+    /// One graded feature, as the window draws it and the CSV records it.
     public sealed record FeatureReading(string Name, double Value, string Detail);
 
-    /// <summary>
     /// Everything known about one host after both judges have spoken. When
-    /// <see cref="Reached"/> is false the host refused at the transport layer and
+    /// Reached is false the host refused at the transport layer and
     /// every other field is meaningless -- no certificate was ever presented, so
     /// nothing about the model is being reported.
-    /// </summary>
     public sealed record Outcome
     {
         public required string Host { get; init; }
@@ -60,11 +54,11 @@ public static class HostProbe
         public string KeyAlgorithm { get; init; } = string.Empty;
         public double EffectiveBits { get; init; }
 
-        /// <summary>The platform's answer: its own chain builder, its own trust store.</summary>
+        /// The platform's answer: its own chain builder, its own trust store.
         public bool OsValid { get; init; }
         public string OsDetail { get; init; } = string.Empty;
 
-        /// <summary>The graded answer: six PKI features, two stages, one band.</summary>
+        /// The graded answer: six PKI features, two stages, one band.
         public IReadOnlyList<FeatureReading> Features { get; init; } = [];
         public double LinearScore { get; init; }
         public double FloorValue { get; init; }
@@ -73,16 +67,14 @@ public static class HostProbe
         public IReadOnlyList<string> FiredFloors { get; init; } = [];
         public double HoursUntilExpiry { get; init; }
 
-        /// <summary>Whether the two judges agreed, and what it means if they did not.</summary>
+        /// Whether the two judges agreed, and what it means if they did not.
         public string Divergence { get; init; } = string.Empty;
         public bool Agreed { get; init; }
     }
 
-    /// <summary>
     /// Opens a real TLS connection, reads the certificate the host actually presents,
     /// and returns both verdicts. Never throws for an unreachable host: that is a
     /// result, not an error, and the caller renders it as one.
-    /// </summary>
     public static async Task<Outcome> RunAsync(
         string host,
         RiskConfig config,
@@ -125,14 +117,12 @@ public static class HostProbe
         }
     }
 
-    /// <summary>
     /// Opens a real TLS connection and keeps the certificate the host presented.
     ///
     /// The validation callback returns true unconditionally, which would be
     /// indefensible in a client that then went on to USE the connection. It does not:
     /// the connection is opened to obtain the certificate and closed immediately. The
     /// verdict is reached afterwards, deliberately, by two separate judges.
-    /// </summary>
     private static async Task<(X509Certificate2, X509Chain)> FetchAsync(
         string host,
         CancellationToken cancellationToken)
@@ -190,14 +180,12 @@ public static class HostProbe
         return (captured, chain);
     }
 
-    /// <summary>
     /// Both verdicts for a certificate read from a file rather than from a handshake:
     /// a .cer, .crt, .der, .pem or .pfx exported from any application, appliance or
     /// browser. The graded half is identical either way -- it only ever sees a
     /// certificate. The industry half is built here rather than during a handshake, so
     /// the chain is assembled from whatever the file itself carries plus this machine's
     /// trust store, exactly as the platform would for a certificate presented to it.
-    /// </summary>
     public static Outcome FromFile(string path, RiskConfig config, string? password = null)
     {
         X509Certificate2 certificate;
@@ -240,7 +228,7 @@ public static class HostProbe
         }
     }
 
-    /// <summary>Both verdicts for a certificate already in hand.</summary>
+    /// Both verdicts for a certificate already in hand.
     public static Outcome Evaluate(
         string host,
         X509Certificate2 certificate,
@@ -260,8 +248,8 @@ public static class HostProbe
         var osDetail = osValid ? "no errors" : string.Join(" + ", statuses);
 
         // The revocation answer the platform actually reached, mapped onto the
-        // three-valued encoding of S4.8. "Could not determine" is NOT folded into
-        // "good": that conflation is precisely what the dissertation criticises.
+        // three-valued revocation encoding. "Could not determine" is NOT folded into
+        // "good": that conflation is exactly the fail-silent behaviour this model avoids.
         var revocation = statuses.Contains(nameof(X509ChainStatusFlags.Revoked))
             ? RevocationState.Revoked
             : statuses.Any(s => s.Contains("Revocation", StringComparison.Ordinal))
@@ -322,35 +310,43 @@ public static class HostProbe
     private static double Get(IReadOnlyDictionary<string, double> features, string name)
         => features.TryGetValue(name, out var v) ? v : 0.0;
 
-    /// <summary>
-    /// The comparison the dissertation is about, stated for one host.
-    /// </summary>
+    /// The comparison between the platform's binary verdict and the graded model's
+    /// verdict, stated for one host.
     public static string Divergence(bool osValid, Decision graded) => (osValid, graded) switch
     {
         (true, Decision.Allow) =>
-            "AGREE  both admit it.",
+            "AGREE -- both admit it.",
         (true, Decision.StepUp) =>
-            "DIVERGE  the platform admits this certificate unconditionally; the graded "
-            + "model challenges it. This is the gap the dissertation is about.",
+            "DIVERGE -- the platform admits this certificate unconditionally; the graded "
+            + "model challenges it. This is the gap graded risk scoring is meant to close.",
         (true, Decision.Deny) =>
-            "DIVERGE  the platform admits this certificate; the graded model refuses it.",
+            "DIVERGE -- the platform admits this certificate; the graded model refuses it.",
         (false, Decision.Deny) =>
-            "AGREE  both refuse, but the graded model also says by how much and which rule fired.",
+            "AGREE -- both refuse, but the graded model also says by how much and which rule fired.",
         (false, Decision.StepUp) =>
-            "PARTIAL  the platform refuses outright; the graded model challenges rather "
-            + "than refusing. Read with S13.5: a refusal the platform reaches on chain "
-            + "grounds is not always a refusal on risk grounds.",
+            "PARTIAL -- the platform refuses outright; the graded model challenges rather "
+            + "than refusing. A refusal the platform reaches on chain grounds is not always "
+            + "a refusal on risk grounds.",
         _ =>
-            "DIVERGE  the platform refuses and the graded model admits. Read this "
-            + "carefully. The three definitive failures the model guarantees it will deny are "
-            + "a closed validity window, a withdrawn credential and a violated critical "
-            + "extension (X509PathValidator.DefinitiveFailures), each carried by a Deny floor. "
-            + "An untrusted or absent chain is NOT among them: f_issuer reaches 1.00 but "
-            + "carries weight 0.07, and the only issuer floor is a conjunction needing a "
-            + "second feature at or above tau. So a self-signed certificate with nothing "
-            + "else wrong scores low and is admitted. No invariant is broken here  the "
-            + "model does exactly what S9.4 specifies. What this shows is a real limit of "
-            + "that specification, found by running it against a certificate from the "
-            + "internet rather than against the synthetic corpus.",
+            "DIVERGE -- the platform refuses and the graded model admits. Read this "
+            + "carefully, because it is the most consequential divergence in this whole "
+            + "comparison. The three definitive failures the model guarantees it will deny "
+            + "are a closed validity window, a withdrawn credential and a violated critical "
+            + "extension (X509PathValidator.DefinitiveFailures), each carried by its own "
+            + "Deny floor. An untrusted or absent chain is deliberately not a fourth: "
+            + "f_issuer reaches 1.00 but carries only weight 0.07, and the sole issuer floor "
+            + "is a conjunction requiring a second feature at or above tau. So a self-signed "
+            + "certificate with nothing else wrong scores low and is admitted. No invariant "
+            + "is broken -- the model does exactly what its specification requires, and that "
+            + "specification was fixed before this host was ever probed. What this exposes is "
+            + "a genuine boundary of the specification, not an implementation defect: issuer "
+            + "trust is read from the certificate's distinguished name, not a verified chain, "
+            + "so an unrecognised issuer and a chain that cannot be built at all currently "
+            + "collapse into the same signal. The fix is already designed, not merely "
+            + "imagined -- a fourth issuer state carried by its own Deny floor, in the manner "
+            + "of revocation and expiry (future work). It is deliberately deferred rather than "
+            + "patched in place, because it would silently change the composite score of "
+            + "every unverifiable-chain request already covered by the evaluation, and a "
+            + "published result set should never be edited quietly.",
     };
 }

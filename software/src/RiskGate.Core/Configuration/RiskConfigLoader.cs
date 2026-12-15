@@ -5,19 +5,15 @@ using YamlDotNet.RepresentationModel;
 
 namespace RiskGate.Core.Configuration;
 
-/// <summary>
-/// Loads and validates <c>config/risk_config.yaml</c>  the single source of truth
+/// Loads and validates config/risk_config.yaml  the single source of truth
 /// read by both the .NET engine and the containerised Python engine.
-/// <para>
-/// Validation is fail-fast and total: a configuration that violates a relationship
-/// proved in the derivation (weights summing to one, floors equal to theta + epsilon,
-/// the epsilon bound of §10, the S3 range stopping below the Deny trigger) is
-/// rejected at load rather than producing wrong decisions at runtime.
-/// </para>
-/// </summary>
+/// Validation is fail-fast and total: a configuration that violates a required
+/// mathematical relationship (weights summing to one, floors equal to theta + epsilon,
+/// epsilon within its admissible bound, the nominal sampling range stopping below the
+/// Deny trigger) is rejected at load rather than producing wrong decisions at runtime.
 public static class RiskConfigLoader
 {
-    /// <summary>Environment variable that overrides configuration discovery.</summary>
+    /// Environment variable that overrides configuration discovery.
     public const string PathEnvironmentVariable = "RISKGATE_CONFIG";
 
     private const string EmbeddedResourceName = "RiskGate.Core.risk_config.yaml";
@@ -25,21 +21,15 @@ public static class RiskConfigLoader
 
     private static readonly Lazy<RiskConfig> DefaultInstance = new(() => Load(), isThreadSafe: true);
 
-    /// <summary>
     /// The process-wide configuration, discovered once and cached. Prefer this
     /// everywhere except tests that deliberately load a mutated configuration.
-    /// </summary>
     public static RiskConfig Default => DefaultInstance.Value;
 
-    /// <summary>
     /// Resolves the configuration path. Order of precedence:
-    /// <list type="number">
-    ///   <item>the <c>RISKGATE_CONFIG</c> environment variable;</item>
-    ///   <item><c>config/risk_config.yaml</c> found by walking up from the entry assembly;</item>
-    ///   <item><c>config/risk_config.yaml</c> found by walking up from the current directory;</item>
-    ///   <item>the copy embedded in RiskGate.Core (never stale  it is embedded from the same file at build time).</item>
-    /// </list>
-    /// </summary>
+    ///   - the RISKGATE_CONFIG environment variable;
+    ///   - config/risk_config.yaml found by walking up from the entry assembly;
+    ///   - config/risk_config.yaml found by walking up from the current directory;
+    ///   - the copy embedded in RiskGate.Core (never stale -- it is embedded from the same file at build time).
     public static string? DiscoverPath()
     {
         var fromEnv = Environment.GetEnvironmentVariable(PathEnvironmentVariable);
@@ -90,7 +80,7 @@ public static class RiskConfigLoader
         return null;
     }
 
-    /// <summary>Loads from the discovered path, falling back to the embedded copy.</summary>
+    /// Loads from the discovered path, falling back to the embedded copy.
     public static RiskConfig Load()
     {
         var path = DiscoverPath();
@@ -370,28 +360,28 @@ public static class RiskConfigLoader
     };
 
     // ---------------------------------------------------------------------
-    // Validation  every check corresponds to a proved relationship
+    // Validation -- every check corresponds to a required relationship
     // ---------------------------------------------------------------------
     private static void Validate(RiskConfig c)
     {
         var t = c.Thresholds;
 
-        // C1 / Theorem 1  the weights form a convex combination.
+        // The weights must form a convex combination: non-negative, summing to one.
         //
         // The token_replay check comes FIRST, before the arity check. Declaring a
         // weight for replay is a specific, likely and recoverable mistake, and
-        // "token_replay must not carry a weight, it is folded by §8" is a far more
-        // useful diagnostic than "expected exactly 10 weighted features, found 11".
+        // "token_replay must not carry a weight, it is folded into behaviour" is a
+        // far more useful diagnostic than "expected exactly 10 weighted features, found 11".
         if (c.Weights.ContainsKey(FeatureNames.TokenReplay))
         {
             throw new RiskConfigException(
-                "token_replay must NOT carry a weight  it is folded into behavioural_deviation by §8.");
+                "token_replay must NOT carry a weight -- it is folded into behavioural_deviation instead.");
         }
 
         if (c.Weights.Count != 10)
         {
             throw new RiskConfigException(
-                $"Expected exactly 10 weighted features (Derivation §7); found {c.Weights.Count}.");
+                $"Expected exactly 10 weighted features; found {c.Weights.Count}.");
         }
 
         foreach (var (name, w) in c.Weights)
@@ -403,7 +393,7 @@ public static class RiskConfigLoader
 
             if (w < 0.0)
             {
-                throw new RiskConfigException($"Weight for '{name}' is negative ({w}); A2 requires w_i >= 0.");
+                throw new RiskConfigException($"Weight for '{name}' is negative ({w}); weights must satisfy w_i >= 0.");
             }
         }
 
@@ -411,7 +401,7 @@ public static class RiskConfigLoader
         if (Math.Abs(sum - 1.0) > 1e-9)
         {
             throw new RiskConfigException(
-                FormattableString.Invariant($"Weights sum to {sum:R}, not 1 (C1, Theorem 1 Step 5)."));
+                FormattableString.Invariant($"Weights sum to {sum:R}, not 1."));
         }
 
         // Ordering: every weighted feature must be present exactly once.
@@ -423,7 +413,7 @@ public static class RiskConfigLoader
             }
         }
 
-        // §10  band ordering and the epsilon bound collected from R1–R4.
+        // Band ordering and the admissible range for epsilon.
         if (!(t.ThetaLow > 0.0 && t.ThetaLow < t.ThetaHigh && t.ThetaHigh < 1.0))
         {
             throw new RiskConfigException(
@@ -433,27 +423,28 @@ public static class RiskConfigLoader
 
         if (t.Epsilon <= 0.0)
         {
-            throw new RiskConfigException("epsilon must be > 0 (R1, R2).");
+            throw new RiskConfigException("epsilon must be > 0.");
         }
 
         if (t.Epsilon > t.EpsilonUpperBound + Tolerance)
         {
             throw new RiskConfigException(FormattableString.Invariant(
-                $"epsilon = {t.Epsilon} exceeds min(theta_high - theta_low, 1 - theta_high) = {t.EpsilonUpperBound} (R3, R4)."));
+                $"epsilon = {t.Epsilon} exceeds min(theta_high - theta_low, 1 - theta_high) = {t.EpsilonUpperBound}."));
         }
 
-        // Theorem 3  no single feature may Deny alone through the core.
+        // No single feature may reach Deny authority through the linear core alone --
+        // that is reserved for the override floors.
         if (c.MaxWeight >= t.ThetaHigh)
         {
             throw new RiskConfigException(FormattableString.Invariant(
-                $"max_j w_j = {c.MaxWeight} must be < theta_high = {t.ThetaHigh} (Theorem 3(i))."));
+                $"max_j w_j = {c.MaxWeight} must be < theta_high = {t.ThetaHigh}."));
         }
 
-        // §9.4 / §20  floor values have no independent freedom.
+        // Floor values have no independent freedom: they are fixed at theta + epsilon.
         if (c.Floors.Rules.Count != 9)
         {
             throw new RiskConfigException(
-                $"Expected exactly 9 floor rules (Derivation §9.4); found {c.Floors.Rules.Count}.");
+                $"Expected exactly 9 floor rules; found {c.Floors.Rules.Count}.");
         }
 
         if (c.Floors.DenyRuleCount != 3 || c.Floors.StepUpRuleCount != 6)
@@ -473,16 +464,16 @@ public static class RiskConfigLoader
             if (Math.Abs(rule.Floor - expected) > 1e-9)
             {
                 throw new RiskConfigException(FormattableString.Invariant(
-                    $"Floor '{rule.Name}' is {rule.Floor}, but {rule.Effect} floors must equal theta + epsilon = {expected} (§10 R1/R2, §20 'no independent freedom')."));
+                    $"Floor '{rule.Name}' is {rule.Floor}, but {rule.Effect} floors must equal theta + epsilon = {expected} -- floor values have no independent freedom."));
             }
 
             if (rule.Trigger <= 0.0 || rule.Trigger > 1.0)
             {
                 throw new RiskConfigException(FormattableString.Invariant(
-                    $"Floor '{rule.Name}' trigger {rule.Trigger} must lie in (0, 1] (§14 warning 4)."));
+                    $"Floor '{rule.Name}' trigger {rule.Trigger} must lie in (0, 1]."));
             }
 
-            // Derivation §9.4: a Deny floor is a definitive failure  it fires only at unity.
+            // A Deny floor represents a definitive failure -- it fires only at unity.
             if (rule.Effect == FloorEffect.Deny && Math.Abs(rule.Trigger - 1.0) > 1e-9)
             {
                 throw new RiskConfigException(FormattableString.Invariant(
@@ -490,35 +481,35 @@ public static class RiskConfigLoader
             }
         }
 
-        // §9.4  exactly one two-clause predicate, and it is the issuer conjunction.
+        // Exactly one two-clause predicate is allowed, and it must be the issuer conjunction.
         var companionRules = c.Floors.Rules.Where(r => r.RequiresCompanion).ToList();
         if (companionRules.Count != 1 || companionRules[0].Feature != FeatureNames.IssuerTrust)
         {
             throw new RiskConfigException(
-                "Exactly one floor rule may require a companion signal, and it must be the issuer conjunction (§9.4 row 9).");
+                "Exactly one floor rule may require a companion signal, and it must be the issuer conjunction.");
         }
 
-        // tau  upper bracket: tau <= the smallest single-feature step-up trigger.
+        // tau's upper bracket: tau <= the smallest single-feature step-up trigger.
         var smallestStepUpTrigger = c.Floors.Rules
             .Where(r => r.Effect == FloorEffect.StepUp && !r.RequiresCompanion)
             .Min(r => r.Trigger);
         if (c.Floors.CompanionTau > smallestStepUpTrigger + Tolerance)
         {
             throw new RiskConfigException(FormattableString.Invariant(
-                $"tau = {c.Floors.CompanionTau} exceeds the smallest single-feature step-up trigger {smallestStepUpTrigger}; the conjunction could then fire on a request no single feature would escalate (§9.4)."));
+                $"tau = {c.Floors.CompanionTau} exceeds the smallest single-feature step-up trigger {smallestStepUpTrigger}; the conjunction could then fire on a request no single feature would escalate."));
         }
 
-        // Expiry carries exactly two floors  "the expiry pair" (§9.4).
+        // Expiry carries exactly two floors -- a step-up floor and a deny floor.
         var expiryRules = c.FloorsReading(FeatureNames.CertExpiry);
         if (expiryRules.Count != 2 ||
             expiryRules.Count(r => r.Effect == FloorEffect.Deny) != 1 ||
             expiryRules.Count(r => r.Effect == FloorEffect.StepUp) != 1)
         {
             throw new RiskConfigException(
-                "cert_expiry must carry exactly two floors: a Step-up at f >= 0.4 and a Deny at f = 1.0 (§9.4).");
+                "cert_expiry must carry exactly two floors: a Step-up at f >= 0.4 and a Deny at f = 1.0.");
         }
 
-        // §4.4  the issuer ladder must leave f_issuer >= 0.5 reachable only via `unknown`.
+        // The issuer ladder must leave f_issuer >= 0.5 reachable only via `unknown`.
         var issuerAtOrAboveHalf = c.Features.IssuerTrustLevels
             .Where(kv => kv.Value >= 0.5)
             .Select(kv => kv.Key)
@@ -526,38 +517,38 @@ public static class RiskConfigLoader
         if (issuerAtOrAboveHalf.Count != 1 || !issuerAtOrAboveHalf[0].Equals("unknown", StringComparison.OrdinalIgnoreCase))
         {
             throw new RiskConfigException(
-                "f_issuer >= 0.5 must be reachable only through the 'unknown' category (§9.4 verification note, O3).");
+                "f_issuer >= 0.5 must be reachable only through the 'unknown' category.");
         }
 
-        // §4.4  the network ladder must straddle the 0.6 trigger as the derivation states.
+        // The network ladder must straddle the step-up trigger.
         var networkTrigger = c.Floors["network_stepup_floor"].Trigger;
         if (!(c.Features.NetworkClassLevels["remote"] < networkTrigger &&
               c.Features.NetworkClassLevels["public"] > networkTrigger))
         {
             throw new RiskConfigException(
-                "The network ladder must place 'remote' below and 'public' above the network step-up trigger (§4.4).");
+                "The network ladder must place 'remote' below and 'public' above the network step-up trigger.");
         }
 
-        // §4.3  the key-strength deficit needs a positive span.
+        // The key-strength deficit needs a positive span.
         if (c.Features.KeyStrength.Span <= 0.0)
         {
-            throw new RiskConfigException("features.key_strength requires sigma_min > sigma_fail (§4.3).");
+            throw new RiskConfigException("features.key_strength requires sigma_min > sigma_fail.");
         }
 
-        // §4.1  q_ref is solved, not chosen: f(24) must equal the expiry step-up trigger.
+        // q_ref is solved, not chosen: f(24) must equal the expiry step-up trigger.
         var expiryStepUpTrigger = c.Floors["expiry_stepup_floor"].Trigger;
         var fAt24 = 1.0 - (24.0 / c.Features.ExpiryReferenceHours);
         if (Math.Abs(fAt24 - expiryStepUpTrigger) > 1e-9)
         {
             throw new RiskConfigException(FormattableString.Invariant(
-                $"q_ref = {c.Features.ExpiryReferenceHours} h gives f(24 h) = {fAt24}, but the expiry step-up trigger is {expiryStepUpTrigger}. q_ref is solved from f(24) = trigger (§4.1)."));
+                $"q_ref = {c.Features.ExpiryReferenceHours} h gives f(24 h) = {fAt24}, but the expiry step-up trigger is {expiryStepUpTrigger}. q_ref is solved from f(24) = trigger."));
         }
 
-        // Scenario set  exactly seven families, one per behaviour (§22.1).
+        // Scenario set: exactly seven families, one per behaviour.
         if (c.Scenarios.Count != 7)
         {
             throw new RiskConfigException(
-                $"Expected exactly 7 scenario families (Derivation §22.1); found {c.Scenarios.Count}.");
+                $"Expected exactly 7 scenario families; found {c.Scenarios.Count}.");
         }
 
         if (c.Scenarios.Count(s => s.Expected == Decision.Allow) != 1 ||
@@ -565,7 +556,7 @@ public static class RiskConfigLoader
             c.Scenarios.Count(s => s.Expected == Decision.StepUp) != 5)
         {
             throw new RiskConfigException(
-                "The scenario mix must be 1 Allow, 1 Deny and 5 Step-up (§22.1; the 1:1:5 mix of §15).");
+                "The scenario mix must be 1 Allow, 1 Deny and 5 Step-up.");
         }
 
         foreach (var s in c.Scenarios.Concat(c.SupplementaryScenarios.Scenarios))
@@ -586,10 +577,10 @@ public static class RiskConfigLoader
             }
         }
 
-        // Obligation O8 (D15, D20): a Step-up family must not be able to draw a Deny.
+        // Rule O8: a Step-up family must not be able to draw a sample that trips a Deny floor.
         ValidateStepUpFamilyRangesCannotReachADenyFloor(c);
 
-        // §21  protocol constants must be usable.
+        // Protocol constants must be usable.
         var e = c.Evaluation;
         if (e.SamplesPerRepeat <= 0 || e.Repeats <= 0 || e.BootstrapResamples <= 0)
         {
@@ -602,20 +593,22 @@ public static class RiskConfigLoader
                 $"evaluation.nominal_range {e.NominalMin}..{e.NominalMax} must satisfy 0 <= min < max <= 1."));
         }
 
-        // §14 warning 3 / obligation O7  the design condition on nominal traffic.
+        // The design condition on nominal traffic: it must sit below the smallest score
+        // any floor-free request could reach.
         var designBound = c.Thresholds.ThetaLow * (1.0 - c.MaxWeight);
         if (Math.Abs(designBound - e.NominalDesignBound) > 1e-9)
         {
             throw new RiskConfigException(FormattableString.Invariant(
-                $"evaluation.nominal_design_bound is {e.NominalDesignBound} but theta_low * (1 - max w_j) = {designBound} (§14 warning 3, O7)."));
+                $"evaluation.nominal_design_bound is {e.NominalDesignBound} but theta_low * (1 - max w_j) = {designBound}."));
         }
 
-        // The nominal band must not itself trip any floor, or S1 would not be an Allow family.
+        // The nominal band must not itself trip any floor, or the valid-baseline family
+        // would not reliably resolve to Allow.
         var smallestTrigger = c.Floors.Rules.Min(r => r.Trigger);
         if (e.NominalMax >= smallestTrigger)
         {
             throw new RiskConfigException(FormattableString.Invariant(
-                $"The nominal upper bound {e.NominalMax} reaches the smallest floor trigger {smallestTrigger}; the valid_baseline family could then escalate (§22.1 S1)."));
+                $"The nominal upper bound {e.NominalMax} reaches the smallest floor trigger {smallestTrigger}; the valid_baseline family could then escalate."));
         }
 
         if (e.ReplayStudy.TrialsPerVector <= 0 || e.ReplayStudy.Vectors.Count == 0)
@@ -625,15 +618,13 @@ public static class RiskConfigLoader
 
         if (e.ReplayStudy.Vectors.Distinct(StringComparer.Ordinal).Count() != e.ReplayStudy.Vectors.Count)
         {
-            throw new RiskConfigException("evaluation.replay_study.vectors must be distinct (§24).");
+            throw new RiskConfigException("evaluation.replay_study.vectors must be distinct.");
         }
     }
 
-    /// <summary>
-    /// Obligation O8  a family whose expected verdict is Step-up must not be able to
+    /// Rule O8: a family whose expected verdict is Step-up must not be able to
     /// draw a sample that trips a Deny floor. This makes the family's expected verdict a
     /// property of the configuration rather than an accident of the generator being half-open.
-    /// </summary>
     private static void ValidateStepUpFamilyRangesCannotReachADenyFloor(RiskConfig c)
     {
         var denyRules = c.Floors.Rules.Where(r => r.Effect == FloorEffect.Deny).ToList();
@@ -651,7 +642,7 @@ public static class RiskConfigLoader
                 if (range.Max >= rule.Trigger)
                 {
                     throw new RiskConfigException(FormattableString.Invariant(
-                        $"Scenario '{scenario.Name}' expects Step-up but samples '{rule.Feature}' up to {range.Max}, which reaches the Deny trigger {rule.Trigger} of '{rule.Name}'. Tighten the range (obligation O8; derivation D15/D20)."));
+                        $"Scenario '{scenario.Name}' expects Step-up but samples '{rule.Feature}' up to {range.Max}, which reaches the Deny trigger {rule.Trigger} of '{rule.Name}'. Tighten the range (rule O8)."));
                 }
             }
         }

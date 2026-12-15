@@ -5,14 +5,10 @@ using RiskGate.Core.Configuration;
 
 namespace RiskGate.Core.Features;
 
-/// <summary>
 /// The normalised observation: eleven values in [0, 1], bigger = riskier.
-/// <para>
 /// This is the object the scorer consumes. It is deliberately immutable and
-/// deliberately total  every one of the eleven canonical features has a value,
+/// deliberately total -- every one of the eleven canonical features has a value,
 /// so no scoring path can silently read a missing signal as zero.
-/// </para>
-/// </summary>
 public sealed class FeatureVector : IReadOnlyDictionary<string, double>
 {
     private readonly ReadOnlyDictionary<string, double> _values;
@@ -20,7 +16,7 @@ public sealed class FeatureVector : IReadOnlyDictionary<string, double>
     private FeatureVector(Dictionary<string, double> values)
         => _values = new ReadOnlyDictionary<string, double>(values);
 
-    /// <summary>Builds a vector, validating totality and the [0, 1] contract.</summary>
+    /// Builds a vector, validating totality and the [0, 1] contract.
     public static FeatureVector Create(IReadOnlyDictionary<string, double> values)
     {
         var copy = new Dictionary<string, double>(StringComparer.Ordinal);
@@ -30,7 +26,7 @@ public sealed class FeatureVector : IReadOnlyDictionary<string, double>
             if (!values.TryGetValue(feature, out var v))
             {
                 throw new ArgumentException(
-                    $"Feature vector is missing '{feature}'. All eleven features of §1 must be present.",
+                    $"Feature vector is missing '{feature}'. All eleven features must be present.",
                     nameof(values));
             }
 
@@ -46,7 +42,7 @@ public sealed class FeatureVector : IReadOnlyDictionary<string, double>
                 throw new ArgumentOutOfRangeException(
                     nameof(values),
                     v,
-                    $"Feature '{feature}' is outside [0, 1]. The normalisation contract of §4 is violated.");
+                    $"Feature '{feature}' is outside [0, 1]. Every normalised feature must lie in this range.");
             }
 
             copy[feature] = v;
@@ -63,15 +59,15 @@ public sealed class FeatureVector : IReadOnlyDictionary<string, double>
         return new FeatureVector(copy);
     }
 
-    /// <summary>A vector in which every feature reads zero  the perfectly clean request.</summary>
+    /// A vector in which every feature reads zero -- the perfectly clean request.
     public static FeatureVector Zero()
         => Create(FeatureNames.All.ToDictionary(f => f, _ => 0.0, StringComparer.Ordinal));
 
-    /// <summary>A vector in which every feature is maxed  used by Theorem 3 checks.</summary>
+    /// A vector in which every feature is maxed -- the worst-case request.
     public static FeatureVector One()
         => Create(FeatureNames.All.ToDictionary(f => f, _ => 1.0, StringComparer.Ordinal));
 
-    /// <summary>A vector that is zero everywhere except <paramref name="feature"/> (the unit bump e_j of §6 Step 5).</summary>
+    /// A vector that is zero everywhere except feature (a unit bump e_j).
     public static FeatureVector UnitBump(string feature, double value = 1.0)
     {
         var d = FeatureNames.All.ToDictionary(f => f, _ => 0.0, StringComparer.Ordinal);
@@ -103,7 +99,7 @@ public sealed class FeatureVector : IReadOnlyDictionary<string, double>
 
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 
-    /// <summary>Returns a copy with one feature replaced. Used by the ablation and by tests.</summary>
+    /// Returns a copy with one feature replaced. Used by the ablation and by tests.
     public FeatureVector With(string feature, double value)
     {
         var d = new Dictionary<string, double>(_values, StringComparer.Ordinal);
@@ -116,7 +112,7 @@ public sealed class FeatureVector : IReadOnlyDictionary<string, double>
         return Create(d);
     }
 
-    /// <summary>Returns a copy with several features replaced.</summary>
+    /// Returns a copy with several features replaced.
     public FeatureVector With(IReadOnlyDictionary<string, double> overrides)
     {
         var d = new Dictionary<string, double>(_values, StringComparer.Ordinal);
@@ -133,14 +129,14 @@ public sealed class FeatureVector : IReadOnlyDictionary<string, double>
         return Create(d);
     }
 
-    /// <summary>Coordinatewise ordering used by the monotonicity axiom A2 and Theorem 2(ii).</summary>
+    /// Coordinatewise ordering used by the monotonicity checks on the scorer.
     public bool IsCoordinatewiseAtMost(FeatureVector other)
         => FeatureNames.All.All(f => this[f] <= other[f] + 1e-12);
 
-    /// <summary>The eleven values in canonical §4.10 order  the array form used by the comparators.</summary>
+    /// The eleven values in canonical order -- the array form used by the comparators.
     public double[] ToArray() => FeatureNames.All.Select(f => this[f]).ToArray();
 
-    /// <summary>Builds a vector from the canonical §4.10-ordered array.</summary>
+    /// Builds a vector from the canonical-ordered array.
     public static FeatureVector FromArray(IReadOnlyList<double> ordered)
     {
         if (ordered.Count != FeatureNames.All.Count)

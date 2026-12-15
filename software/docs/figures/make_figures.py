@@ -1,4 +1,4 @@
-﻿"""Generate the three figures the thesis needs, from the artefact's own results.
+﻿"""Generate three of the published figures, from the artefact's own results.
 
     docker run --rm -v "$PWD:/w" -w /w python:3.12-slim sh docs/figures/run.sh
 
@@ -8,12 +8,9 @@ Three figures, all written to docs/figures/ at 300 dpi:
     figure-6-1-roc.png            ROC curves for the three comparators
     figure-6-2-ablation.png       leave-one-feature-out ablation
 
-6.1 and 6.2 are drawn from docs/results/*.csv -- the files the evaluation harness
+Images are drawn from docs/results/*.csv -- the files the evaluation harness
 writes -- so the figures cannot disagree with the tables they sit beside. Redraw
 them after any evaluation change; do not edit them by hand.
-
-Greyscale-safe by construction: every series is distinguished by line style or
-hatch as well as by colour, because a dissertation gets printed.
 """
 
 from __future__ import annotations
@@ -25,9 +22,8 @@ import matplotlib
 
 matplotlib.use("Agg")
 
-import matplotlib.pyplot as plt  # noqa: E402
-from matplotlib.patches import FancyArrowPatch, FancyBboxPatch  # noqa: E402
-
+import matplotlib.pyplot as plt
+from matplotlib.patches import FancyArrowPatch, FancyBboxPatch  
 HERE = os.path.dirname(os.path.abspath(__file__))
 RESULTS = os.path.normpath(os.path.join(HERE, "..", "results"))
 
@@ -292,10 +288,11 @@ def figure_ablation(path):
 # ---------------------------------------------------------------------------
 # Figure 4 -- the model against real certificates
 # ---------------------------------------------------------------------------
-# The figure the dissertation most needed and did not have. It shows, for nine
-# certificates fetched over real TLS, where the convex core alone places each one
-# and where the composite score places it after the floors act. The gap between
-# the two is the whole argument of Theorem 3, drawn rather than asserted.
+# The figure that shows the override floors earning their place. It shows, for
+# nine certificates fetched over real TLS, where the convex core alone places
+# each one and where the composite score places it after the floors act. The
+# gap between the two is the whole argument for the floors, drawn rather than
+# asserted.
 def figure_real_certificates(path):
     rows = list(csv.DictReader(open(os.path.join(RESULTS, "real-certificates.csv"), encoding="utf-8")))
     rows.sort(key=lambda r: float(r["s_composite"]))
@@ -436,7 +433,7 @@ def figure_per_family(path):
 
 def main():
     print()
-    print("Generating thesis figures from docs/results/ ...")
+    print("Generating figures from docs/results/ ...")
     figure_architecture(os.path.join(HERE, "figure-4-1-architecture.png"))
     figure_roc(os.path.join(HERE, "figure-6-1-roc.png"))
     figure_ablation(os.path.join(HERE, "figure-6-2-ablation.png"))

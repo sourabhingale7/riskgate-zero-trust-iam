@@ -4,7 +4,7 @@ using RiskGate.Core.Scoring;
 
 namespace RiskGate.Core.Audit;
 
-/// <summary>The outcome of recomputing an audit chain.</summary>
+/// The outcome of recomputing an audit chain.
 public sealed record ChainVerification(
     bool Intact,
     long RecordsChecked,
@@ -17,25 +17,19 @@ public sealed record ChainVerification(
         : FormattableString.Invariant($"BROKEN at seq {FirstBrokenSequence}: {Reason}");
 }
 
-/// <summary>
-/// A tamper-evident, append-only CAEP audit log (Thesis S5.7).
-/// <para>
-/// The log is <b>tamper-evident, not merely append-only</b>: each record carries
+/// A tamper-evident, append-only CAEP audit log.
+/// The log is tamper-evident, not merely append-only: each record carries
 /// the SHA-256 hash of its predecessor together with its own, so the file forms a
 /// hash chain that cannot be edited, reordered or truncated in the middle without
-/// detection. Truncation at the <i>end</i> is the one modification a plain chain
+/// detection. Truncation at the end is the one modification a plain chain
 /// cannot detect by itself, which is why the head hash is exposed: a verifier that
 /// remembers the previous head detects a rollback too.
-/// </para>
-/// <para>
 /// This class is thread-safe. Concurrent scoring threads may append without
 /// interleaving records or racing on the head hash, which is what makes the
 /// sequence numbers meaningful under load.
-/// </para>
-/// </summary>
 public sealed class AuditChain
 {
-    /// <summary>The hash the first record links to. Fixed, so a chain's start is verifiable.</summary>
+    /// The hash the first record links to. Fixed, so a chain's start is verifiable.
     public const string GenesisHash = "0000000000000000000000000000000000000000000000000000000000000000";
 
     private readonly object _gate = new();
@@ -44,12 +38,12 @@ public sealed class AuditChain
     private string _head = GenesisHash;
     private long _sequence;
 
-    /// <summary>An in-memory chain. Used by the tests and by the desktop client's preview.</summary>
+    /// An in-memory chain. Used by the tests and by the desktop client's preview.
     public AuditChain()
     {
     }
 
-    /// <summary>A chain persisted as JSON Lines at <paramref name="path"/>.</summary>
+    /// A chain persisted as JSON Lines at path.
     public AuditChain(string path)
     {
         _path = path;
@@ -76,7 +70,7 @@ public sealed class AuditChain
         }
     }
 
-    /// <summary>The hash of the most recent record, or the genesis hash when empty.</summary>
+    /// The hash of the most recent record, or the genesis hash when empty.
     public string HeadHash
     {
         get
@@ -99,7 +93,7 @@ public sealed class AuditChain
         }
     }
 
-    /// <summary>Appends one decision to the chain and returns the sealed record.</summary>
+    /// Appends one decision to the chain and returns the sealed record.
     public CaepEvent Append(string subject, string resource, ScoreResult result, DateTimeOffset? timestamp = null)
     {
         lock (_gate)
@@ -117,7 +111,7 @@ public sealed class AuditChain
         }
     }
 
-    /// <summary>The most recent <paramref name="count"/> records, newest last.</summary>
+    /// The most recent count records, newest last.
     public IReadOnlyList<CaepEvent> Recent(int count = 50)
     {
         lock (_gate)
@@ -126,11 +120,9 @@ public sealed class AuditChain
         }
     }
 
-    /// <summary>
     /// Recomputes the chain from the beginning and reports whether it is intact.
-    /// This is what <c>GET /audit/verify</c> exposes: it does not trust the stored
+    /// This is what GET /audit/verify exposes: it does not trust the stored
     /// hashes, it recomputes them.
-    /// </summary>
     public ChainVerification Verify()
     {
         lock (_gate)
@@ -139,7 +131,7 @@ public sealed class AuditChain
         }
     }
 
-    /// <summary>Verifies a chain read from disk without loading it into a live instance.</summary>
+    /// Verifies a chain read from disk without loading it into a live instance.
     public static ChainVerification VerifyFile(string path)
     {
         if (!File.Exists(path))
@@ -208,7 +200,7 @@ public sealed class AuditChain
         return new ChainVerification(true, records.Count, expectedPrevious, null, null);
     }
 
-    /// <summary>Resolves the configured audit log path relative to a base directory.</summary>
+    /// Resolves the configured audit log path relative to a base directory.
     public static string ResolvePath(RiskConfig config, string baseDirectory)
         => Path.GetFullPath(Path.Combine(baseDirectory, config.Audit.LogPath));
 }

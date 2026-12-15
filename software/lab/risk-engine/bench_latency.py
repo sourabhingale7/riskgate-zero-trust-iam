@@ -1,4 +1,4 @@
-"""Measure the three in-process latency boundaries thesis S6.7 reports.
+"""Measure the three in-process latency boundaries.
 
 Run inside the risk-engine container so the engine, interpreter and configuration
 are exactly the ones the evaluation uses:
@@ -12,13 +12,13 @@ The three boundaries, innermost first:
   3. FastAPI in-process path -- adds request parsing and response construction
 
 Why these three and not one: a single end-to-end number cannot distinguish a slow
-model from a slow web framework from a slow network, and the dissertation's claim is
+model from a slow web framework from a slow network, and the claim being measured is
 specifically about the cost of the MODEL. Separating them is what makes the claim
 checkable.
 
 The envelope boundary writes to a throwaway chain, not the live audit log -- a
 benchmark that appends thousands of records to the real chain would corrupt the very
-artefact Chapter 5 claims is tamper-evident.
+artefact that is supposed to be tamper-evident.
 
 Results are exported to latency-python.csv in the working directory (override with
 RISKGATE_LATENCY_CSV), in the same nine-column schema the .NET exporter writes. To
@@ -99,10 +99,10 @@ def measure(label, operation, rows=None):
 def write_csv(rows, interpreter, host, destination):
     """Export in the same nine-column schema the .NET exporter uses for latency.csv.
 
-    Identical columns on both sides means the six boundaries thesis S6.7 discusses can
-    be read as one table instead of a printout and a file that happen to be about the
-    same thing. Printing the numbers and exporting nothing was the reason the Python
-    boundaries had no evidence artefact behind them.
+    Identical columns on both sides means the six latency boundaries reported across
+    both engines can be read as one table instead of a printout and a file that happen
+    to be about the same thing. Printing the numbers and exporting nothing was the
+    reason the Python boundaries had no evidence artefact behind them.
     """
     lines = [
         "path,engine,host,interpreter,iterations,median_ms,p95_ms,mean_ms,dispersion_ratio"

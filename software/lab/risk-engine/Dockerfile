@@ -28,8 +28,8 @@ COPY tests ./tests
 COPY pytest.ini ./
 
 # The latency benchmark. It was absent from the image, so the command its own
-# docstring documents could not run and the three Python boundaries thesis S6.7
-# reports had no exported evidence behind them.
+# docstring documents could not run and the three reported Python latency
+# boundaries had no exported evidence behind them.
 COPY bench_latency.py ./
 
 # Run as an unprivileged user. The audit directory is the one writable path.

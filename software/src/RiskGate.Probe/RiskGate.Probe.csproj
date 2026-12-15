@@ -3,11 +3,10 @@
   <!--
     RiskGate.Probe: the model, run against certificates from the public internet.
 
-    Everything the dissertation evaluates is synthetic. That is stated plainly in
-    S6.9 and S7.6, and it is the honest limit of the evaluation: the corpus
-    demonstrates conformance to specification, not correspondence with operational
-    risk. This tool does not remove that limitation, and nothing here should be
-    reported as if it did.
+    The main evaluation corpus is synthetic, and that is the honest limit of that
+    evaluation: the corpus demonstrates conformance to specification, not
+    correspondence with operational risk. This tool does not remove that
+    limitation, and nothing here should be reported as if it did.
 
     What it does is narrower and still worth having. It takes a real host, opens a
     real TLS connection, reads the certificate that host actually presents, and runs
@@ -17,17 +16,16 @@
                             store with online revocation checking. The same
                             machinery a browser uses, not a reimplementation.
 
-      the graded answer     the six PKI features of S4, the two-stage score of S9,
-                            and the allow / step-up / deny banding of S10
+      the graded answer     the six PKI features, the two-stage score, and the
+                            allow / step-up / deny banding
 
     Only the six certificate-derived features are exercised. A host on the internet
     has no device posture, no network class and no behavioural baseline, so the five
     contextual features are held at nominal and the output says so. The tool
-    measures the half of the model the dissertation is actually about.
+    measures the half of the model this probe is actually about.
 
-    Deliberately NOT one of the five components Table 5 counts. It is an
-    extension built after the evaluation, so it must not move a line count the
-    thesis reports.
+    Deliberately kept separate from the core line-count reported elsewhere. It is an
+    extension built after the evaluation, so it must not move that count.
   -->
 
   <PropertyGroup>

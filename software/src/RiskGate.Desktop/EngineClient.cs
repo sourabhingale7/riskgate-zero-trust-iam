@@ -9,25 +9,21 @@ using RiskGate.Core.Scoring;
 
 namespace RiskGate.Desktop;
 
-/// <summary>Where a score came from, so the UI can never misrepresent it.</summary>
+/// Where a score came from, so the UI can never misrepresent it.
 public enum ScoreOrigin
 {
-    /// <summary>The containerised Policy Engine decided.</summary>
+    /// The containerised Policy Engine decided.
     Engine,
 
-    /// <summary>The engine was unreachable and the local model decided instead.</summary>
+    /// The engine was unreachable and the local model decided instead.
     LocalFallback,
 }
 
-/// <summary>
 /// The result of an administrative revocation call.
-/// <para>
 /// A nullable body was not enough. Null conflated "the engine is down" with "the
 /// engine is up and refused you", and the client reported both as unreachable 
 /// which is the single most misleading thing it could have said, because the
 /// second case means the guard is working exactly as designed.
-/// </para>
-/// </summary>
 public sealed record RevocationOutcome(JsonElement? Body, string? Failure)
 {
     public bool Succeeded => Failure is null;
@@ -37,7 +33,7 @@ public sealed record RevocationOutcome(JsonElement? Body, string? Failure)
     public static RevocationOutcome Fail(string reason) => new(null, reason);
 }
 
-/// <summary>A decision, with its provenance attached.</summary>
+/// A decision, with its provenance attached.
 public sealed record DesktopScore(
     Decision Decision,
     double CompositeScore,
@@ -48,21 +44,15 @@ public sealed record DesktopScore(
     Decision CoreOnlyDecision,
     ScoreOrigin Origin);
 
-/// <summary>
 /// The client's only route to a decision.
-/// <para>
-/// <b>Architectural rule (asserted by the test suite):</b> the desktop client never
+/// Architectural rule (asserted by the test suite): the desktop client never
 /// computes a score itself while the engine is reachable. Every scoring call is
 /// routed to the Policy Engine, so the desktop application cannot become a second,
 /// divergent implementation of the model.
-/// </para>
-/// <para>
 /// The local model is used only when the engine is unreachable, and a decision
-/// obtained that way is <b>labelled</b> as such all the way to the screen. A number
+/// obtained that way is labelled as such all the way to the screen. A number
 /// whose provenance is ambiguous is worse than no number: the whole point of the
 /// artefact is that the two engines are known to agree.
-/// </para>
-/// </summary>
 public sealed class EngineClient : IDisposable
 {
     private readonly HttpClient _http;
@@ -79,7 +69,7 @@ public sealed class EngineClient : IDisposable
 
     public string BaseUrl { get; }
 
-    /// <summary>Whether the engine answered its health check the last time it was asked.</summary>
+    /// Whether the engine answered its health check the last time it was asked.
     public bool EngineReachable { get; private set; }
 
     public async Task<bool> PingAsync(CancellationToken cancellationToken = default)
@@ -97,7 +87,7 @@ public sealed class EngineClient : IDisposable
         return EngineReachable;
     }
 
-    /// <summary>The engine's health payload, or null when it is unreachable.</summary>
+    /// The engine's health payload, or null when it is unreachable.
     public async Task<JsonElement?> HealthAsync(CancellationToken cancellationToken = default)
     {
         try
@@ -111,7 +101,7 @@ public sealed class EngineClient : IDisposable
         }
     }
 
-    /// <summary>The engine's loaded configuration, or null when it is unreachable.</summary>
+    /// The engine's loaded configuration, or null when it is unreachable.
     public async Task<JsonElement?> ConfigAsync(CancellationToken cancellationToken = default)
     {
         try
@@ -125,7 +115,7 @@ public sealed class EngineClient : IDisposable
         }
     }
 
-    /// <summary>The audit chain verification, or null when the engine is unreachable.</summary>
+    /// The audit chain verification, or null when the engine is unreachable.
     public async Task<JsonElement?> VerifyAuditAsync(CancellationToken cancellationToken = default)
     {
         try
@@ -139,14 +129,10 @@ public sealed class EngineClient : IDisposable
         }
     }
 
-    /// <summary>
     /// Reads the six PKI signals off a certificate and scores them.
-    /// <para>
     /// This is the novel path: the engine parses the ASN.1, derives expiry, age,
     /// issuer class, effective key strength and key-usage compliance from the
     /// certificate itself, and looks up revocation live.
-    /// </para>
-    /// </summary>
     public async Task<JsonElement?> InspectCertificateAsync(
         string pem, CancellationToken cancellationToken = default)
     {
@@ -172,7 +158,7 @@ public sealed class EngineClient : IDisposable
         }
     }
 
-    /// <summary>Current revocation state for a serial.</summary>
+    /// Current revocation state for a serial.
     public async Task<JsonElement?> RevocationAsync(string serial, CancellationToken cancellationToken = default)
     {
         try
@@ -186,7 +172,7 @@ public sealed class EngineClient : IDisposable
         }
     }
 
-    /// <summary>Revokes or vouches for a serial. Effective on the next request.</summary>
+    /// Revokes or vouches for a serial. Effective on the next request.
     public async Task<RevocationOutcome> SetRevocationAsync(
         string serial, bool revoked, CancellationToken cancellationToken = default)
     {
@@ -225,7 +211,7 @@ public sealed class EngineClient : IDisposable
                     ? $"The engine refused the request ({(int)response.StatusCode}) because no administrative "
                       + $"token could be obtained from {_tokens.TokenEndpoint}. Is the identity provider up?"
                     : $"The engine refused the request ({(int)response.StatusCode}). The token was obtained but "
-                      + "not accepted  check that the realm issues the riskgate-admin role.");
+                      + "not accepted -- check that the realm issues the riskgate-admin role.");
             }
 
             return RevocationOutcome.Fail(
@@ -237,7 +223,7 @@ public sealed class EngineClient : IDisposable
         }
     }
 
-    /// <summary>The most recent audit records, or an empty list when unreachable.</summary>
+    /// The most recent audit records, or an empty list when unreachable.
     public async Task<IReadOnlyList<JsonElement>> RecentAuditAsync(
         int limit = 25, CancellationToken cancellationToken = default)
     {
@@ -253,10 +239,8 @@ public sealed class EngineClient : IDisposable
         }
     }
 
-    /// <summary>
     /// Scores an observation. Routed to the engine; falls back to the local model
     /// only when the engine cannot be reached, and says so in the result.
-    /// </summary>
     public async Task<DesktopScore> ScoreAsync(FeatureVector features, CancellationToken cancellationToken = default)
     {
         try

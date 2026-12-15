@@ -4,30 +4,22 @@ using System.Text.Json;
 
 namespace RiskGate.Desktop;
 
-/// <summary>
 /// Obtains the bearer token the engine's administrative endpoints require.
-/// <para>
 /// Revoking a certificate denies a subject service across the estate, so
-/// <c>POST /revocation/{serial}/revoke</c> and <c>/vouch</c> demand a
-/// signature-verified token carrying the <c>riskgate-admin</c> role. The desktop
+/// POST /revocation/{serial}/revoke and /vouch demand a
+/// signature-verified token carrying the riskgate-admin role. The desktop
 /// client has to present one like any other caller; there is no privileged local
 /// path, and there should not be.
-/// </para>
-/// <para>
 /// This was missed when the guard was added to the engine. The client kept posting
 /// without a token, the engine kept answering 401, and the client reported the
 /// refusal as "the Policy Engine is not reachable" -- so the PKI signals tab
 /// appeared to be talking to a dead service while the service was in fact healthy
 /// and correctly refusing it. Both halves are fixed: the token is sent, and a
 /// refusal is now reported as a refusal.
-/// </para>
-/// <para>
-/// The credentials below are the laboratory realm's, declared in Chapter 5 as a
-/// deliberate affordance of a disposable, synthetic-data-only environment. They are
+/// The credentials below are the laboratory realm's -- a deliberate affordance of a
+/// disposable, synthetic-data-only environment. They are
 /// overridable by environment variable so the same client works against a realm
 /// that is not the shipped one.
-/// </para>
-/// </summary>
 public sealed class AdminTokenProvider : IDisposable
 {
     private readonly HttpClient _http;
@@ -55,17 +47,13 @@ public sealed class AdminTokenProvider : IDisposable
         _http = new HttpClient { Timeout = TimeSpan.FromSeconds(8) };
     }
 
-    /// <summary>The realm this provider authenticates against, for display and diagnostics.</summary>
+    /// The realm this provider authenticates against, for display and diagnostics.
     public string TokenEndpoint => _tokenEndpoint;
 
-    /// <summary>
     /// A valid access token, or null when the identity provider cannot supply one.
-    /// <para>
     /// Cached until thirty seconds before expiry. The margin matters: a token that is
     /// valid when the request is built but expired when the engine validates it fails
     /// in a way that looks like a permissions problem rather than a clock problem.
-    /// </para>
-    /// </summary>
     public async Task<string?> GetTokenAsync(CancellationToken cancellationToken = default)
     {
         if (_token is not null && DateTimeOffset.UtcNow < _expiresAt.AddSeconds(-30))
