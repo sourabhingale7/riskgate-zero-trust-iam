@@ -1,0 +1,206 @@
+SUBMISSION CHECKLIST
+====================
+
+RiskGate v1.0.0 -- MSc Cybersecurity dissertation artefact Sourabh Narayan Ingale
+(19349152), Oxford Brookes University
+
+============================================================================================
+
+What to submit
+--------------
+
+  Item                                    | Location
+  ----------------------------------------+---------------------------------------------------------------------------
+  Source code                             | this repository
+  Visual Studio solution                  | RiskGate.sln -- open and press F5; RiskGate.Desktop is the startup project
+  Single source of truth                  | config/risk_config.yaml
+  Licence                                 | LICENSE (MIT, with laboratory affordances declared)
+  Generated results for the appendices    | docs/results/
+  Figures, and the script that draws them | docs/figures/
+  Thesis, derivation and companions       | 01-Thesis/ and 02-Derivation/ in the delivery package (see below)
+
+============================================================================================
+
+Verified state at submission
+----------------------------
+
+One command runs everything and prints one verdict. Takes about seven minutes on the
+submission host.
+
+    .\verify-all.ps1
+
+    PASS  1. Solution build                            0 warnings, 0 errors
+    PASS  2. Model, theorems and derivation invariants  365 xUnit tests passed
+    PASS  3. The stack, and every subsystem wired       7/7 healthy; cache, shipper,
+                                                        authority and tokens all live
+    PASS  4. The Policy Engine suite                    348 pytest tests passed
+    PASS  5. The deployment, end to end                 82 acceptance checks, 0 skipped
+    PASS  6. The desktop client, through its own UI     27 actions, 9 interactions,
+                                                        3 watchdog checks
+    PASS  7. The two novel claims, demonstrated         revoke -> deny on the next
+                                                        request; near-expiry -> step-up
+
+    7 of 7 stages passed in 10m 14s
+
+Or run the stages by hand:
+
+    docker compose -f lab/docker-compose.yml up -d
+    dotnet build RiskGate.sln -c Release
+    dotnet test tests\RiskGate.Tests -c Release
+    docker compose -f lab/docker-compose.yml exec risk-engine pytest tests/ -q
+    dotnet run --project tests\RiskGate.Uat -c Release -- --seed 17
+
+  Check                 | Expected
+  ----------------------+---------------------------------------------------
+  Solution build        | 0 warnings, 0 errors (TreatWarningsAsErrors is on)
+  xUnit                 | 365 passed, 0 failed
+  pytest                | 348 passed
+  UAT                   | 82 passed, 0 failed, 0 skipped
+  Derivation invariants | 236/236 across 9 groups
+  Desktop client        | 39 UI-driven checks, 0 failed
+  Docker services       | 7 of 8 healthy (Kibana is opt-in)
+
+A skip is not a pass. verify-all.ps1 fails the run if any acceptance check is skipped,
+because a green run that quietly tested nothing is worse than a red one.
+
+On the figures the documents print. config/risk_config.yaml exists so the two engines
+cannot drift apart, and every quantity the dissertation reports is read back out of it,
+recomputed from the mathematics, or taken from a harness export -- never typed. A
+cross-check that automated that comparison against the submitted .docx and .pdf was run
+during preparation and passed 167 of 167. Its harness needed the documents themselves and
+is not part of this source tree, so nothing here re-runs it, and this file does not claim
+otherwise.
+
+Stages 1-5 and 8 are also configured to run on a clean GitHub runner via
+.github/workflows/ci.yml. Stage 6 is not: it drives a WPF window through UI Automation,
+which needs a real desktop session. It is a local stage, and the workflow says so rather
+than pretending otherwise.
+
+============================================================================================
+
+The claims, and where each is discharged
+----------------------------------------
+
+  Claim                                                  | Evidence
+  -------------------------------------------------------+--------------------------------------------------------------------------------------------------------------------
+  Six certificate-derived features as graded inputs      | lab/risk-engine/app/certificates.py; UAT group L
+  Enforcement per request, not per session               | lab/demo-continuous-verification.sh -- allow → revoke → deny on the next request
+  A valid-but-weak certificate is distinguished          | lab/demo-graded-pki-signals.sh -- 6 hours remaining, f_expiry = 0.85 against τ = 0.40, stepped up
+  Fail-visible revocation                                | contribution_to_core = 0.16500 measured live, exactly 0.33 × 0.5 (§4.8)
+  Both engines cannot drift                              | UAT group I (weights compared value by value) and UAT-062 (cross-engine SHA-256 agreement)
+  Mathematics matches the code                           | 236 runtime invariants, 9 groups, expected vs actual side by side
+  100.00% / 14.29% / Δ = 4/9                             | docs/results/RESULTS.txt, generated not transcribed
+  Every declared service is load-bearing, not decorative | UAT group N: cache hit measured, audit documents counted in the index, authority queried live, forged token refused
+
+============================================================================================
+
+Two demonstrations worth running in a viva
+------------------------------------------
+
+    # Certificate lifecycle state carried into runtime authorisation
+    docker run --rm --network riskgate_riskgate -v riskgate_nginx-certs:/certs `
+      -v "${PWD}\lab:/lab" alpine:3.20 sh /lab/demo-continuous-verification.sh
+
+    # Two certificates standard path validation cannot tell apart
+    docker run --rm --network riskgate_riskgate -v riskgate_nginx-certs:/certs `
+      -v "${PWD}\lab:/lab" alpine:3.20 sh /lab/demo-graded-pki-signals.sh
+
+Or open RiskGate.sln, press F5, and use the PKI signals tab: issue a certificate, watch six
+signals come off it, revoke it, inspect it again.
+
+The PKI signals tab is the shortest demonstration: it needs no corpus and no prepared data,
+and the six signals change in front of you when the certificate does.
+
+============================================================================================
+
+Documents
+---------
+
+  File                                                  | What it is
+  ------------------------------------------------------+------------------------------------------------------------------------------
+  01-Thesis/FINAL_19349152.pdf / .docx                  | the dissertation
+  02-Derivation/RiskGate_Derivation_v13_Handwritten.pdf | the derivation supplement
+  02-Derivation/RiskGate_Derivation_v13_SOURCE.html     | the derivation's source, rendered by wkhtmltopdf
+  02-Derivation/paper-trail/papertrail.pdf              | formula-by-formula provenance: what was borrowed, derived or chosen as policy
+
+The documents live in the delivery package beside this source tree, not inside it.
+
+They were checked against the artefact rather than against each other. That check ran 167
+assertions in four families:
+
+  Family   | What it establishes
+  ---------+--------------------------------------------------------------
+  CONFIG   | the printed value is read back out of config/risk_config.yaml
+  DERIVED  | the printed value is recomputed from the mathematics
+  MEASURED | the printed value comes from a harness export
+  AGREE    | the same value appears in both documents
+
+AGREE alone would be worth little -- two documents can copy each other and both be wrong --
+so it was the smallest of the four families. The weight sat on CONFIG, DERIVED and
+MEASURED, each of which anchors a document to something outside it.
+
+All 167 passed on the submitted dissertation and derivation. The harness read those
+documents directly and is not part of this source tree, so the result is reported here as a
+fact of preparation rather than as something verify-all.ps1 re-runs.
+
+============================================================================================
+
+Added after the evaluation
+--------------------------
+
+Four operator actions were added to the desktop client after Chapter 6 was measured, and
+one navigation button to the real-certificate window:
+
+  Action                   | What it does
+  -------------------------+-------------------------------------------------------------------------
+  Real certificate check → | opens the real-certificate window; that window returns here
+  Write docs\results       | regenerates the result set into docs\results\generated\<run>
+  Run unit tests           | runs the xUnit suite and reports what dotnet test returned
+  Draw figures             | redraws the five figures from docs\results\*.csv
+  Figures to Excel         | builds RiskGate-Figures.xlsx: each figure's data and a chart bound to it
+
+No scoring logic changed. They start work that already existed and show what it returns;
+the feature maps, the linear core, the floors and the banding rule are untouched, and every
+quantity Chapter 6 reports was produced before these existed.
+
+They do add lines to src\RiskGate.Desktop, which is one of the five components Table 5
+counts, so the C# and XAML line counts in that table no longer match the current tree.
+Those figures are not restated here. Table 5 describes the artefact as it was evaluated,
+which is the same reason RiskGate.Probe is excluded from it: work done after the evaluation
+must not move a line count the dissertation reports. docs\results\REAL-CERTIFICATES.txt
+makes the same declaration for the probe.
+
+============================================================================================
+
+Known limitations, stated plainly
+---------------------------------
+
+  - The corpus is synthetic. 100.00% demonstrates conformance to
+specification, not correspondence with operational risk.
+
+  - The p95/median latency ratio is not a stable property. Withdrawn in
+derivation v6 and not reinstated.
+
+  - The laboratory does not require mutual TLS at the edge
+(ssl_verify_client optional_no_ca, @SECLEVEL=0). Declared in LICENSE.
+
+  - Scenarios 8 and 9 remain supplementary and the loader refuses to merge
+them: an eighth family would change every gridline and make RBAC 1/8.
+
+  - Four features are never varied adversarially by the scenario set, so their
+ablation result is exactly zero by construction. That reflects the design of the scenarios,
+not the intrinsic importance of the features, and thesis §6.6 says so.
+
+  - **Ablation readings (a) and (b) coincide for the ten weighted features but not
+for token_replay.** Replay carries no weight of its own, so removing it alters the §8 fold
+rather than the core -- which is derivation §14 warning 1 appearing in the arithmetic, not
+a contradiction of it.
+
+  - Derivation §13.4(a) is vacuous for five features. Discriminative orientation
+is undefined where the corpus never varies a feature adversarially: the four null-set
+members, plus raw behavioural drift.
+
+  - At OpenSSL's default security level the transport refuses an RSA-1024 client
+certificate before the Policy Engine sees it. That is correct behaviour, and it bounds the
+contribution honestly -- the graded model's value is the middle ground the transport admits
+without comment, not keys that are already indefensible.

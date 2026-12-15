@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    RiskGate.Uat: scripted user-acceptance checks that walk the composed stack
+    from the client's perspective.
+
+    This is deliberately an executable rather than a test project. The xUnit suite
+    tests the model; these checks test the deployment: that the containers are up,
+    that the enforcement point actually enforces, that both engines agree, and that
+    the audit chain survives the traffic. They are the ones that fail when the stack
+    is misconfigured rather than when the mathematics is wrong.
+  -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>RiskGate.Uat</RootNamespace>
+    <AssemblyName>RiskGate.Uat</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\RiskGate.Core\RiskGate.Core.csproj" />
+    <ProjectReference Include="..\..\src\RiskGate.Pki\RiskGate.Pki.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,8 @@
+scenario,expected,weighted,naive_bayes,rbac
+valid_baseline,allow,allow,step-up,allow
+revoked,deny,deny,deny,allow
+near_expiry,step-up,step-up,step-up,allow
+non_compliant_device,step-up,step-up,step-up,allow
+anomalous_network,step-up,step-up,step-up,allow
+token_replay,step-up,step-up,step-up,allow
+weak_key,step-up,step-up,step-up,allow

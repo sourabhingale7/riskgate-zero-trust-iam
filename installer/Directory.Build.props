@@ -1,0 +1,48 @@
+<Project>
+
+  <!--
+    Build settings for the installer projects.
+
+    The solution-wide Directory.Build.props is imported first and then narrowed.
+    Its C# settings (LangVersion, Nullable, analysers, TreatWarningsAsErrors) are
+    meaningless to a .wixproj and its InvariantGlobalization setting would be
+    inherited into nothing, but TreatWarningsAsErrors is not harmless: WiX emits
+    advisory warnings during harvesting that would otherwise fail the build for
+    no defect. It is turned off here and only here.
+  -->
+
+  <!--
+    Imported by explicit path rather than by GetPathOfFileAbove. The installer now
+    sits beside the source tree rather than inside it, so no ancestor directory holds
+    a Directory.Build.props to walk up to; the file being narrowed is the source
+    tree's own, one folder across.
+  -->
+  <Import Project="$(MSBuildThisFileDirectory)..\software\Directory.Build.props" />
+
+  <PropertyGroup>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+
+    <!--
+      Where the packaged payload is read from. Declared once, here, so the .wixproj
+      files stay declarations of *what* is installed rather than of where the build
+      happens to put things.
+
+      PublishDir is the self-contained publish of RiskGate.Desktop. It carries the
+      .NET runtime with it, so the target machine needs no .NET installed at all,
+      which is the choice that matters most when the machine belongs to an examiner
+      rather than to a developer.
+    -->
+    <RiskGateRoot>$(MSBuildThisFileDirectory)..\software\</RiskGateRoot>
+    <PublishDir>$(RiskGateRoot)artifacts\publish\</PublishDir>
+    <!-- The prerequisite installer, published separately as a single file so the
+         bootstrapper can carry it as one local payload. -->
+    <DoctorDir>$(RiskGateRoot)artifacts\doctor\</DoctorDir>
+    <LabDir>$(RiskGateRoot)lab\</LabDir>
+    <ConfigDir>$(RiskGateRoot)config\</ConfigDir>
+    <DocsDir>$(RiskGateRoot)docs\</DocsDir>
+    <!-- The source tree, archived by make-source-zip.ps1, so the installed artefact
+         carries the code that produced it and not only the binaries. -->
+    <SourceDir>$(RiskGateRoot)artifacts\source\</SourceDir>
+  </PropertyGroup>
+
+</Project>

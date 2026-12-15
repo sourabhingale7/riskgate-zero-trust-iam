@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    RiskGate.Core  the risk model.
+
+    Contains the eleven feature maps (§4), the linear core (§7), the replay fold
+    (§8), the nine override floors (§9), the banding rule (§10), the evaluation
+    harness, the ablation / replay / latency studies, the two comparators, the
+    CAEP audit envelope and the 236-invariant derivation verifier.
+
+    This is a class library: it has no <OutputType>, so `dotnet run` against it
+    fails by design. All evaluation entry points go through RiskGate.Desktop or
+    RiskGate.Uat (Thesis Appendix F).
+  -->
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>RiskGate.Core</RootNamespace>
+    <AssemblyName>RiskGate.Core</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="YamlDotNet" Version="16.2.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
+      The canonical configuration is compiled into the assembly as an embedded
+      resource so the model is never left without its parameters, but the
+      on-disk config/risk_config.yaml always takes precedence when present.
+      Both engines therefore read the same file in normal operation.
+    -->
+    <EmbeddedResource Include="$(RiskGateRepositoryRoot)config\risk_config.yaml"
+                      LogicalName="RiskGate.Core.risk_config.yaml" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="RiskGate.Tests" />
+    <InternalsVisibleTo Include="RiskGate.Uat" />
+  </ItemGroup>
+
+</Project>

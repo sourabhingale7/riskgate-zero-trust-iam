@@ -1,0 +1,916 @@
+<style>
+@page { size: A4; margin: 18mm 16mm 16mm 16mm; }
+body { font-family: 'Kalam', cursive; font-size: 12.27pt; line-height: 1.696;
+       color: #1f3864; text-align: justify; }
+code { font-family: 'Courier New', monospace; font-size: 0.86em; }
+sub, sup { font-size: 0.68em; line-height: 0; }
+sup { vertical-align: super; } sub { vertical-align: sub; }
+h1.t1 { font-size: 21.47pt; text-align: center; margin: 0 0 2px; font-weight: 700; }
+h1.t2 { font-size: 15.5pt; text-align: center; margin: 0 0 12px; font-weight: 700; }
+p.sub { font-size: 11.47pt; text-align: center; margin: 1px 0; }
+h1.part { font-size: 16.13pt; text-align: center; font-weight: 700;
+          border-top: 1.4px solid #1f3864; border-bottom: 1.4px solid #1f3864;
+          padding: 7px 0; margin: 22px 0 14px; page-break-before: always; }
+h2 { font-size: 14.67pt; font-weight: 700; margin: 22px 0 8px; text-align: left; }
+h3 { font-size: 13.07pt; font-weight: 700; margin: 15px 0 6px; text-align: left; }
+p { margin: 0 0 10pt; }
+p.small { font-size: 10pt; margin: 0 0 7pt; }
+div.eq { background: #f4f7fd; border-left: 3px solid #7f9dd0; padding: 7px 12px;
+         margin: 9px 0; text-align: center; font-size: 12.6pt; }
+div.box { border: 1px solid #b9c6e2; background: #f7f9fd; border-radius: 3px;
+          padding: 8px 12px; margin: 10px 0; }
+div.box.src   { border-color: #b7c9e6; background: #f2f6fc; }
+div.box.mine  { border-color: #b7d7bb; background: #f1f8f2; }
+div.box.pol   { border-color: #e8d3ab; background: #fdf8ee; }
+div.box.rej   { border-color: #e6bcbc; background: #fdf3f3; }
+div.box p { margin: 0 0 5pt; }
+div.box p:last-child { margin-bottom: 0; }
+span.tag { font-weight: 700; }
+table { width: 100%; border-collapse: collapse; margin: 10px 0 12px;
+        font-size: 10.8pt; }
+th, td { border: 1px solid #a8b8d8; padding: 4px 6px; text-align: left; vertical-align: top; }
+th { background: #eaf0fa; font-weight: 700; }
+tr { page-break-inside: avoid; }
+ul { margin: 0 0 10pt 0; padding-left: 20px; }
+li { margin-bottom: 4pt; }
+.steps { margin: 6px 0 10px 14px; }
+.steps div { margin-bottom: 3pt; }
+.reason { color: #5b76a8; font-style: italic; }
+</style>
+
+<h1 class="t1">The Paper Trail</h1>
+<h1 class="t2">How the RiskGate Risk Model Was Arrived At</h1>
+<p class="sub">Formula by formula — what was borrowed, what was derived here, what was chosen as policy</p>
+<p class="sub">Sourabh Narayan Ingale (Student ID 19349152)</p>
+<p class="sub">MSc Cybersecurity · Oxford Brookes University · Supervisor: Dr Muhammad Younas</p>
+<p class="sub">Companion to the dissertation and to the derivation supplement, version 11</p>
+
+<div class="box">
+<p><span class="tag">What this document is.</span> The derivation supplement proves the
+model. This one accounts for it. For every formula the model uses, it states where the
+formula came from, what was changed on the way in, what the change was for, and which
+line of <code>config/risk_config.yaml</code> or which function now carries it. Nothing
+below is a summary of the derivation: the derivation asks <em>is this correct?</em> and
+this asks <em>whose is it?</em></p>
+<p>It exists because that second question is the one an examiner is entitled to ask of a
+model built out of eleven features, ten weights, nine floors and five constants, and
+because a defensible answer has to be given per formula rather than in aggregate. Where
+something is not mine, the source is named and what the source actually supplies is
+stated. Where something is mine, the derivation is shown. Where something is neither —
+a number the mathematics constrains but does not determine — it is marked policy and
+the constraint is given, rather than being dressed up as a result.</p>
+</div>
+
+<h2>0. How to read the entries</h2>
+
+<p>Each formula gets the same four headings, in the same order, so that a claim of
+authorship can be checked rather than taken.</p>
+
+<table>
+<tr><th>Heading</th><th>What it states</th></tr>
+<tr><td><strong>As used</strong></td><td>The formula exactly as the artefact computes it.</td></tr>
+<tr><td><strong>Taken from</strong></td><td>The source, and — importantly — what the source
+actually supplies. A citation that merely gestures at a paper is not provenance.</td></tr>
+<tr><td><strong>What I changed</strong></td><td>The modification, and the reason for it.
+"Nothing" is a legitimate and frequent answer.</td></tr>
+<tr><td><strong>Where it lives</strong></td><td>The configuration key and the code, so the
+claim is falsifiable against the running tree.</td></tr>
+</table>
+
+<p>Three coloured markers run through the document:</p>
+
+<div class="box src"><p><span class="tag">BORROWED.</span> A result, standard or empirical
+finding taken from a cited source and used essentially unchanged. The source is doing the
+work; my contribution is the choice to use it here and the argument that it applies.</p></div>
+
+<div class="box mine"><p><span class="tag">DERIVED HERE.</span> Follows by proof or
+arithmetic from things already established. No source could supply it, because it is a
+statement about <em>this</em> model.</p></div>
+
+<div class="box pol"><p><span class="tag">POLICY.</span> A number or an ordering chosen by
+the organisation. The mathematics constrains it — sometimes to a single value — but does
+not determine it. Marked as such rather than presented as a finding.</p></div>
+
+<h2>1. The chronology — how the model was actually arrived at</h2>
+
+<p>The order matters, because several later choices are only defensible in the light of
+earlier ones. This is the sequence in which the model was built, not a reconstruction
+that makes it look tidier than it was.</p>
+
+<p><strong>Step 1 — the gap, stated as a problem about information.</strong> NIST SP
+800-207 names the enterprise PKI among the data sources available to the trust algorithm
+but does not say what to draw from it or how to weigh it (National Institute of Standards
+and Technology, 2020a). Meanwhile the deployed access-control models have not been
+extended to accept a graded certificate signal (Farhadighalati et al., 2025). So the
+problem was not "invent a cryptographic primitive" but "a signal that already exists is
+being thrown away at the handshake". That framing fixed everything after it: the job was
+to turn six certificate observations, plus five contextual ones, into one defensible
+number and then into one of three answers.</p>
+
+<p><strong>Step 2 — three answers, not two, decided before any mathematics.</strong> A
+binary gate cannot distinguish a certificate twenty-five hours from expiry from a revoked
+one without a policy failure in one direction or the other. The three costs — false allow,
+false deny, unnecessary step-up — are wildly unequal, and the middle answer exists
+precisely because its cost sits strictly between the other two. Every later asymmetry
+(two thresholds rather than one, <em>max</em> rather than <em>sum</em> in the replay fold,
+step-up floors landing in the step-up band) is this cost argument made concrete.</p>
+
+<p><strong>Step 3 — the decision not to choose an aggregator.</strong> This is the
+methodological hinge of the whole model. The obvious move is to reach for a weighted sum
+and justify it afterwards. Instead the requirements were written down first, as five
+axioms, each traceable to something a security reviewer, an auditor or a regulator would
+actually demand — and then the aggregator was <em>derived</em> from them. The weighted sum
+is not assumed in this work; it is forced. That is what makes the interpretability claim a
+logical consequence rather than a design preference.</p>
+
+<p><strong>Step 4 — the discovery that one stage is not enough.</strong> Instantiating the
+core exposed a structural defect: with the weights the criticality ordering demands, no
+single feature can reach the Deny band on its own, because the largest weight is 0.33 and
+the Deny threshold is 0.65. A revoked certificate scored 0.3313 and was merely challenged.
+Re-weighting cannot repair this — the weights share a unit budget, so promoting one
+demotes the rest — and §18 below shows why. The override layer is therefore forced by the
+mathematics, not bolted on because the results were disappointing.</p>
+
+<p><strong>Step 5 — solving for constants instead of choosing them.</strong> Wherever a
+constant could be pinned by an equation it was: q<sub>ref</sub> from the 24-hour challenge
+policy, θ<sub>low</sub> from two weight constraints, θ<sub>high</sub> from a headroom
+maximisation, both floor values from θ + ε, and the admissible range for ε from four
+inequalities. Wherever it could not be — τ, the ordinal placements, the criticality
+ordering — the document says so and marks it policy.</p>
+
+<p><strong>Step 6 — the comparator turning out to be the same model.</strong> Gaussian
+Naïve Bayes with a shared per-feature variance reduces to a normalised linear scorer over
+the same features. That was not the plan; it emerged from doing the algebra. It changed
+what the Chapter 6 comparison means: not "our number beat theirs" but a claim about
+governability between two members of one family.</p>
+
+<p><strong>Step 7 — being contradicted, in writing.</strong> Three claims made in earlier
+versions were withdrawn after the harness or an independent host disagreed: the Naïve Bayes
+blind-spot corollary, P15b, and the dispersion ratio. They are printed as withdrawn rather
+than deleted. A derivation that only ever confirms itself is not a derivation, and the
+entire value of writing the mathematics down in advance is that it can later be caught
+being wrong.</p>
+
+<h1 class="part">PART A — THE ELEVEN FEATURE MAPS</h1>
+
+<p>Every raw signal must reach the aggregator on one common scale, oriented so that bigger
+always means riskier. That orientation is not cosmetic: the monotonicity axiom and the sign
+result inside Theorem 4 both depend on it. Five shapes cover all eleven features.</p>
+
+<h2>2. Time to expiry — the saturating ramp</h2>
+
+<h3>As used</h3>
+<div class="eq">f<sub>expiry</sub>(q) = clip( 1 − q / q<sub>ref</sub> , 0, 1 ),
+&nbsp; q<sub>ref</sub> = 40 h</div>
+
+<h3>Taken from</h3>
+<div class="box src">
+<p>The <em>shape</em> is not borrowed — a clipped linear ramp is the unique monotone
+interpolant between two pinned endpoints that adds no curvature, and choosing anything
+else would have been an extra assumption with no evidence behind it.</p>
+<p>What <em>is</em> borrowed is the premise that remaining lifetime is a security property
+at all. NIST SP 1800-16 documents certificate lifecycle and the operational consequence of
+expiry (National Institute of Standards and Technology, 2020c); the short-lifetime issuance
+practice that makes a 40-hour horizon meaningful rather than arbitrary comes from Smallstep
+(2025) and Feldman et al. (2020). Without those, a ramp over hours-to-expiry would be
+measuring something nobody had established mattered.</p>
+</div>
+
+<h3>What I changed — and how the constant was solved</h3>
+<div class="box mine">
+<p>q<sub>ref</sub> was not chosen. It was solved, from a policy statement and a floor
+trigger that had already been fixed independently. Organisational policy says a request
+with under 24 hours of validity must be challenged; the expiry step-up trigger fires at
+f ≥ 0.4. Those two facts together force the horizon:</p>
+<div class="steps">
+<div>1 − 24 / q<sub>ref</sub> = 0.4 &nbsp;&nbsp;<span class="reason">— the requirement f(24) = 0.4</span></div>
+<div>− 24 / q<sub>ref</sub> = − 0.6 &nbsp;&nbsp;<span class="reason">— subtract 1 from both sides</span></div>
+<div>24 / q<sub>ref</sub> = 0.6 &nbsp;&nbsp;<span class="reason">— multiply by −1</span></div>
+<div>q<sub>ref</sub> = 24 / 0.6 = <strong>40 hours</strong> &nbsp;&nbsp;<span class="reason">— 240 ÷ 6</span></div>
+</div>
+<p>Checking the corners confirms the three properties the map was required to have:
+q = 0 gives f = 1.00 (expired, maximal); q = 24 gives f = 0.40 (lands exactly on the
+step-up trigger); q = 40 gives f = 0.00 (saturates); and beyond 40 the lower clip holds it
+at 0.</p>
+<p>One further modification, made at v5 and not present in the first draft: q = 0 giving
+f = 1 is <em>also</em> a Deny floor trigger in its own right. An expired certificate is not
+a credential needing a second factor — it has ceased to be a credential. That distinction
+is a policy judgement, but the mechanism implementing it is the floor table of Part C.</p>
+</div>
+
+<h3>Where it lives</h3>
+<p class="small"><code>config/risk_config.yaml → normalisation.cert_expiry</code>;
+<code>features.py</code>; the two floor rules <code>expiry_stepup_floor</code> and
+<code>expiry_deny_floor</code>.</p>
+
+<h2>3. Certificate age — the same ramp, read against the certificate's own window</h2>
+
+<h3>As used</h3>
+<div class="eq">f<sub>age</sub> = clip( t / T , 0, 1 )</div>
+
+<h3>Taken from</h3>
+<div class="box src">
+<p>Nothing, as a formula — a ratio of elapsed to total lifetime needs no source. The
+<em>concept</em> being measured, rotation hygiene, comes from the certificate lifecycle
+literature (National Institute of Standards and Technology, 2020c) and from the automated
+short-lifetime rotation practice of Smallstep (2025) and Feldman et al. (2020).</p>
+</div>
+
+<h3>What I changed</h3>
+<div class="box mine">
+<p>The decision worth recording is the choice of a <em>ratio</em> rather than an absolute
+threshold. A 90-day web certificate and a 24-hour workload certificate are then each judged
+against their own design instead of against a shared clock, which is the only formulation
+that survives an estate containing both.</p>
+<p>This map has a consequence that later broke an argument, and the paper trail should say
+so. It takes substantial values on perfectly clean requests: a certificate 60 % through its
+lifetime reads 0.60. That single fact invalidated the v4 bracket argument for the
+companion-signal threshold τ, and forced the re-derivation recorded in §23.</p>
+</div>
+
+<h3>Where it lives</h3>
+<p class="small"><code>normalisation.cert_age</code> (an empty map — the ratio needs no
+parameters); <code>features.py</code>.</p>
+
+<h2>4. Key strength — the security-level deficit</h2>
+
+<h3>As used</h3>
+<div class="eq">f<sub>key</sub>(σ) = clip( (σ<sub>min</sub> − σ) / (σ<sub>min</sub> − σ<sub>fail</sub>) , 0, 1 ),
+&nbsp; σ<sub>min</sub> = 112, σ<sub>fail</sub> = 80</div>
+
+<h3>Taken from</h3>
+<div class="box src">
+<p>Both anchors are borrowed outright, and this is the clearest BORROWED entry in the
+document. NIST SP 800-63B-4 supplies the effective-security-bits scale and the position
+that 112 bits is the minimum acceptable strength and 80 the broken level (National
+Institute of Standards and Technology, 2025). The mapping RSA-1024 → 80, RSA-2048 → 112,
+RSA-3072 → 128, ECDSA P-256 → 128 is that standard's, not mine.</p>
+<p>The evidence that weak and untrustworthy issuance actually occurs in operational PKI —
+which is what justifies treating key strength as a risk signal rather than a
+precondition — is from Turan, Sen and Ergun (2024).</p>
+</div>
+
+<h3>What I changed</h3>
+<div class="box mine">
+<p>The insight carried across is that key length is <em>not</em> linear in security:
+RSA-2048 is not twice as secure as RSA-1024. Reading the deficit on the bits scale rather
+than the modulus scale is what makes the feature meaningful.</p>
+<p>The denominator is then pinned by subtraction, not chosen: σ<sub>min</sub> − σ<sub>fail</sub>
+= 112 − 80 = 32, the width of the danger zone. Worked: RSA-1024 gives 32/32 = 1.00
+(broken, maximal); RSA-2048 gives 0/32 = 0.00 (exactly acceptable, no risk); P-256 gives
+−16/32 = −0.50, which the lower clip pins to 0.00. That last clip encodes a deliberate
+policy: a strong key earns no credit, it simply reads zero. Risk features measure risk;
+they do not award trust.</p>
+</div>
+
+<h3>Where it lives</h3>
+<p class="small"><code>normalisation.key_strength</code>; <code>features.py</code>;
+<code>key_strength_stepup_floor</code> at 0.5.</p>
+
+<h2>5. Issuer trust, network class, key-usage compliance — the three ordinal ladders</h2>
+
+<h3>As used</h3>
+<div class="eq">f<sub>issuer</sub> : internal 0.00 | public CA 0.30 | unknown 1.00</div>
+<div class="eq">f<sub>network</sub> : corporate 0.00 | VPN 0.20 | remote 0.40 | public 0.70 | Tor 1.00</div>
+<div class="eq">f<sub>keyuse</sub> : approved 0.00 | mismatch 0.50 | critical extension violated 1.00</div>
+
+<h3>Taken from</h3>
+<div class="box src">
+<p>The <em>ordering</em> of the network ladder rests on the perimeter-erosion argument of
+Moubayed, Refaey and Shami (2019) — the case for treating network origin as a graded
+signal rather than an inside/outside binary. Key-usage semantics, and the fact that KU and
+EKU extensions constrain legitimate purpose, come from NIST SP 800-207 (National Institute
+of Standards and Technology, 2020a). Issuer-strength variation is evidenced by Turan, Sen
+and Ergun (2024).</p>
+</div>
+
+<h3>What I changed</h3>
+<div class="box pol">
+<p>These are the most honest POLICY entries in the model, and the document is explicit
+about it. The mathematics forces only the <em>order</em> — a riskier category must map
+higher, or monotonicity fails. The numeric placements are policy, chosen so the ladders sit
+correctly against the floor triggers of Part C. No source supplies "public Wi-Fi is 0.70".</p>
+<p>Two placements are load-bearing and were positioned deliberately rather than
+plausibly:</p>
+<ul>
+<li><strong>Network.</strong> public = 0.70 sits <em>above</em> the network step-up trigger
+of 0.60, so a request from a public network escalates on that signal alone; remote = 0.40
+sits <em>below</em> it and does not. The gap between them is the policy.</li>
+<li><strong>Issuer.</strong> There is a deliberate hole between 0.30 and 1.00 — no category
+maps into it. The only way to reach f<sub>issuer</sub> ≥ 0.5 is therefore the
+<em>unknown</em> category, and the τ argument of §23 depends on exactly that fact being
+true by construction rather than by accident.</li>
+</ul>
+</div>
+
+<h3>Where it lives</h3>
+<p class="small"><code>normalisation.issuer_trust</code>, <code>.network_class</code>,
+<code>.key_usage_compliance</code>; <code>network_stepup_floor</code> at 0.6;
+<code>key_usage_deny_floor</code> at 1.0.</p>
+
+<h2>6. Device compliance — a graded share</h2>
+
+<h3>As used</h3>
+<div class="eq">f<sub>device</sub> ∈ [0, 1] — the weighted share of posture checks failed</div>
+
+<h3>Taken from / what I changed</h3>
+<div class="box mine">
+<p>Nothing is borrowed and nothing was modified: endpoint posture arrives from the EDR/MDM
+agent already as a fraction of checks failed, so it is in [0,1] and needs no normalisation.
+It is recorded here for completeness precisely <em>because</em> there is nothing to claim —
+a provenance document that only lists the interesting cases is not an audit.</p>
+<p>That such signals are legitimate inputs to a trust algorithm at all is established by
+NIST SP 800-207 (National Institute of Standards and Technology, 2020a) and by the
+availability of the telemetry in commercial platforms (Microsoft Learn, 2025).</p>
+</div>
+
+<h2>7. Time of day — circular distance</h2>
+
+<h3>As used</h3>
+<div class="eq">f<sub>time</sub>(h) = clip( d(h) / 12 , 0, 1 )</div>
+<p class="small">where d(h) = 0 inside business hours (09:00–17:00), else the shortest arc
+mod 24 to the nearest business-hour edge.</p>
+
+<h3>Taken from</h3>
+<div class="box src">
+<p>Nothing. Modular distance on a circle is elementary. It is included because the naïve
+alternative is wrong in a way that matters: 23:00 and 01:00 are two hours apart, not
+twenty-two, and a linear clock distance would score a request at 01:00 as maximally
+abnormal by an accident of coordinates.</p>
+</div>
+
+<h3>What I changed — the normaliser that is deliberately not tight</h3>
+<div class="box mine">
+<p>The interesting decision is the divisor. Worked at 03:00: the distance forward to 09:00
+is 6 hours, the distance backward round midnight to 17:00 is (24 − 17) + 3 = 10, so
+d = min(6, 10) = 6 and f = 6/12 = 0.50.</p>
+<p>But the <em>attainable</em> maximum is not 12. The point farthest from business hours is
+01:00, where both edges are 8 hours away, giving f = 8/12 = 2/3 ≈ 0.667. So the feature
+occupies only [0, 2/3] and the upper clip never engages.</p>
+<p>The normaliser stays 12 rather than tightening to the attainable 8 on purpose. Twelve is
+half the clock — the largest arc conceivable on a 24-hour dial — so the map's meaning,
+"fraction of the maximal possible arc", survives any future change to the business window
+without renumbering the feature. Tightening to 8 would buy range at the cost of making the
+scale a function of the current opening hours.</p>
+</div>
+
+<h2>8. Behavioural deviation — Mahalanobis distance, then a squash</h2>
+
+<h3>As used</h3>
+<div class="eq">d<sub>M</sub>(v)<sup>2</sup> = (v − μ)<sup>⊤</sup> Σ<sup>−1</sup> (v − μ)</div>
+<div class="eq">f<sub>behav</sub><sup>raw</sup> = 1 − exp( − d<sub>M</sub><sup>2</sup> / 2 )</div>
+
+<h3>Taken from</h3>
+<div class="box src">
+<p>The distance is <strong>Mahalanobis (1936)</strong>, used entirely unchanged. It is
+chosen over Euclidean distance for two specific reasons, both of which apply here:
+behavioural coordinates have different units, and they are correlated. Σ<sup>−1</sup>
+rescales each direction by its variance and rotates out the correlations, so
+d<sub>M</sub> = 2 means "two standard deviations out" regardless of which direction you
+moved. Euclidean distance would let whichever coordinate happened to have the largest
+numerical range dominate.</p>
+<p>That behavioural anomaly is a legitimate ZTA input comes from Syed et al. (2022). The
+labelling-cost argument — why a fitted behavioural baseline is expensive in a way the
+designed model is not — is from Settles (2009).</p>
+</div>
+
+<h3>What I changed — the squash, and why this one</h3>
+<div class="box mine">
+<p>Mahalanobis distance is unbounded, and the aggregator requires [0,1]. The squash is mine,
+and it was chosen by requirement rather than by taste. It must read 0 at the baseline,
+approach 1 far from it, and increase monotonically throughout. Writing u = d<sub>M</sub><sup>2</sup> ≥ 0:</p>
+<div class="steps">
+<div>at the baseline, u = 0: &nbsp; f = 1 − e<sup>0</sup> = 1 − 1 = 0 &nbsp; ✓</div>
+<div>far out, u → ∞: &nbsp; f = 1 − e<sup>−∞</sup> = 1 − 0 = 1 &nbsp; ✓</div>
+<div>derivative: &nbsp; d/du [ 1 − e<sup>−u/2</sup> ] = +½ e<sup>−u/2</sup> &gt; 0 for all u &nbsp; ✓ <span class="reason">— strictly increasing</span></div>
+</div>
+<p>The factor of ½ is not decorative: with it, the expression is one minus the Gaussian
+kernel, so the feature reads as "one minus the likelihood of being this far out under the
+baseline model" rather than as an arbitrary sigmoid. That reading is what makes the number
+explainable in an audit envelope, which Axiom A4 requires.</p>
+</div>
+
+<h3>Where it lives</h3>
+<p class="small"><code>normalisation.behavioural_deviation</code>; <code>features.py</code>;
+<code>behavioural_stepup_floor</code> at 0.95.</p>
+
+<h2>9. Revocation — the three-valued indicator, and the fail-visible decision</h2>
+
+<h3>As used</h3>
+<div class="eq">f<sub>revocation</sub> ∈ { 0, 0.5, 1 }</div>
+<p class="small">0 = good standing, 0.5 = responder answers "unknown", 1 = revoked.</p>
+
+<h3>Taken from</h3>
+<div class="box src">
+<p>The <em>outcome set</em> is borrowed and is not a modelling choice: OCSP has exactly
+three answers, and NIST SP 1800-16 documents both the mechanics and the soft-fail behaviour
+that follows when the middle one is mishandled (National Institute of Standards and
+Technology, 2020c).</p>
+</div>
+
+<h3>What I changed — the encoding of "unknown"</h3>
+<div class="box pol">
+<p>The only design decision is what number to attach to the middle outcome, and it is the
+one place in the feature layer where the dissertation's own critique becomes a formula.
+Three candidate policies were available:</p>
+<table>
+<tr><th>Policy</th><th>Encoding</th><th>Verdict</th></tr>
+<tr><td>Silent soft-fail</td><td>f = 0</td><td>✗ precisely the behaviour §2.2.4 criticises — an unreachable responder becomes an invisible pass</td></tr>
+<tr><td>Fail-closed</td><td>f = 1</td><td>defensible, but makes availability hostage to responder uptime</td></tr>
+<tr><td><strong>Fail-visible</strong></td><td><strong>f = 0.5</strong></td><td>✓ adopted — the uncertainty registers without denying outright on an infrastructure hiccup</td></tr>
+</table>
+<p>What 0.5 actually contributes, using the revocation weight derived in §19:</p>
+<div class="steps">
+<div>contribution = w × f = 0.33 × 0.5 = <strong>0.165</strong></div>
+<div><span class="reason">— visible, but on its own below θ<sub>low</sub> = 0.30, so it challenges rather than denies</span></div>
+</div>
+<p>So 0.5 is not a shrug. It is the middle policy, and it was verified to land where the
+policy intends rather than assumed to.</p>
+</div>
+
+<h2>10. Token replay, and the fold that gives it no weight of its own</h2>
+
+<h3>As used</h3>
+<div class="eq">f<sub>behav</sub> = max( f<sub>behav</sub><sup>raw</sup> , f<sub>replay</sub> )</div>
+
+<h3>Taken from — this is the sharpest borrowed result in the model</h3>
+<div class="box src">
+<p>The combining operation must behave like a logical OR on [0,1] — the class of such
+operations is the <strong>t-conorms</strong>, and the relevant theorem is Klement, Mesiar
+and Pap (2000): <em>max is the pointwise smallest t-conorm.</em> Every admissible OR
+satisfies a ⊕ b ≥ max(a, b).</p>
+<p>That is what upgrades the choice from "a reasonable OR" to "the most cautious admissible
+OR". A request showing both drift and replay scores the worse of the two, never an inflated
+blend — and no legal alternative could manufacture less risk. Without the theorem this
+would be a preference; with it, it is the extreme point of the admissible set.</p>
+<p>That replay is a dominant credential-centric attack pattern, and so deserves a scenario
+family of its own, is from Syed et al. (2022).</p>
+</div>
+
+<h3>What I changed — the rivals, tested rather than dismissed</h3>
+<div class="box rej">
+<p>Three standard candidates were tested against four requirements before max was adopted.
+The table is reproduced because the eliminations are the argument:</p>
+<table>
+<tr><th>Requirement</th><th>a + b</th><th>a + b − ab</th><th>max(a, b)</th></tr>
+<tr><td>Stays in [0,1]</td><td>✗ e.g. 0.7 + 0.6 = 1.3</td><td>✓</td><td>✓</td></tr>
+<tr><td>Monotone in both arguments</td><td>✓</td><td>✓</td><td>✓</td></tr>
+<tr><td>Idempotent: c ⊕ c = c</td><td>✗ gives 2c</td><td>✗ gives 2c − c²  &gt; c</td><td>✓</td></tr>
+<tr><td>Inert when replay absent</td><td>✓</td><td>✓</td><td>✓</td></tr>
+</table>
+<p>The plain sum breaks the domain outright. Probabilistic OR stays in range but fails
+idempotence, which in this setting means it <em>manufactures risk out of mere agreement</em>:
+two identical amber signals should stay amber, not climb. Only max passes all four.</p>
+</div>
+
+<h3>What I changed — the decision to fold at all</h3>
+<div class="box mine">
+<p>Giving replay its own weight would double-count the behavioural channel, because a
+replayed token <em>is</em> a behavioural anomaly — of the most certain kind. Folding it
+before the weighted sum is why the model has eleven features but ten coefficients.</p>
+<p>The consequence is then deterministic rather than probabilistic, and is used twice
+later: a confirmed replay sets f<sub>replay</sub> = 1, so f<sub>behav</sub> = max(·, 1) = 1
+≥ 0.95, so the behavioural step-up floor fires regardless of the drift value. Replay always
+escalates — not usually, always.</p>
+</div>
+
+<h1 class="part">PART B — THE AGGREGATOR, AND WHY IT WAS NOT CHOSEN</h1>
+
+<h2>11. The five axioms — where each one comes from</h2>
+
+<p>This is the load-bearing choice in the entire model, so each axiom's warrant is named
+individually rather than the set being justified in aggregate.</p>
+
+<table>
+<tr><th>Axiom</th><th>Statement</th><th>Warranted by</th><th>What the source supplies</th></tr>
+<tr><td><strong>A1</strong> Unanimity</td><td>A(c,…,c) = c</td><td>internal coherence</td>
+<td>No external source needed. An aggregator that invents or hides risk when every sensor
+agrees is indefensible on its face.</td></tr>
+<tr><td><strong>A2</strong> Monotonicity</td><td>f ≤ g ⟹ A(f) ≤ A(g)</td>
+<td>NIST SP 800-207 (2020a); Cloud Security Alliance (2023)</td>
+<td>The "always verify" posture: added adverse evidence must tighten, never loosen, a
+decision. A2 is that posture written as an inequality.</td></tr>
+<tr><td><strong>A3</strong> Continuity</td><td>A is continuous</td><td>operational</td>
+<td>Not a citation but an engineering requirement: sensor jitter must not produce decision
+cliffs.</td></tr>
+<tr><td><strong>A4</strong> Additive attribution</td><td>A(f) = Σ φ<sub>i</sub>(f<sub>i</sub>)</td>
+<td>ISO/IEC 27001 (2013); NIST SP 800-53 Rev. 5 (2020b); GDPR Art. 22 (European Parliament, 2016)</td>
+<td>The legal and audit expectation that an automated access decision can be explained by
+its inputs. This is the axiom with statutory force, and the one that excludes deep models
+by construction rather than by preference.</td></tr>
+<tr><td><strong>A5</strong> Increment additivity</td><td>φ(a+b) = φ(a) + φ(b)</td>
+<td>audit coherence</td>
+<td>The order in which evidence arrived must not change its weight — otherwise the same
+total risk scores differently depending on history.</td></tr>
+</table>
+
+<p>The pairing of A4 with A5 is the part that is genuinely mine. A4 alone gives
+separability; A5 alone gives additivity within a feature. Together they hand the problem to
+a functional equation with a known solution — which is the whole mechanism of the next two
+sections.</p>
+
+<h2>12. Cauchy's functional equation — the borrowed engine</h2>
+
+<div class="box src">
+<p><strong>BORROWED, and the largest single borrowing in the model.</strong> The additive
+functional equation φ(a + b) = φ(a) + φ(b) and its solution are <strong>Cauchy (1821)</strong>;
+the standard modern treatment is <strong>Aczél (1966)</strong>. The result is that a
+function satisfying it, together with any regularity condition — continuity suffices — must
+be linear.</p>
+<p>What the source supplies is precisely the machinery of Steps 1 to 4 of Theorem 1. What
+it does not supply is any reason to expect a security aggregator to satisfy its hypothesis.
+That connection is the contribution.</p>
+</div>
+
+<div class="box mine">
+<p><strong>The one modification.</strong> Cauchy's equation is normally posed on the whole
+real line. Here it is restricted throughout to the interval [0,1], because that is the
+domain the normalised features live on. The restriction is not cosmetic: every step of the
+proof has to be checked to make sure the multiples it constructs stay inside the interval,
+which is why Step 2 below carries the condition ku ≤ 1.</p>
+</div>
+
+<h2>13. Theorem 1 — the axioms force the convex weighted sum</h2>
+
+<p>The theorem states: if A satisfies A1–A5, then there exist constants
+w<sub>1</sub>, …, w<sub>n</sub> with A(f) = Σ w<sub>i</sub>f<sub>i</sub>,
+Σ w<sub>i</sub> = 1, w<sub>i</sub> ≥ 0. The proof is given in full in the derivation; the
+paper trail records which step is borrowed and which is not.</p>
+
+<table>
+<tr><th>Step</th><th>What it does</th><th>Provenance</th></tr>
+<tr><td>0</td><td>Reduce to one feature: by A4 the aggregator already splits into Σ φ<sub>i</sub>(f<sub>i</sub>), so it suffices to find the shape of a single φ.</td><td>follows from A4</td></tr>
+<tr><td>1</td><td>φ(0) = 0, by putting a = b = 0 into A5.</td><td>Cauchy</td></tr>
+<tr><td>2</td><td>φ(ku) = k φ(u) for integer k with ku ≤ 1, by induction.</td><td>Cauchy, restricted to [0,1]</td></tr>
+<tr><td>3</td><td>φ(p/q) = (p/q)·φ(1) on the rationals.</td><td>Cauchy</td></tr>
+<tr><td>4</td><td>φ(r) = r·φ(1) on the reals, because the rationals are dense and A3 gives continuity.</td><td>Cauchy + A3</td></tr>
+<tr><td><strong>5</strong></td><td><strong>The two constraints on the weights.</strong> A1 at c = 1 forces Σw<sub>i</sub> = 1; A2 compared against the zero vector forces w<sub>j</sub> ≥ 0.</td><td><strong>derived here</strong> — this step is not in Cauchy, because it uses the two axioms Cauchy has no counterpart for</td></tr>
+</table>
+
+<div class="box mine">
+<p><strong>What is mine.</strong> Not the functional-equation machinery — that is Cauchy's,
+and saying otherwise would be indefensible. Mine is the choice to place these five security
+requirements in front of it, and Step 5, which converts the bare linearity Cauchy gives into
+a <em>convex</em> combination by consuming the two axioms the functional equation does not
+touch. The theorem — that these five requirements force this form — is this work's.</p>
+</div>
+
+<h2>14. What every alternative gives up</h2>
+
+<div class="box rej">
+<p>The theorem does not say the weighted sum is convenient; it says it is forced. Any other
+aggregator must break one of the five named requirements, and it is worth recording exactly
+which:</p>
+<table>
+<tr><th>Candidate</th><th>First axiom it breaks</th><th>What goes wrong in practice</th></tr>
+<tr><td>Product ∏ f<sub>i</sub><sup>w<sub>i</sub></sup></td><td>A5 — increments multiply, not add</td><td>a single zero feature annihilates every other; contributions are not separable, so there is no audit trail</td></tr>
+<tr><td>Maximum max<sub>i</sub> f<sub>i</sub></td><td>A5, and A4 in spirit</td><td>cannot express accumulation — three amber signals read the same as one</td></tr>
+<tr><td>Deep model / kernel machine</td><td>A4 outright</td><td>the audit record cannot say <em>why</em>; direct GDPR Article 22 exposure (European Parliament, 2016)</td></tr>
+</table>
+<p>So the interpretability the thesis claims (Hand and Yu, 2001) is not a design preference.
+It is a logical consequence of requirements a regulator already imposes.</p>
+</div>
+
+<h1 class="part">PART C — THE SECOND STAGE, AND WHY IT IS NECESSARY</h1>
+
+<h2>15. The override operator</h2>
+
+<h3>As used</h3>
+<div class="eq">Φ(x) = max{ φ<sub>k</sub> : predicate c<sub>k</sub> fires on x }, &nbsp; 0 if none fire</div>
+<div class="eq">S(x) = clip( max( S<sub>lin</sub>(x), Φ(x) ), 0, 1 )</div>
+
+<h3>Taken from</h3>
+<div class="box src">
+<p>The <em>idea</em> of combining a graded score with criteria-based rules is not
+unprecedented: Bradatsch et al. (2023) demonstrate a hybrid of scored and criteria-based
+evaluation at network level, with a comparable weighting model, and their overhead figures
+are what make the approach credible operationally.</p>
+<p>The particular operator, the safety theorem attached to it, and the necessity argument
+below are not from that work.</p>
+</div>
+
+<h3>What I changed — the outer max, chosen for one property</h3>
+<div class="box mine">
+<p>The operator lifts the score to the floor when a dangerous condition is present but can
+never pull down a score the weighted core has honestly produced. That asymmetry is the
+entire point, and it is what Theorem 2(iii) formalises as the <em>monotone-safety
+guarantee</em>: adding evidence of risk never lowers assessed risk.</p>
+<p>Property (iv) matters just as much for the audit story: when no predicate fires, Φ = 0
+and S = S<sub>lin</sub> exactly. On nominal traffic the score is precisely the auditable
+weighted sum, with no hidden floor in play. A construction that quietly adjusted every score
+would have forfeited A4.</p>
+<p>The structural assumption is made explicit rather than assumed: every predicate has the
+form f<sub>i</sub>(x) ≥ t<sub>i</sub>, a single feature crossing a threshold. Such a region
+is upward-closed, so raising any coordinate can make a predicate start firing but never
+stop — which is the fact Theorem 2(ii) consumes to prove Φ monotone.</p>
+</div>
+
+<h2>16. Theorem 3 — the floors are necessary, not decorative</h2>
+
+<div class="box mine">
+<p><strong>DERIVED HERE, and it is the structural core of the design.</strong> Consider a
+request with one feature maxed and everything else clean: f<sub>j</sub> = 1, f<sub>i</sub> = 0
+otherwise. Then</p>
+<div class="steps">
+<div>S<sub>lin</sub> = Σ w<sub>i</sub>f<sub>i</sub> = w<sub>j</sub>·1 + Σ<sub>i≠j</sub> w<sub>i</sub>·0 = w<sub>j</sub></div>
+<div><span class="reason">— a single maxed feature contributes exactly its own weight</span></div>
+</div>
+<p>The largest weight is w<sub>rev</sub> = 0.33, and 0.33 &lt; 0.65 = θ<sub>high</sub>, so
+<em>no single feature can reach Deny through the core.</em> The second-largest is 0.17 ≤ 0.30
+= θ<sub>low</sub>, so only revocation can even escape the Allow band alone.</p>
+<p>What that looks like without floors — three single-signal attacks the core waves
+through:</p>
+<table>
+<tr><th>Request (one bad signal, all else clean)</th><th>Core S<sub>lin</sub></th><th>Verdict, core alone</th></tr>
+<tr><td>RSA-1024 key (f<sub>key</sub> = 1)</td><td>0.06</td><td><strong>ALLOWED</strong> — a policy violation waved through</td></tr>
+<tr><td>Certificate fully expired (f<sub>expiry</sub> = 1)</td><td>0.17</td><td><strong>ALLOWED</strong></td></tr>
+<tr><td>Device fails every posture check (f<sub>device</sub> = 1)</td><td>0.12</td><td><strong>ALLOWED</strong></td></tr>
+</table>
+<p><strong>Could re-weighting fix it instead?</strong> No, and the reason is worth spelling
+out because it is what makes the second stage forced rather than convenient. To deny a weak
+key on its own would need w<sub>key</sub> &gt; θ<sub>high</sub> = 0.65. That asserts a weak
+key is more serious than a revoked certificate (w = 0.33) — wrong semantics — and, because
+Σw<sub>i</sub> = 1, it forces the other nine weights to shrink to fit, distorting every
+other trade-off in the model. The same argument kills every single-feature promotion.</p>
+<p>Hence two stages are mathematically necessary: a convex core for graded accumulation, an
+override layer for decisive single conditions. The floors are not a patch. They are the only
+way to have both properties at once.</p>
+</div>
+
+<h1 class="part">PART D — WHERE EVERY CONSTANT CAME FROM</h1>
+
+<h2>17. The weight vector — a constraint system, not a tuning exercise</h2>
+
+<div class="box pol">
+<p>The <em>criticality ordering</em> is POLICY, and it is the input to the system rather
+than an output of it. It comes from the threat model of Chapters 1–2:</p>
+<div class="eq">revocation &gt; expiry &gt; device &gt; behaviour &gt; issuer = network &gt; key-strength = key-usage &gt; age = time</div>
+</div>
+
+<div class="box mine">
+<p>That ordering is then turned into seven inequalities, each encoding a policy statement,
+and the vector is the simplest two-decimal solution:</p>
+<table>
+<tr><th></th><th>Constraint</th><th>Verified against w = (0.33, 0.17, 0.12, 0.08, 0.07, 0.07, 0.06, 0.06, 0.02, 0.02)</th></tr>
+<tr><td>C1</td><td>unit budget: Σw<sub>i</sub> = 1 &nbsp;<span class="reason">(forced by Theorem 1)</span></td><td>0.33+0.17+0.12+0.08+0.07+0.07+0.06+0.06+0.02+0.02 = <strong>1.00</strong> ✓</td></tr>
+<tr><td>C2</td><td>only revocation escapes Allow alone</td><td>0.33 &gt; 0.30 ✓; next-largest 0.17 ≤ 0.30 ✓</td></tr>
+<tr><td>C3</td><td>no lone Deny: max w<sub>j</sub> &lt; θ<sub>high</sub></td><td>0.33 &lt; 0.65 ✓</td></tr>
+<tr><td>C4</td><td>two lesser signals cannot escape Allow; three can</td><td>0.17+0.12 = 0.29 ≤ 0.30 ✓; +0.08 = 0.37 &gt; 0.30 ✓</td></tr>
+<tr><td>C5</td><td>Deny needs four</td><td>0.33+0.17+0.12 = 0.62 ≤ 0.65 ✓; +0.08 = 0.70 &gt; 0.65 ✓</td></tr>
+<tr><td>C6</td><td>PKI carries the majority</td><td>0.33+0.17+0.07+0.06+0.06+0.02 = <strong>0.71</strong> &gt; 0.50 ✓</td></tr>
+<tr><td>C7</td><td>proxies stay proxies</td><td>0.02 ≪ 0.35 band width ✓</td></tr>
+</table>
+<p><strong>Uniqueness, stated honestly.</strong> The vector is <em>not</em> the unique
+solution of C1–C7. Claiming otherwise would be false. The defence is two-step: it is the
+simplest two-decimal vector satisfying all seven in the criticality order, and the
+leave-one-feature-out ablation independently confirms the induced importance ordering — for
+the top of the ordering exactly. Below that, the six-way tie is a corpus artefact, not a
+finding of equal importance, and the derivation says so.</p>
+</div>
+
+<h2>18. θ<sub>low</sub> = 0.30 — trapped between two constraints</h2>
+
+<div class="box mine">
+<p><strong>DERIVED HERE.</strong> Not chosen, and not fitted. Two of the constraints above
+squeeze it from opposite sides:</p>
+<div class="steps">
+<div>C2 requires θ<sub>low</sub> &lt; w<sub>rev</sub> = 0.33</div>
+<div>C4 requires θ<sub>low</sub> ≥ w<sub>2</sub> + w<sub>3</sub> = 0.17 + 0.12 = 0.29</div>
+<div>so &nbsp; 0.29 ≤ θ<sub>low</sub> &lt; 0.33, &nbsp; and the round value inside that window is <strong>0.30</strong></div>
+</div>
+<p>The honest qualification: the window admits any value in [0.29, 0.33). Selecting the
+round number inside it is a convenience, not a derivation, and the width of the window is
+reported rather than hidden.</p>
+</div>
+
+<h2>19. θ<sub>high</sub> = 0.65 — the max-headroom midpoint</h2>
+
+<div class="box mine">
+<p><strong>DERIVED HERE, and this one is a genuine optimisation with a unique answer.</strong>
+The offset ε must satisfy ε ≤ min(θ<sub>high</sub> − θ<sub>low</sub>, 1 − θ<sub>high</sub>) —
+the first arm keeps a step-up floor out of the Deny band, the second keeps every score
+inside [0,1]. To give the floors the most room, maximise that minimum by setting the two
+arms equal:</p>
+<div class="steps">
+<div>θ<sub>high</sub> − θ<sub>low</sub> = 1 − θ<sub>high</sub> &nbsp;<span class="reason">— equalise the arms</span></div>
+<div>2 θ<sub>high</sub> = 1 + θ<sub>low</sub> &nbsp;<span class="reason">— add θ<sub>high</sub> and θ<sub>low</sub> to both sides</span></div>
+<div>θ<sub>high</sub> = (1 + θ<sub>low</sub>) / 2 = (1 + 0.30) / 2 = 1.30 / 2 = <strong>0.65</strong></div>
+</div>
+<p>So 0.65 is the midpoint of [θ<sub>low</sub>, 1], giving the floor offset equal margin on
+both sides — the symmetric 0.35 / 0.35. Two sanity checks confirm it sits where the rest of
+the model needs: 0.65 &gt; 0.33 = max w<sub>j</sub>, so Theorem 3(i) holds; and 0.65 &lt; 2 ×
+0.33 = 0.66, so a core Deny needs strictly more than two revocation-scale signals.</p>
+</div>
+
+<h2>20. ε = 0.01 and the floor values — four inequalities, then a choice inside them</h2>
+
+<div class="box mine">
+<p>Four requirements, each a one-line inequality, intersected:</p>
+<table>
+<tr><th></th><th>Requirement</th><th>Constraint on ε</th></tr>
+<tr><td>R1</td><td>a Deny floor must deny even when the core is silent</td><td>ε &gt; 0</td></tr>
+<tr><td>R2</td><td>a Step-up floor must leave the Allow band</td><td>ε &gt; 0</td></tr>
+<tr><td>R3</td><td>a Step-up floor must not by itself manufacture a Deny</td><td>ε ≤ θ<sub>high</sub> − θ<sub>low</sub></td></tr>
+<tr><td>R4</td><td>every score stays in [0,1]</td><td>ε ≤ 1 − θ<sub>high</sub></td></tr>
+</table>
+<div class="steps">
+<div>0 &lt; ε ≤ min( 0.65 − 0.30, 1 − 0.65 ) = min(0.35, 0.35) = <strong>0.35</strong></div>
+<div>take ε = 0.01 &nbsp;<span class="reason">— well inside the window, by a factor of 35</span></div>
+<div>φ<sub>D</sub> = θ<sub>high</sub> + ε = 0.66 &nbsp; ✓ lands in Deny</div>
+<div>φ<sub>S</sub> = θ<sub>low</sub> + ε = 0.31 &nbsp; ✓ lands in Step-up</div>
+</div>
+<p>The two floor values therefore have <strong>no independent freedom whatsoever</strong>.
+They are θ + ε and nothing else, which is why the test suite asserts them by recomputation
+rather than by comparing against a printed number.</p>
+</div>
+
+<h2>21. τ = 0.40 — the one constant that is <em>not</em> a derivation, and says so</h2>
+
+<div class="box pol">
+<p>This entry exists because an earlier version got it wrong, and the correction is part of
+the paper trail. The issuer conjunction fires on an unknown issuer together with any other
+elevated signal f<sub>j</sub> ≥ τ. Two brackets pin τ:</p>
+<div class="steps">
+<div><strong>Upper bracket (sound).</strong> τ ≤ 0.40 — the smallest single-feature step-up
+trigger in the table. If τ were larger, the conjunction could fire on a companion signal no
+single-feature rule would escalate, inventing risk.</div>
+<div><strong>Lower bracket (policy anchor, NOT a derivation).</strong> τ ≥ 0.40 — the network
+ladder's remote rung, the smallest policy-recognised departure from normal.</div>
+<div>the brackets meet: 0.40 ≤ τ ≤ 0.40 ⟹ τ = <strong>0.40</strong></div>
+</div>
+<p><strong>But they meet only because two independent policy constants happen to
+coincide</strong> — the expiry trigger 0.4 and the network remote rung 0.40. The pin is
+policy-anchored, not a theorem. Version 4 of the derivation presented this as a clean
+two-sided derivation; version 6 withdrew that claim after the certificate-age feature
+(§3 above) was shown to take substantial values on clean requests, which broke the
+bracket argument. The value stands; the status of the argument was corrected.</p>
+</div>
+
+<h1 class="part">PART E — THE EVALUATION MATHEMATICS</h1>
+
+<h2>22. Theorem 4 — the comparator turns out to be the same model</h2>
+
+<div class="box src">
+<p><strong>The algebra is textbook.</strong> Bayes' rule, the conditional-independence
+assumption, and the Gaussian likelihood are standard and are used unchanged. Starting from
+the posterior odds and taking logs turns the product into a sum:</p>
+<div class="eq">L(f) = log[P(C=1)/P(C=0)] + Σ<sub>i</sub> λ<sub>i</sub>(f<sub>i</sub>)</div>
+<p>Assuming a variance σ<sub>i</sub><sup>2</sup> <em>shared across the two classes</em>, the
+log of the normalising constant is identical in both and cancels — which is precisely why
+shared variance is required rather than convenient. Expanding the two squares, the
+f<sub>i</sub><sup>2</sup> terms are identical in both and cancel too, and that cancellation
+is the entire trick:</p>
+<div class="eq">λ<sub>i</sub> = a<sub>i</sub> f<sub>i</sub> + b<sub>i</sub>, &nbsp;
+a<sub>i</sub> = (μ<sub>i1</sub> − μ<sub>i0</sub>)/σ<sub>i</sub><sup>2</sup></div>
+<p>The empirical reassurance that a simple additive family is not a performance sacrifice is
+Hand and Yu (2001).</p>
+</div>
+
+<div class="box mine">
+<p><strong>What is mine is the identification and what follows from it.</strong> Substituting
+back and dividing by W := Σa<sub>i</sub> &gt; 0 gives a convex weighted sum compared against
+a threshold c/W — structurally identical to the RiskGate core. The two models differ only in
+<em>where they cut</em>, never in what they compute.</p>
+<p>That single observation reframed the whole Chapter 6 comparison. It also located the
+comparator's failure exactly: the prior term λ<sub>0</sub> went into the threshold, not into
+the weights. On a corpus of one Allow family, five Step-up and one Deny:</p>
+<div class="steps">
+<div>λ<sub>0</sub> = log( (5/7) / (1/7) ) = log 5 ≈ <strong>1.609 nats</strong></div>
+<div><span class="reason">— every request starts 1.61 nats in favour of Step-up before a single feature is read</span></div>
+<div>accuracy = (6 families + 0.0025 of S1) / 7 = 6.0025/7 = <strong>85.75 %</strong></div>
+</div>
+<p>And the consequence that actually settles the comparison is not the accuracy figure at
+all. Because nearly every honest request is escalated, the comparator's false-positive rate
+under the escalation binarisation is <strong>0.9975</strong> — it challenges 99.75 % of
+clean traffic. A model that behaves that way is unusable in production however well it
+separates the risky families, which is why the thesis argues on governability rather than
+on the headline percentage.</p>
+<p>And it is what made the v4 corollary indefensible. Version 4 claimed Naïve Bayes must
+"provably inherit the single-feature blind spot". That inference is invalid: Theorem 3
+constrains <em>this</em> weight vector against <em>these</em> thresholds, whereas a fitted
+scorer is under no such constraint and its boundary c/W is a fitted quantity. Comparing it
+against θ<sub>low</sub> or θ<sub>high</sub> is a category error. The claim was withdrawn,
+and the measurement — 90–100 % per family once the prior is neutralised, no blind spot at
+all — is what replaced it.</p>
+</div>
+
+<h2>23. The statistical apparatus</h2>
+
+<table>
+<tr><th>Instrument</th><th>Provenance</th><th>What was borrowed, what was not</th></tr>
+<tr><td>Percentile bootstrap, B = 1000</td><td><span class="tag">BORROWED</span> — Efron and Tibshirani (1993)</td>
+<td>The method and the adequacy of 1000 resamples are theirs. The degenerate-interval lemma
+P12 — that zero variance across repeats forces CI = [θ*, θ*], so a reported [100.0, 100.0]
+is a statement rather than a suspiciously precise measurement — is proved here.</td></tr>
+<tr><td>Binomial standard error</td><td><span class="tag">BORROWED</span> — standard</td>
+<td>SE = √(p(1−p)/n), worst case at p = 0.5. Applied here to justify the corpus size:
+per family (n = 4,000) SE = √(0.25/4000) ≈ 0.0079 ≈ ±0.8 pp; over the corpus (n = 28,000)
+≈ ±0.30 pp. Headline accuracies are separated by dozens of these.</td></tr>
+<tr><td>Macro-F1 over three classes</td><td><span class="tag">BORROWED</span> — standard</td>
+<td>The choice of <em>macro</em> rather than micro is the decision worth recording: the
+1:1:5 scenario mix is a design artefact, not a claim about production traffic, and
+macro-averaging refuses to let the populous step-up class dominate the headline. The
+professional duty to report both error directions rather than the flattering one is BCS
+(2024).</td></tr>
+<tr><td>Ablation renormalisation</td><td><span class="tag">DERIVED HERE</span></td>
+<td>Dropping w<sub>j</sub> leaves the survivors summing to 1 − w<sub>j</sub>, so the core
+stops being a convex combination. Dividing each survivor by the surviving total,
+w<sub>i</sub><sup>(−j)</sup> = w<sub>i</sub>/(1 − w<sub>j</sub>), restores it: the new budget
+is (1 − w<sub>j</sub>)/(1 − w<sub>j</sub>) = 1, and non-negativity survives division by a
+positive number.</td></tr>
+<tr><td>The k/7 grid (P14)</td><td><span class="tag">DERIVED HERE</span></td>
+<td>On a balanced seven-family corpus, any classifier treating each family
+<em>consistently</em> can only score a whole number of families out of seven. The
+consistency hypothesis is the part that matters, and it was not checked in v4 — it is
+exactly the hypothesis Naïve Bayes fails, by splitting family S1, which is why 85.75 % sits
+strictly between the 6/7 and 7/7 gridlines.</td></tr>
+<tr><td>Seed 17</td><td><span class="tag">ARBITRARY, BUT PINNED</span></td>
+<td>Any fixed seed serves. What matters is that it is fixed, so every execution reproduces
+every reported figure exactly (Peffers et al., 2007; BCS, 2024).</td></tr>
+</table>
+
+<h1 class="part">PART F — THE LEDGER</h1>
+
+<h2>24. Every constant, in one place</h2>
+
+<table>
+<tr><th>Constant</th><th>Value</th><th>Category</th><th>Fixed by</th></tr>
+<tr><td>σ<sub>min</sub></td><td>112 bits</td><td>Borrowed</td><td>NIST SP 800-63B-4 minimum acceptable strength (2025); corroborated by Turan, Sen and Ergun (2024)</td></tr>
+<tr><td>σ<sub>fail</sub></td><td>80 bits</td><td>Borrowed</td><td>same source, the level treated as broken</td></tr>
+<tr><td>24-hour challenge rule</td><td>24 h</td><td>Policy</td><td>organisational; significance of expiry from NIST SP 1800-16 (2020c)</td></tr>
+<tr><td><strong>q<sub>ref</sub></strong></td><td><strong>40 h</strong></td><td><strong>Derived</strong></td><td>solved: 24 / 0.6 = 40 (§2)</td></tr>
+<tr><td>Business hours</td><td>09:00–17:00</td><td>Policy</td><td>organisational</td></tr>
+<tr><td>Time-of-day normaliser</td><td>12 h</td><td>Derived</td><td>half the 24-hour circle is the largest arc conceivable (§7)</td></tr>
+<tr><td>OCSP "unknown"</td><td>0.5</td><td>Policy</td><td>the middle of three candidate policies, chosen against §2.2.4's critique of silent soft-fail (§9)</td></tr>
+<tr><td>Ordinal ladders</td><td>see §5</td><td>Policy (order forced)</td><td>monotonicity forces the order; spacings placed against the §15 triggers</td></tr>
+<tr><td>Criticality ordering</td><td>see §17</td><td>Policy</td><td>the organisation's ranking; it is the input to C1–C7, not an output</td></tr>
+<tr><td>Weight vector</td><td>(0.33, 0.17, …)</td><td>Derived (constrained)</td><td>simplest two-decimal vector satisfying C1–C7; not unique, and §17 says so</td></tr>
+<tr><td><strong>θ<sub>low</sub></strong></td><td><strong>0.30</strong></td><td><strong>Derived</strong></td><td>trapped by C2 and C4 into [0.29, 0.33) (§18)</td></tr>
+<tr><td><strong>θ<sub>high</sub></strong></td><td><strong>0.65</strong></td><td><strong>Derived</strong></td><td>the unique max-headroom midpoint (1 + θ<sub>low</sub>)/2 (§19)</td></tr>
+<tr><td>ε</td><td>0.01</td><td>Derived (bounded)</td><td>R1–R4 give 0 &lt; ε ≤ 0.35; 0.01 is a round choice well inside (§20)</td></tr>
+<tr><td><strong>φ<sub>S</sub>, φ<sub>D</sub></strong></td><td><strong>0.31, 0.66</strong></td><td><strong>Derived</strong></td><td>θ + ε. No independent freedom whatsoever (§20)</td></tr>
+<tr><td>τ</td><td>0.40</td><td>Policy-anchored</td><td>upper bracket derived, lower bracket reads a policy placement; the two coincide, and §21 refuses to call that a theorem</td></tr>
+<tr><td>R = 50, B = 1000</td><td>—</td><td>Borrowed convention</td><td>percentile-bootstrap adequacy, Efron and Tibshirani (1993)</td></tr>
+<tr><td>80 × 50 = 28,000</td><td>—</td><td>Derived</td><td>from the binomial standard-error requirement (§23)</td></tr>
+<tr><td>Seed 17</td><td>—</td><td>Arbitrary, pinned</td><td>any seed serves; what matters is that it is fixed</td></tr>
+</table>
+
+<h2>25. Every result, and whose it is</h2>
+
+<table>
+<tr><th>Result</th><th>Category</th><th>Provenance</th></tr>
+<tr><td>Cauchy's additive functional equation</td><td>Borrowed</td><td>Cauchy (1821); modern treatment Aczél (1966). The engine of Theorem 1, Steps 1–4, restricted here to [0,1]</td></tr>
+<tr><td><strong>Theorem 1</strong> (A1–A5 ⟹ convex weighted sum)</td><td><strong>Derived here</strong></td><td>The axioms are chosen here; the functional-equation machinery is Cauchy's; Step 5 and the theorem itself are this work's</td></tr>
+<tr><td>P2, P3, P4 (bounded, monotone, 1-Lipschitz)</td><td>Derived here</td><td>Elementary proofs given in full. The robustness motivation is echoed by Drissi, Chergui and Khatar (2025)</td></tr>
+<tr><td>"max is the smallest t-conorm" (P5)</td><td>Borrowed</td><td>Klement, Mesiar and Pap (2000). Upgrades the replay fold from "a reasonable OR" to "the most cautious admissible OR"</td></tr>
+<tr><td>Mahalanobis distance</td><td>Borrowed</td><td>Mahalanobis (1936), used unchanged as the behavioural feature's core</td></tr>
+<tr><td><strong>Theorem 2</strong> (floors are safe)</td><td><strong>Derived here</strong></td><td>From the upward-closedness assumption made explicit in §15</td></tr>
+<tr><td><strong>Theorem 3</strong> (floors are necessary)</td><td><strong>Derived here</strong></td><td>A statement about <em>this</em> weight vector against <em>these</em> thresholds — which is exactly why §22 refuses to generalise it to a fitted scorer</td></tr>
+<tr><td><strong>Theorem 4</strong> (Gaussian NB is the same linear family)</td><td><strong>Derived here</strong></td><td>The Bayes/Gaussian algebra is textbook; the identification with the RiskGate core, and the consequence drawn from it, are this work's</td></tr>
+<tr><td>Percentile bootstrap / P12</td><td>Borrowed method, derived lemma</td><td>Method: Efron and Tibshirani (1993). The degenerate-interval lemma is proved here</td></tr>
+<tr><td>P14 (the k/7 grid)</td><td>Derived here</td><td>Including the consistency hypothesis that Naïve Bayes later fails</td></tr>
+<tr><td>P18 (every ablation Δ exact)</td><td>Derived here</td><td>In closed form: 4/9, 4/27, 0, ratio exactly 3</td></tr>
+<tr><td>RBAC's ceiling of 1/7</td><td>Derived here</td><td>The RBAC model itself is Sandhu et al. (1996)</td></tr>
+</table>
+
+<h2>26. What is not borrowed — the contribution, stated plainly</h2>
+
+<div class="box mine">
+<p>Set out so it can be defended rather than oversold. Six things:</p>
+<p><strong>(i) The axiomatisation.</strong> Choosing A1–A5 — and in particular pairing A4
+with A5 — so that a set of security requirements forces an aggregator shape. The
+functional-equation step is Cauchy's; the decision to place these five requirements in front
+of it is not.</p>
+<p><strong>(ii) The two-stage necessity argument.</strong> Theorem 3 proves a convex core
+cannot express "this one condition is decisive alone", and that no re-weighting escapes it,
+because the weights share a unit budget. The override layer is forced, not bolted on.</p>
+<p><strong>(iii) Solving for constants rather than choosing them.</strong> q<sub>ref</sub>,
+θ<sub>low</sub>, θ<sub>high</sub>, the ε bound and both floor values are all obtained from
+constraints. Where a value could not be derived — τ, the ordinal placements, the criticality
+ordering — the document marks it policy instead of dressing it as a result.</p>
+<p><strong>(iv) The comparator identification.</strong> Theorem 4 shows the Naïve Bayes
+baseline is not a different model but the same convex-linear family under a different
+provenance, which converts the comparison from "our number beat theirs" into a claim about
+governability.</p>
+<p><strong>(v) The closed-form evaluation.</strong> The entire weighted column, the replay
+study and the whole ablation table are reproduced by hand, in exact rationals, with no code
+in the loop — so the harness is checked against the mathematics rather than trusted.</p>
+<p><strong>(vi) The withdrawals.</strong> Three claims are printed as withdrawn: the Naïve
+Bayes blind-spot corollary, P15b, and the dispersion ratio. Keeping them visible is itself
+part of the contribution, and the version history exists for the same reason.</p>
+</div>
+
+<h2>27. What a reader should check first</h2>
+
+<p class="small">If time is short, four checks test the substance of the claims above rather
+than their presentation. First, that Theorem 1's Step 5 really does consume A1 and A2 and
+that nothing else in the proof does — if it did not, the "convex" in convex weighted sum
+would be unsupported. Second, that the weight vector satisfies all seven constraints as
+tabulated in §17, which is arithmetic and takes a minute. Third, that θ<sub>high</sub> is
+forced rather than chosen, by confirming that any other value makes the two arms of the ε
+bound unequal and so reduces the headroom. Fourth, that τ is marked policy-anchored
+throughout and is never claimed as a theorem — because an earlier version did claim it, and
+the correction is the clearest evidence that these categories are being applied honestly
+rather than decoratively.</p>
+
+<p class="sub">— end of paper trail —</p>

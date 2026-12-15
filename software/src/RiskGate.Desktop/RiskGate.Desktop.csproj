@@ -1,0 +1,57 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    RiskGate.Desktop: the WPF client.
+
+    A graphical front end to the whole artefact: Docker stack lifecycle control,
+    evaluation runs across four corpus sizes, the scenario explorer, the ablation
+    view, the derivation-verification report and log inspection.
+
+    An architectural rule is that the client NEVER computes a score itself when the
+    engine is reachable: every scoring call is routed to the engine, so the desktop
+    application cannot become a second, divergent implementation of the model.
+
+    Enforced by tests/ui-interaction-test.ps1, which fails a check when the verdict
+    on screen came from the local fallback rather than from the engine. Not by the
+    xUnit suite: no test project references this one, so nothing in tests/ can see
+    the client's assemblies.
+  -->
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>RiskGate.Desktop</RootNamespace>
+    <AssemblyName>RiskGate.Desktop</AssemblyName>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+
+    <!-- Shared with the installer and the bootstrapper, so the executable, its
+         shortcuts, the Add/Remove Programs entry and the setup window all carry
+         the same mark. -->
+    <ApplicationIcon>..\RiskGate.ico</ApplicationIcon>
+
+    <!--
+      Overrides the solution-wide InvariantGlobalization=true from
+      Directory.Build.props. That setting removes ICU from the runtime, and WPF
+      needs it: the first TextBlock the client lays out asks the font cache for
+      the "en" culture, which under invariant mode throws
+      CultureNotFoundException and takes the whole window down before it is shown.
+
+      Determinism is not given up by doing this. Nothing in the artefact relied on
+      the runtime switch: every figure the client prints is already formatted with
+      an explicit CultureInfo.InvariantCulture, and App.OnStartup now pins the
+      thread cultures to invariant as well.
+
+      The rest of the solution (the engine, the model, the test suites) keeps
+      InvariantGlobalization=true, because none of them renders text.
+    -->
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\RiskGate.Core\RiskGate.Core.csproj" />
+    <ProjectReference Include="..\RiskGate.Pki\RiskGate.Pki.csproj" />
+  </ItemGroup>
+
+</Project>

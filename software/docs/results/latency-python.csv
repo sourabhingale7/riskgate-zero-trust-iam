@@ -1,0 +1,4 @@
+path,engine,host,interpreter,iterations,median_ms,p95_ms,mean_ms,dispersion_ratio
+"bare score() arithmetic","Python","f85c6ceca2cc, 28 logical cores, Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.36","CPython 3.12.14",20000,0.0061,0.0097,0.0069,1.59
+"score() + CAEP envelope","Python","f85c6ceca2cc, 28 logical cores, Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.36","CPython 3.12.14",20000,0.0760,0.1371,0.0841,1.80
+"FastAPI in-process path","Python","f85c6ceca2cc, 28 logical cores, Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.36","CPython 3.12.14",20000,0.5945,0.8005,0.6101,1.35

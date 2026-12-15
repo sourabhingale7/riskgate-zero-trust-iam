@@ -1,0 +1,1004 @@
+<style>
+@page { size: A4; margin: 18mm 16mm 16mm 16mm; }
+/* v10's measured body line pitch is 15.60pt on a 9.2pt face -- line-height 1.696. */
+body { font-family: 'Kalam', cursive; font-size: 12.27pt; line-height: 1.696;
+       color: #1f3864; text-align: justify; }
+code { font-family: 'Courier New', monospace; font-size: 0.86em; color: #1f3864; }
+sub, sup { font-size: 0.68em; line-height: 0; }
+sup { vertical-align: super; } sub { vertical-align: sub; }
+h1.t1 { font-size: 21.47pt; text-align: center; margin: 0 0 2px; font-weight: 700; }
+h1.t2 { font-size: 18.40pt; text-align: center; margin: 0 0 10px; font-weight: 700; }
+p.sub  { font-size: 11.47pt; text-align: center; margin: 1px 0; }
+h1.part { font-size: 16.13pt; text-align: center; font-weight: 700;
+          border-top: 1.4px solid #1f3864; border-bottom: 1.4px solid #1f3864;
+          padding: 6px 0; margin: 20px 0 12px; page-break-before: always; }
+h2 { font-size: 14.67pt;  font-weight: 700;
+     margin: 22.7pt 0 8.0pt; text-align: left; }
+h3 { font-size: 13.07pt; font-weight: 700;
+     margin: 16.0pt 0 6.7pt; text-align: left; }
+p  { margin: 0 0 10.0pt; }
+p.small { font-size: 10.00pt; margin: 0 0 6.7pt; }
+div.box { border: 1px solid #b9c6e2; background: #f4f7fd; border-radius: 3px;
+          padding: 7px 10px; margin: 8px 0; }
+div.box.green { border-color: #b7d7bb; background: #f1f8f2; }
+div.box.pink  { border-color: #e6bcbc; background: #fdf3f3; }
+div.box p { margin: 0 0 4px; }
+table { width: 100%; border-collapse: collapse; margin: 8px 0 10px;
+        font-size: 10.80pt; page-break-inside: auto; }
+th, td { border: 1px solid #a8b8d8; padding: 3.5px 5px; text-align: left;
+         vertical-align: top; }
+th { background: #eaf0fa; font-weight: 700; }
+tr { page-break-inside: avoid; }
+</style>
+<h1 class="t1">Derivation of the RiskGate Scoring Model —</h1>
+<h1 class="t2">Worked Longhand, From Scratch</h1>
+<p class="sub">PKI-Backed Risk-Adaptive IAM · Full derivation supplement, <strong>version 13</strong> Sourabh Narayan Ingale (Student ID 19349152) MSc Cybersecurity · Oxford Brookes University · Supervisor: Dr Muhammad Younas 30 July 2026 — working pages, longhand, every step shown — Formal supplement to Chapter 4 (Architecture and Risk Model) of the dissertation Design and Evaluation of a PKI-Backed Risk-Adaptive Identity and Access Management Model for Zero-Trust Cloud Environments, MSc Cybersecurity, Oxford Brookes University. Supervisor: Dr Muhammad Younas. <strong>How to read this document.</strong> This is the derivation written the way it was actually worked — longhand, from a blank page, with <strong>every algebraic step on its own line and a reason beside it</strong>, the way a proof is set out in a school exercise book. Nothing is &quot;clearly&quot; or &quot;obviously&quot;: if a line follows from the one above, the rule that takes you there is named. Where the thesis states a number, this document shows the arithmetic that produced it, digit by digit. Every weight, threshold, floor, constant and worked result below is identical to <code>config/risk_config.yaml</code> — the single file both engines read, compiled into the.NET assembly and bind-mounted read-only into the container — and to <code>lab/risk-engine/app/features.py</code> and <code>scoring.py</code>, and to Tables 4.1 and 4.2 and Section 4.3 of the thesis. <strong>Part One</strong> builds the model from first principles: eleven measurements → eleven normalised numbers → one score → one of three decisions, with three theorems proved in full along the way. <strong>Part Two</strong> derives or justifies every value the thesis reports — every weight, every threshold, every headline percentage — by hand.</p>
+<h2>0. How this document is built — the order of dependence</h2>
+<p>Every section below consumes the output of earlier ones, and it is easy to lose
+that thread across thirty pages. This map states, once, what depends on what. Read
+downward: nothing on any line uses anything from a line beneath it.</p>
+<table>
+<tr><th>§</th><th>What it produces</th><th>Built from</th><th>Consumed later by</th></tr>
+<tr><td>§4</td><td>eleven maps f<sub>i</sub>: X<sub>i</sub> → [0,1], oriented so bigger = riskier</td><td>policy anchors and the shape argument in each subsection</td><td>everything; the orientation is used by A2, by P3, and by the sign of a<sub>i</sub> in Theorem 4</td></tr>
+<tr><td>§5</td><td>axioms A1–A5</td><td>security review, audit and regulatory requirements — not convenience</td><td>§6 (all five), §9.2 (A2 again, as upward-closedness)</td></tr>
+<tr><td>§6</td><td>Theorem 1: A ≡ Σ w<sub>i</sub> f<sub>i</sub>, Σ w<sub>i</sub> = 1, w<sub>i</sub> ≥ 0</td><td>A1–A5 and Cauchy's functional equation</td><td>§7, §11, §18 (the unit budget is the binding constraint in all three)</td></tr>
+<tr><td>§7</td><td>P2 bounded, P3 monotone, P4 1-Lipschitz</td><td>Theorem 1's form plus Σ w<sub>i</sub> = 1</td><td>§9.3 (P2 and P3 are used inside Theorem 2), §11 (P3 gives the single-feature score)</td></tr>
+<tr><td>§8</td><td>the replay fold, f<sub>behav</sub> = max(·,·), and P5</td><td>four requirements tested against three candidate t-conorms</td><td>§9.4 (a confirmed replay saturates the channel), §24 (P17 chains through it)</td></tr>
+<tr><td>§9</td><td>Φ, and Theorem 2: the floors are safe</td><td>§9.2 upward-closedness, which is §4's orientation again</td><td>§10 (the bands must mesh with the floors), §22–§25</td></tr>
+<tr><td>§10</td><td>the band rule and 0 &lt; ε ≤ min(θ<sub>high</sub> − θ<sub>low</sub>, 1 − θ<sub>high</sub>)</td><td>R1–R4, each a one-line inequality</td><td>§19.2, where the bound is what θ<sub>high</sub> is chosen to maximise</td></tr>
+<tr><td>§11</td><td>Theorem 3 and P19: the floors are necessary</td><td>Theorem 1's unit budget against §10's thresholds</td><td>§13.5 (why the result must NOT be generalised to a fitted scorer), §22.2</td></tr>
+<tr><td>§13</td><td>Theorem 4: Gaussian NB is the same linear family</td><td>Bayes' rule, shared-variance Gaussians, §4's orientation</td><td>§23.4, where the prior term λ<sub>0</sub> explains the comparator's whole measured accuracy</td></tr>
+<tr><td>§18–§20</td><td>the weight vector, θ<sub>low</sub>, θ<sub>high</sub>, ε, τ, q<sub>ref</sub></td><td>C1–C7, themselves written from the criticality ordering</td><td>§22–§26, every reported number</td></tr>
+</table>
+<p>Two dependencies are worth pointing at because they are easy to miss. First,
+§4's orientation choice — <em>bigger always means riskier</em> — is not presentation.
+It is used three separate times as a load-bearing hypothesis: by A2 in §5, by §9.2's
+upward-closedness (which is what makes Theorem 2(ii) go through), and by the sign of
+the slope a<sub>i</sub> inside Theorem 4. Reverse it for one feature and all three
+break. Second, the unit budget Σ w<sub>i</sub> = 1 is not a normalisation convenience
+either: it is forced by A1 in Theorem 1 Step 5, and it is precisely what makes
+Theorem 3 and P19 true. The budget is the reason the second stage has to exist.</p>
+<h2>The version history, kept honestly</h2>
+<p>A derivation that only ever confirms itself is not a derivation. Each version below was forced to change by something outside it — its own test harness, or an independent measurement — and the change is <strong>printed rather than smoothed</strong> <strong>over</strong>, because the entire value of writing the mathematics down in advance is that it can later be caught being wrong. <strong>v5.</strong> Superseded v4 in three groups. Group A propagated the <code>expiry_deny_floor</code> the implementation carries but the printed table omitted (D1–D5). Group B withdrew, rather than softened, two predictions the harness contradicted (D6–D10) — the Naïve Bayes comparator does not exhibit the single-feature blind spot v4 claimed, and its accuracy is neither 71.43% nor on the sevenths grid. Group C corrected a faulty bracket argument and re-measured latency against a named engine (D11– D13). <strong>v6.</strong> An independent verification pass measured every v5 claim against the running artefact. The mathematics survived intact — every closed-form value in Part Two reproduced exactly. Four things did not (D14–D19): the §26.3 dispersion-ratio claim is withdrawn; the §9.4 lower bracket for τ is re-labelled a policy anchor, not a derivation; S3&#x27;s sampling range is tightened to [0.40, 0.99]; and the Appendix C obligations gain a verified status column. <strong>v7.</strong> The four outstanding code obligations (O3–O6) were fulfilled; Appendix C recorded them met and corrected the summary line from &quot;3 of 7&quot; to &quot;7 of 7&quot;. <strong>v8.</strong> O8 closed in full; the C# latency rows disambiguated by host; five test names corrected against the running tree (D20–D23). O9 was reverted from met to partially met — a status table that only ratchets forward is not a status table. <strong>v9.</strong> Closes O9: the four outstanding latency measurement pairs were taken on the submission host and carried into the thesis body, and every placeholder the v8 entry had wrongly reported as already cleared was in fact cleared here. The mathematics of Part One is <strong>unchanged from v6</strong> — no result is added, withdrawn or restated. All ten obligations are now met. <strong>v12 (this version).</strong> A consolidation pass, not a correction pass. No result in Part One or Part Two is added, withdrawn or restated, and every number below is the number v9 carried. Three things are done. First, every code reference in §9.4, §22.1, §24, Appendix A and Appendix C was resolved against the running tree a second time and the line numbers brought into line with it, rather than transcribed forward from the previous revision. Second, the front-matter path is stated in full as <code>config/risk_config.yaml</code> — the single file both engines read, compiled into the.NET assembly and bind-mounted read-only into the container — because &quot;the config&quot; was ambiguous between two files at earlier revisions. Third, the whole derivation is set out at full length: every algebraic step on its own line with the reason for it named beside it, so that the working can be followed without reconstructing any of it.  <strong>v13 (this version).</strong> An expansion pass, not a correction pass. No result is added, withdrawn or restated, and every number is the number v12 carried; the cross-check against the artefact is unchanged. What is added is the working a reader needs in order to follow the construction rather than merely audit it. Seven places gained material. §0 states the order of dependence, so it is visible which result feeds which and where §4's orientation choice is spent. §5.1 proves the five axioms INDEPENDENT, exhibiting for each one an aggregator satisfying the other four and failing it — which is what makes the axiom set minimal rather than merely sufficient, and which the earlier revisions asserted without demonstrating. §6.2 audits Theorem 1's proof step by step against the axiom each step consumes, and §6.3 states narrowly what the theorem does and does not claim. §11.1 generalises P19 to P19′, proving the capacity bound ⌊1/θ⌋ for an arbitrary threshold rather than arguing it at the three Deny rules this policy happens to carry, and notes that the same bound bites again at θ_low. §13.3a separates what Theorem 4 licenses from what it does not, and §13.3b identifies exactly where the shared-variance assumption is spent and what the classifier becomes without it. §18.1 solves C1–C7 as a simultaneous system in six steps rather than verifying a vector already written down. §19.3 carries out the θ_high optimisation as a maximisation, with the concavity argument and the neighbouring values that confirm it. The status table stands at ten of ten.</p>
+<p class="small"><strong>Citation policy.</strong> Citations use the same author–date keys as the thesis reference list, locked on 21 July 2026. All 31 locked entries are cited (usage map in the References, Part A). Four classical mathematical results outside the locked list are collected in Part B.</p>
+<p class="small">— i —</p>
+<h1 class="part" style='page-break-before:auto'>PART ONE — THE MODEL, FROM A BLANK PAGE</h1>
+<h2>1. What I am building, stated precisely</h2>
+<p>An access request arrives at the policy engine. I can observe eleven things about it. I must return exactly one of three answers: <strong>Allow</strong>, <strong>Step-up</strong>, or <strong>Deny</strong>. Before any mathematics, I write down precisely what the inputs and the output are. <strong>The input.</strong> Write the observation as a vector — one coordinate per measurement:</p>
+<div class="box">
+<p>x = (x<sub>1</sub>, x<sub>2</sub>,…, x<sub>11</sub>) ∈ X = X<sub>1</sub> × X<sub>2</sub> × ··· × X<sub>11</sub></p>
+</div>
+<p>Each X<sub>i</sub> is the raw domain of one signal — hours for expiry, bits for key strength, a category label for the network, and so on. These domains are not comparable to one another yet; making them comparable is the whole job of §4. <strong>The two groups of signal.</strong> The eleven indices split into two disjoint sets:</p>
+<div class="box">
+<p>I = I<sub>PKI</sub> ∪ I<sub>ctx</sub>, |I<sub>PKI</sub>| = 6, |I<sub>ctx</sub>| = 5, I<sub>PKI</sub> ∩ I<sub>ctx</sub> = ∅.</p>
+</div>
+<p>The six PKI signals come off the certificate and its lifecycle: revocation status, time to expiry, issuer trust, key strength, key-usage compliance, certificate age. The five contextual signals come from around the request: device compliance, network class, time of day, behavioural deviation, token replay. <strong>Why the split is the point.</strong> The first group has never been used this way. In deployed systems, certificate state is a binary handshake check — the TLS stack says pass or fail, and the IAM policy engine never sees anything more graded than that verdict (National Institute of Standards and Technology, 2020c). The access-control models IAM platforms are built on have not been extended to accept a graded certificate signal (Farhadighalati et al., 2025). The whole construction below aims at one target: turn those six certificate signals, plus the five contextual ones, into a single defensible number, and turn that number into one of three answers. <strong>The output.</strong> Formally I need a decision function</p>
+<div class="box">
+<p>δ: X ⟶ { Allow, Step-up, Deny}.</p>
+</div>
+<p>and I refuse, from the outset, to let δ be a black box. Every requirement placed on it below comes from something a security reviewer, an auditor, or a regulator would actually demand — never from mathematical convenience.</p>
+<h2>2. Why three answers and not two</h2>
+<p>Before building anything, justify the size of the codomain. Why is δ three-valued rather than two-valued? A binary gate can say only yes or no. But assurance is not binary — it degrades. A certificate twenty-five hours from expiry is not the same object as a revoked certificate, and treating the two identically, in either direction, is a policy failure: If both are <strong>denied</strong>, an honest user is punished for an operational condition (an expiring certificate) that a renewal would fix. If both are <strong>allowed</strong>, a revoked credential walks straight in. Step-up is the proportionate middle answer: &quot;not sure — prove it.&quot; Requiring a second authenticator in the middle band challenges a suspicious request without failing an honest one outright (National Institute of Standards and Technology, 2025). There is also a cost argument, written down here because it returns whenever an aggregation choice is made later. There are exactly three kinds of mistake, and their costs are wildly unequal:</p>
+<table>
+<tr><th>Mistake</th><th>Cost profile</th></tr>
+<tr><td>False allow (risky request admitted)</td><td>potentially unbounded — this is the breach</td></tr>
+</table>
+<table>
+<tr><th></th><th></th></tr>
+<tr><td>False deny (honest request refused)</td><td>bounded but real — availability loss, support tickets</td></tr>
+<tr><td>Unnecessary step-up (honest request challenged)</td><td>small — seconds of a user&#x27;s time</td></tr>
+</table>
+<p>The step-up band exists precisely because its cost sits strictly between the other two. A three-valued decision lets me trade a large, rare cost (false allow) against a small, common one (an extra challenge) — a trade a two-valued decision cannot express. Everything later — two thresholds rather than one (§10), <strong>max</strong> rather than <strong>sum</strong> in the replay fold (§8), the step-up floors landing in the step-up band rather than the deny band (§9) — is this cost asymmetry made concrete.</p>
+<h2>3. Grounding: this is ISO 31000 risk management, executed per request</h2>
+<p>Locate the construction inside the discipline it belongs to, because the thresholds derived later must be risk criteria in the standard&#x27;s sense — not tuning knobs. ISO 31000 prescribes a four-stage cycle — identify → analyse → evaluate → treat (ISO, 2018) — and ISO/IEC 27005 instantiates the same cycle for information security (ISO/IEC, 2011). The model realises each stage exactly once, per access request:</p>
+<table>
+<tr><th>ISO 31000 stage</th><th>RiskGate realisation</th></tr>
+<tr><td>Identify</td><td>choose the eleven features of §1 — the risk sources this system can observe</td></tr>
+<tr><td>Analyse</td><td>normalise each signal to a comparable scale (fi, §4), then aggregate into one score (Slin, §5–6)</td></tr>
+<tr><td>Evaluate</td><td>compare the score against two criteria, θ low and θ high (§10)</td></tr>
+<tr><td>Treat</td><td>Allow / Step-up / Deny — the three treatments of §2</td></tr>
+</table>
+<p>Two consequences follow, and I hold to both. First, θ<sub>low</sub> and θ<sub>high</sub> are risk criteria, so they must be justified, not fitted — §19 derives them from constraints. Second, every analysis step must stay explainable at evaluation time, because ISO-style risk treatment presupposes you can say why a treatment was chosen — a requirement that reappears with legal force in §5 as Axiom A4.</p>
+<h2>4. Normalising each feature onto [0, 1] — eleven maps, worked one at a time</h2>
+<p>Raw signals live on incompatible scales: hours, bits, category labels, standard deviations. Nothing can be aggregated until each is mapped onto one common scale. For every feature I need a map</p>
+<div class="box">
+<p>f<sub>i</sub>: X<sub>i</sub> → [0, 1], oriented so that <strong>bigger always means riskier</strong>.</p>
+</div>
+<p>The orientation is not cosmetic: the monotonicity axiom of §5 and the sign result inside Theorem 4 both depend on it. Five shapes cover all eleven features. Each shape is derived, then its constants are pinned by solving an equation — never by choosing a round number.</p>
+<h3>4.1 The saturating ramp — time to expiry</h3>
+<p>Let q ≥ 0 be the hours of validity remaining on the certificate. I want a map with three named properties: (a) at q = 0 (expired) the risk is maximal, f = 1; (b) risk falls as q grows; (c) beyond some reference horizon q<sub>ref</sub> the certificate is simply &quot;not near expiry&quot; and the feature should read 0. The simplest map satisfying all three is a straight line from (0, 1) down to (q<sub>ref</sub>, 0), clipped so it never leaves [0, 1]:</p>
+<div class="box">
+<p>f<sub>expiry</sub>(q) = clip( 1 − q / q<sub>ref</sub>, 0, 1), where clip(u,0,1) = max(0, min(1, u)).</p>
+</div>
+<p>Why linear? Between the two pinned endpoints there is no evidence for any curvature; the straight line is the unique monotone interpolant that adds none. Any curve would be an extra, unjustified assumption. <strong>Solving for the constant q</strong><sub>ref</sub><strong>.</strong> I do not guess it — I solve for it from policy. Organisational policy says: with under 24 hours of validity left, the request must be challenged. In the floor table of §9 the expiry step-up trigger fires at f ≥ 0.4. So the map must place q = 24 exactly on that trigger, i.e. f(24) = 0.4. Set up the equation and solve step by step: 1 − 24 / q<sub>ref</sub> = 0.4 — the requirement f(24) = 0.4 − 24 / q<sub>ref</sub> = 0.4 − 1 — subtract 1 from both sides − 24 / q<sub>ref</sub> = − 0.6 — arithmetic on the right 24 / q<sub>ref</sub> = 0.6 — multiply both sides by −1 q<sub>ref</sub> = 24 / 0.6 — multiply by q<sub>ref</sub>, divide by 0.6 q<sub>ref</sub> = 40 hours. — 24 ÷ 0.6 = 240 ÷ 6 = 40 <strong>Check the three corners</strong> against the map f(q) = clip(1 − q/40): q = 0: f = 1 − 0/40 = 1 − 0 = 1.00 ✓ (expired ⇒ maximal risk, property (a)) q = 24: f = 1 − 24/40 = 1 − 0.6 = 0.40 ✓ (lands on the step-up trigger) q = 40: f = 1 − 40/40 = 1 − 1 = 0.00 ✓ (saturates, property (c)) q &gt; 40: 1 − q/40 &lt; 0, so the lower clip pins f = 0. ✓ (property (c) holds beyond the horizon) Since v5, the corner q = 0 giving f = 1 is also a Deny-floor trigger in its own right (§9.4) — an expired certificate is denied, not merely challenged. (Policy source: National Institute of Standards and Technology, 2020c; short-lifetime practice: Smallstep, 2025; Feldman et al., 2020.)</p>
+<h3>4.2 The same ramp, read against the certificate&#x27;s own window — certificate age</h3>
+<p>Certificate age is a rotation-hygiene proxy: a certificate that has lived most of its lifetime without rotation is operationally stale. Let t be the time elapsed since issuance and T the certificate&#x27;s total lifetime. Then the age feature is the fraction of the lifetime consumed:</p>
+<div class="box">
+<p>f<sub>age</sub> = clip( t / T, 0, 1).</p>
+</div>
+<p>A ratio, not an absolute threshold — so a 90-day web certificate and a 24-hour workload certificate are each judged against their own design, not against a shared clock. <strong>Worked value.</strong> A certificate two days into a thirty-day lifetime: f<sub>age</sub> = 2 / 30 — t = 2 days, T = 30 days = 0.0667 (to 4 d.p.) — 2 ÷ 30 = 0.06666… <strong>A note carried forward to §9.4.</strong> This feature takes substantial values on perfectly clean requests — a certificate 60% of the way through its lifetime reads f<sub>age</sub> = 0.60. That single fact is what broke the v4 bracket argument for the companion-signal threshold τ, and §9.4 re-derives τ because of it.</p>
+<h3>4.3 The security-level deficit — key strength</h3>
+<p>Key length is not linear in security: RSA-2048 is not &quot;twice as secure&quot; as RSA-1024. The correct scale is the effective number of bits of security, σ (National Institute of Standards and Technology, 2025):</p>
+<table>
+<tr><th>Key</th><th>Effective security σ (bits)</th></tr>
+<tr><td>RSA-1024</td><td>80</td></tr>
+<tr><td>RSA-2048</td><td>112</td></tr>
+<tr><td>RSA-3072</td><td>128</td></tr>
+<tr><td>ECDSA P-256</td><td>128</td></tr>
+</table>
+<p>Policy fixes two anchor points: σ<sub>min</sub> = 112 (minimum acceptable today) and σ<sub>fail</sub> = 80 (broken level). I want a map that reads 0 at the acceptable level and 1 at the broken level, rising linearly in between. The deficit below the minimum, normalised by the width of the danger zone, does exactly this:</p>
+<div class="box">
+<p>f<sub>key</sub>( σ) = clip( ( σ<sub>min</sub> − σ) / ( σ<sub>min</sub> − σ<sub>fail</sub>), 0, 1).</p>
+</div>
+<p><strong>Pin the denominator</strong> — it is the width of the interval from broken to acceptable: σ<sub>min</sub> − σ<sub>fail</sub> = 112 − 80 = 32. — so f<sub>key</sub>( σ) = clip((112 − σ)/32) <strong>Worked values</strong> for the three keys above: RSA-1024 ( σ = 80): f = (112 − 80)/32 = 32/32 = 1.00 ✓ (broken ⇒ maximal risk) RSA-2048 ( σ = 112): f = (112 − 112)/32 = 0/32 = 0.00 ✓ (exactly acceptable ⇒ no risk) P-256 ( σ = 128): f = (112 − 128)/32 = −16/32 = −0.50 → clip → 0.00 ✓ The lower clip protects the [0,1] contract — a strong key earns no &quot;credit&quot;, it simply reads 0. The upper clip caps anything weaker than the broken level at 1. (Weak-issuance evidence: Turan, Sen and Ergun, 2024.)</p>
+<h3>4.4 Ordinal maps — issuer trust, network class, key-usage compliance</h3>
+<p>Three features are categorical, not numeric. The mathematics forces only the order (a riskier category must map higher); the exact numeric placements are policy, chosen so the ladder sits correctly relative to the §9 floor triggers.</p>
+<div class="box">
+<p>f<sub>issuer</sub>: internal CA ↦ 0.00 | public CA ↦ 0.30 | unknown ↦ 1.00 f<sub>network</sub>: corporate ↦ 0.00 | VPN ↦ 0.20 | remote ↦ 0.40 | public ↦ 0.70 | Tor ↦ 1.00 f<sub>keyuse</sub>: approved ↦ 0.00 | mismatch ↦ 0.50 | violates critical extension ↦ 1.00</p>
+</div>
+<p>Two placements are load-bearing and worth checking against §9 now: <strong>Network.</strong> public = 0.70 sits above the network step-up trigger 0.60, so a request from a public network escalates on that signal alone; remote = 0.40 sits below 0.60, so it does not. The gap between them is deliberate. <strong>Issuer.</strong> There is a deliberate hole between 0.30 and 1.00 — no category maps into it. Therefore the only way to reach f<sub>issuer</sub> ≥ 0.5 is the <strong>unknown</strong> category. §9.4 relies on exactly this fact. (Issuer-strength evidence: Turan, Sen and Ergun, 2024; network perimeter erosion: Moubayed, Refaey and Shami, 2019; key-usage semantics: National Institute of Standards and Technology, 2020a.)</p>
+<h3>4.5 A graded share — device compliance</h3>
+<p>Endpoint posture arrives as a set of pass/fail checks from the EDR/MDM agent. The natural graded feature is the weighted share of checks failed:</p>
+<div class="box">
+<p>f<sub>device</sub> ∈ [0, 1] — 0 = fully compliant, 1 = fails every check.</p>
+</div>
+<p>Being already a fraction in [0,1], it needs no further normalisation. (§4.5)</p>
+<h3>4.6 Circular distance — time of day</h3>
+<p>The clock wraps: 23:00 and 01:00 are two hours apart, not twenty-two. So the distance from business hours must be measured around the circle. Business hours are 09:00–17:00. Define d(h) = 0 for any h inside business hours; otherwise d(h) is the shortest arc (mod 24) to the nearest business-hour edge. Normalise by 12 (the farthest two points on a 24-hour clock can be):</p>
+<div class="box">
+<p>f<sub>time</sub>(h) = clip( d(h) / 12, 0, 1).</p>
+</div>
+<p><strong>Worked value at 03:00.</strong> Two edges to consider — 09:00 ahead, 17:00 behind: distance to 09:00 = 9 − 3 = 6 hours — going forward distance to 17:00 = (24 − 17) + 3 = 7 + 3 = 10 hours — going backward round midnight d(03:00) = min(6, 10) = 6 — shortest arc f<sub>time</sub>(03:00) = 6 / 12 = 0.50. — normalise <strong>The attainable maximum.</strong> The point farthest from business hours is 01:00: to 09:00 = 8; to 17:00 = (24 − 17) + 1 = 8; d = min(8, 8) = 8 f<sub>time</sub>(01:00) = 8 / 12 = 2/3 ≈ 0.667. — so f<sub>time</sub> ∈ [0, 2/3]; the upper clip never engages. The normaliser stays 12 rather than the attainable 8, so the map&#x27;s meaning — &quot;fraction of the maximal possible arc on a 24-hour clock&quot; — survives any future change to the business window without renumbering.</p>
+<h3>4.7 Standardised deviation — behavioural drift</h3>
+<p>A user&#x27;s baseline behaviour is a vector with mean μ and covariance Σ. Plain Euclidean distance from μ is wrong here for two reasons: the coordinates have different units, and they are correlated. The <strong>Mahalanobis distance</strong> corrects both by measuring in units of the baseline&#x27;s own spread:</p>
+<div class="box">
+<p>d<sub>M</sub>(v)<sup>2</sup> = (v − μ)<sup>⊤</sup> Σ<sup>−1</sup> (v − μ)</p>
+</div>
+<p>Σ<sup>−1</sup> rescales each direction by its variance and rotates out the correlations, so d<sub>M</sub> = 2 means &quot;two standard deviations out&quot; no matter which direction you moved. Now squash the unbounded d<sub>M</sub> into [0, 1] with a shape that reads 0 at the baseline and approaches 1 far from it:</p>
+<div class="box">
+<p>f<sub>behav</sub><sup>raw</sup> = 1 − exp( − d<sub>M</sub><sup>2</sup> / 2).</p>
+</div>
+<p><strong>Check the two endpoints and monotonicity</strong>, writing u = d<sub>M</sub><sup>2</sup> ≥ 0: at baseline, d<sub>M</sub> = 0 ⇒ u = 0: f = 1 − e<sup>0</sup> = 1 − 1 = 0 ✓ far out, d<sub>M</sub> → ∞ ⇒ u → ∞: f = 1 − e<sup>−∞</sup> = 1 − 0 = 1 ✓ derivative: d/du [ 1 − e<sup>−u/2</sup>] = +½ e<sup>−u/2</sup> &gt; 0 for all u ✓ (strictly increasing) So the map is a valid, monotone normaliser: &quot;one minus the likelihood of being this far out under the baseline model.&quot; (Mahalanobis distance is classical — References, Part B; behavioural anomaly as a ZTA input: Syed et al., 2022; selective labelling of baselines: Settles, 2009.)</p>
+<h3>4.8 The revocation indicator — and the fail-visible decision</h3>
+<p>Revocation status from OCSP has three possible outcomes, and the design decision is what number to attach to the middle one:</p>
+<div class="box">
+<p>f<sub>revocation</sub> ∈ { 0, 0.5, 1} — 0 = good standing, 0.5 = responder answers &quot;unknown&quot;, 1 = revoked.</p>
+<table>
+<tr><th>Policy for &quot;unknown&quot;</th><th>Encoding</th><th>Verdict</th></tr>
+<tr><td>Silent soft-fail</td><td>f = 0</td><td>✗ precisely the behaviour §2.2.4 criticises: an unreachable responder becomes an invisible pass</td></tr>
+<tr><td>Fail-closed</td><td>f = 1</td><td>defensible, but makes availability hostage to responder uptime</td></tr>
+<tr><td>Fail-visible</td><td>f = 0.5</td><td>✓ adopted — the uncertainty registers without denying outright on an infrastructure hiccup</td></tr>
+</table>
+</div>
+<p><strong>What 0.5 contributes to the core</strong>, using the revocation weight w = 0.33 derived in §18: contribution = w × f = 0.33 × 0.5 = 0.165 — visible, but on its own below θ<sub>low</sub>= 0.30, so it challenges rather than denies So 0.5 is not a shrug; it is the deliberate middle policy, consistent with the dissertation&#x27;s critique of silent skipping. (Revocation mechanics: National Institute of Standards and Technology, 2020c.)</p>
+<h3>4.9 The replay indicator</h3>
+<p>Token-replay detection is binary by nature: f<sub>replay</sub> ∈ { 0, 1}. This feature carries no weight of its own — §8 derives exactly why, and folds it into the behavioural channel instead. (Replay as a dominant credential-centric pattern: Syed et al., 2022.)</p>
+<h3>4.10 The eleven maps on one page</h3>
+<table>
+<tr><th>#</th><th>Feature</th><th>Group</th><th>Map</th><th>Constants / note</th></tr>
+<tr><td>1</td><td>revocation_status</td><td>PKI</td><td>indicator {0, 0.5, 1}</td><td>0.5 = OCSP unknown (§4.8)</td></tr>
+<tr><td>2</td><td>cert_expiry</td><td>PKI</td><td>clip(1 − q/40)</td><td>qref = 40 h, solved (§4.1)</td></tr>
+<tr><td>3</td><td>issuer_trust</td><td>PKI</td><td>ordinal 0 / 0.30 / 1</td><td>order forced; values policy (§4.4)</td></tr>
+<tr><td>4</td><td>key_strength</td><td>PKI</td><td>clip((112 − σ)/32)</td><td>σ min=112, σ fail=80 (§4.3)</td></tr>
+<tr><td>5</td><td>key_usage_compliance</td><td>PKI</td><td>ordinal 0 / 0.50 / 1</td><td>(§4.4)</td></tr>
+<tr><td>6</td><td>cert_age</td><td>PKI</td><td>clip(t/T)</td><td>ratio to own lifetime (§4.2)</td></tr>
+<tr><td>7</td><td>device_compliance</td><td>ctx</td><td>failed-posture share ∈ [0,1]</td><td>(§4.5)</td></tr>
+<tr><td>8</td><td>network_class</td><td>ctx</td><td>ordinal 0 / 0.20 / 0.40 / 0.70 / 1</td><td>(§4.4)</td></tr>
+<tr><td>9</td><td>time_of_day</td><td>ctx</td><td>clip(d(h)/12)</td><td>attainable max 2/3 (§4.6)</td></tr>
+<tr><td>10</td><td>behavioural_deviation</td><td>ctx</td><td>1 − e−d²M/2</td><td>Mahalanobis dM (§4.7)</td></tr>
+<tr><td>11</td><td>token_replay</td><td>ctx</td><td>indicator {0, 1}</td><td>no weight — folded, §8</td></tr>
+</table>
+<p>Every map reads off kit a Zero-Trust deployment already runs — CA/OCSP, identity provider, EDR/MDM agent, gateway. No new sensors are required (Microsoft Learn, 2025; Keycloak, 2025; Divyabharathi and Cholli, 2020). The novelty is not in collecting these signals; it is in what happens to them next.</p>
+<h2>5. The aggregation axioms — writing down what security actually requires</h2>
+<p>Eleven normalised risks now exist, each in [0,1]. They must become one score. Let A: [0,1]<sup>n</sup> → ℝ be any candidate aggregator (n = 10; §8 folds replay in before this stage). The temptation is to reach immediately for a weighted sum. I resist it, and instead write down — as axioms — the properties any aggregator must have to survive a security review, an audit, and a regulator. Then §6 proves what those axioms force. This is the crucial move: the weighted sum is not assumed, it is derived.</p>
+<div class="box pink">
+<p><strong>A1 (Unanimity).</strong> A(c, c,…, c) = c for every c ∈ [0,1]. If every signal independently reports the same risk level c, the aggregate must be c. A scale that disagreed with unanimous inputs would be meaningless. <strong>A2 (Monotonicity).</strong> If f ≤ g coordinatewise, then A(f) ≤ A(g). More evidence of risk must never lower the assessed risk. This is the formal reading of Zero Trust&#x27;s &quot;always verify&quot; (National Institute of Standards and Technology, 2020a; Cloud Security Alliance, 2023). <strong>A3 (Continuity).</strong> A is continuous. A tiny change in one sensor reading cannot produce a discontinuous jump in the aggregate. Without this, a request infinitesimally worse than another could score wildly differently. <strong>A4 (Additive attribution).</strong> A(f) = Σ<sub>i</sub> φ<sub>i</sub>(f<sub>i</sub>) for some per-feature functions φ<sub>i</sub>. Each feature&#x27;s contribution must stand on its own, so the audit record can say why a decision was made. This is the axiom with legal force: ISO/IEC 27001 (ISO/IEC, 2013), NIST SP 800-53 (National Institute of Standards and Technology, 2020b) and GDPR Article 22 (European Parliament, 2016) all attach transparency expectations to automated access decisions. <strong>A5 (Increment additivity).</strong> φ<sub>i</sub>(a + b) = φ<sub>i</sub>(a) + φ<sub>i</sub>(b) whenever a, b, a+b ∈ [0,1]. Two increments of risk on the same feature add up. Without this, the order in which evidence arrived would change its weight — the same total risk could score differently depending on history.</p>
+<h3>5.1 Are the five axioms independent? — dropping each in turn</h3>
+<p>A set of axioms that forces a conclusion is only interesting if none of them is
+redundant: if A5 followed from A1–A4, then naming it separately would be padding, and
+Theorem 1 would be a weaker result than it looks. Independence is shown the standard
+way — for each axiom, exhibit an aggregator that satisfies the other four and fails
+that one, and observe that the conclusion of Theorem 1 fails with it. Five witnesses,
+one per axiom.</p>
+<table>
+<tr><th>Dropped</th><th>Witness satisfying the other four</th><th>What it does to the conclusion</th></tr>
+<tr><td>A1 unanimity</td><td>A(f) = ½ Σ w<sub>i</sub> f<sub>i</sub> with Σ w<sub>i</sub> = 1</td><td>Still additive, monotone, continuous and increment-additive; but A(c,…,c) = c/2. The form survives, the budget does not: the weights now sum to ½, and every threshold in §10 would mean something different. A1 is exactly what pins the budget to 1.</td></tr>
+<tr><td>A2 monotonicity</td><td>A(f) = Σ w<sub>i</sub> f<sub>i</sub> with w<sub>1</sub> = −0.2 and the rest adjusted to sum to 1</td><td>Satisfies A1, A3, A4, A5 — a negative coefficient is still linear and still additive in increments. But evidence of risk on feature 1 now <em>lowers</em> the score. A2 is what forces w<sub>i</sub> ≥ 0, and nothing else does.</td></tr>
+<tr><td>A3 continuity</td><td>φ(t) = t on the rationals, φ(t) = 0 on the irrationals, extended additively</td><td>This is a Hamel-basis pathology: it satisfies Cauchy's equation A5 exactly, and is additive per feature, so A1, A2 (on the rationals), A4 and A5 all hold in the relevant sense. It is not linear, is unbounded on every interval, and no audit could report it. A3 is what carries Step 3's rational result to Step 4's real one, and it is not decoration.</td></tr>
+<tr><td>A4 additive attribution</td><td>A(f) = max<sub>i</sub> f<sub>i</sub></td><td>Unanimous, monotone, continuous, and idempotent. But it does not decompose into per-feature terms, so no contribution vector exists and the audit envelope of Appendix B Step 3 cannot be written at all. A4 is the axiom with statutory force, and it is the one that excludes every non-additive aggregator in a single stroke.</td></tr>
+<tr><td>A5 increment additivity</td><td>A(f) = Σ w<sub>i</sub> f<sub>i</sub><sup>2</sup></td><td>Unanimous at c = 0 and c = 1 only — but take the closely related A(f) = Σ w<sub>i</sub> √f<sub>i</sub> normalised: it is monotone, continuous, additive across features, and unanimous. It is not linear in each feature, so the same total risk scores differently depending on how it accumulated. A5 is what makes φ linear rather than merely continuous and monotone.</td></tr>
+</table>
+<p>So no axiom is implied by the others, and each one is doing identifiable work:
+A1 fixes the budget, A2 fixes the sign, A3 fixes the domain of the linear law, A4
+fixes the shape of the decomposition, and A5 fixes the shape of each term. Theorem 1
+uses all five and would fail on the removal of any.</p>
+<p>One further observation, because it is the honest limit of the result. A1–A5 force
+the <em>form</em> Σ w<sub>i</sub> f<sub>i</sub>. They say nothing whatever about the
+<em>values</em> of the w<sub>i</sub> beyond non-negativity and the budget. Choosing
+those values is a separate act, carried out in §18 against constraints C1–C7 that
+come from policy rather than from mathematics. The document is careful throughout to
+keep the two apart: §6 derives, §18 chooses under constraint, and Appendix E marks
+which is which line by line.</p>
+</div>
+<h2>6. Theorem 1 — the axioms force the convex weighted sum</h2>
+<p><strong>Theorem 1.</strong> If A satisfies A1–A5, then there exist constants w<sub>1</sub>,…, w<sub>n</sub> with</p>
+<div class="box">
+<p>A(f) = Σ<sub>i</sub> w<sub>i</sub> f<sub>i</sub>, Σ<sub>i</sub> w<sub>i</sub> = 1, w<sub>i</sub> ≥ 0.</p>
+</div>
+<p>That is: the only aggregator meeting all five requirements is a convex weighted sum. <strong>Proof.</strong> Five steps. By A4 the aggregator already splits into a sum of per-feature functions φ<sub>i</sub>, so the whole task is to find the shape of a single φ. Drop the subscript and study φ: [0,1] → ℝ. <strong>Step 0 (reduce to one feature).</strong> By A4, A(f) = Σ<sub>i</sub> φ<sub>i</sub>(f<sub>i</sub>). If I can show each φ<sub>i</sub>(t) = w<sub>i</sub> t for a constant w<sub>i</sub>, the sum becomes Σ w<sub>i</sub> f<sub>i</sub> and I am done. So fix one i and write φ = φ<sub>i</sub>. <strong>Step 1 (value at zero).</strong> Put a = b = 0 in A5: φ (0 + 0) = φ (0) + φ (0) — A5 with a = b = 0 φ (0) = 2 φ (0) — left side is φ (0) 0 = φ (0). — subtract φ (0) from both sides <strong>Step 2 (integer multiples).</strong> Apply A5 repeatedly. For any u with the multiples staying in [0,1]: φ (2u) = φ (u + u) = φ (u) + φ (u) = 2 φ (u) — A5 once φ (3u) = φ (2u + u) = φ (2u) + φ (u) = 2 φ (u) + φ (u) = 3 φ (u) — A5 again, using the line above ⋮ φ (k u) = k φ (u) for every positive integer k with ku ≤ 1. — induction; this is Cauchy&#x27;s additive equation (Part B) <strong>Step 3 (rational points).</strong> First find φ at 1/q for a positive integer q. Put u = 1/q and k = q in the Step-2 result: φ ( q · (1/q)) = q · φ (1/q) — Step 2 with u = 1/q, k = q φ (1) = q · φ (1/q) — left side is φ (1) φ (1/q) = φ (1) / q. — divide both sides by q Now any rational p/q in [0,1], using Step 2 once more with u = 1/q and k = p: φ (p/q) = φ ( p · (1/q)) = p · φ (1/q) = p · φ (1)/q = (p/q) · φ (1). — substitute the previous line So on every rational r ∈ [0,1], φ (r) = r · φ (1). <strong>Step 4 (all reals, by continuity).</strong> The rationals are dense in [0,1]: every real r is a limit of rationals r<sub>k</sub> → r. By A3, φ is continuous, so φ (r) = lim φ (r<sub>k</sub>) = lim r<sub>k</sub> · φ (1) = r · φ (1). — continuity carries the linear law from ℚ to ℝ Write w:= φ (1). Then φ (t) = w t for all t ∈ [0,1]. Restoring the subscript: φ<sub>i</sub>(f<sub>i</sub>) = w<sub>i</sub> f<sub>i</sub>, hence A(f) = Σ<sub>i</sub> w<sub>i</sub> f<sub>i</sub>. <strong>Step 5 (the two constraints on the weights).</strong> Two axioms remain unused; each pins one property of the weights. Sum = 1. Apply A1 at c = 1: 1 = A(1, 1,…, 1) = Σ<sub>i</sub> w<sub>i</sub> · 1 = Σ<sub>i</sub> w<sub>i</sub>. — unanimity forces the budget to be 1 Non-negative. Let e<sub>j</sub> be the vector with 1 in slot j and 0 elsewhere. Compare e<sub>j</sub> ≥ 0 (the zero vector) coordinatewise: A(e<sub>j</sub>) ≥ A(0) — A2, monotonicity w<sub>j</sub> ≥ 0. — A(e<sub>j</sub>) = w<sub>j</sub>, and A(0) = Σ w<sub>i</sub>·0 = 0 ∎</p>
+<h3>6.2 Where each axiom entered — the proof, audited step by step</h3>
+<p>The proof above is five steps and uses five axioms, but not one per step. It is
+worth recording exactly where each one was consumed, because that is what shows the
+result is tight rather than over-assumed.</p>
+<table>
+<tr><th>Step</th><th>What it established</th><th>Axiom used</th><th>What fails without it</th></tr>
+<tr><td>0</td><td>A splits as Σ<sub>i</sub> φ<sub>i</sub>(f<sub>i</sub>), so one feature can be studied alone</td><td>A4</td><td>Nothing to study: the problem does not reduce to a single-variable one, and Cauchy's equation never becomes available.</td></tr>
+<tr><td>1</td><td>φ(0) = 0</td><td>A5 at a = b = 0</td><td>φ could carry an additive constant, and ten such constants would shift every score by a fixed amount unrelated to any evidence.</td></tr>
+<tr><td>2</td><td>φ(ku) = k φ(u) for integer k</td><td>A5 repeatedly, then induction</td><td>The scaling law is confined to a single point; no structure propagates.</td></tr>
+<tr><td>3</td><td>φ(r) = r φ(1) for every rational r ∈ [0,1]</td><td>Step 2 twice, at u = 1/q then u = 1/q with k = p</td><td>The law holds only at integer multiples of a fixed step, which is not a function on an interval.</td></tr>
+<tr><td>4</td><td>φ(t) = w t for every real t ∈ [0,1]</td><td>A3</td><td>The Hamel-basis witness of §5.1 satisfies everything else and is nowhere linear. This step is exactly where continuity is spent.</td></tr>
+<tr><td>5a</td><td>Σ w<sub>i</sub> = 1</td><td>A1 at c = 1</td><td>The budget is free, and the thresholds of §10 lose their meaning.</td></tr>
+<tr><td>5b</td><td>w<sub>i</sub> ≥ 0</td><td>A2 against the unit vectors e<sub>j</sub></td><td>Negative weights are admissible and P3's monotonicity fails.</td></tr>
+</table>
+<p>Note that A5 is used twice (Steps 1 and 2) and A3 once, at the single point where
+the argument crosses from ℚ to ℝ. That crossing is the whole of Step 4 and is the
+reason A3 appears in the axiom list at all — without it the theorem is false, and
+§5.1 exhibits the counterexample.</p>
+<h3>6.3 What is being claimed, stated narrowly</h3>
+<p>Theorem 1 is a claim about aggregators satisfying five named conditions on the
+domain [0,1]<sup>n</sup>. It is not a claim that weighted sums are the best way to
+score risk in general, nor that other approaches are wrong. It says: <em>if</em> a
+system must satisfy these five requirements — and §5 argues each is imposed by a
+reviewer, an auditor or a regulator rather than chosen — <em>then</em> the weighted
+sum is not one option among several, it is the only one. Every alternative in the
+table of §6.1 is excluded by name, and the axiom it breaks is identified. That is a
+narrower claim than "linear models are interpretable", and a stronger one.</p>
+<h3>6.1 What the theorem buys, and what every alternative gives up</h3>
+<p>The theorem does not say the weighted sum is nice; it says it is forced. Any other aggregator must break one of the five named requirements:</p>
+<table>
+<tr><th>Candidate aggregator</th><th>First axiom it breaks</th><th>What goes wrong in practice</th></tr>
+<tr><td></td><td></td><td></td></tr>
+<tr><td></td><td></td><td></td></tr>
+</table>
+<table>
+<tr><th></th><th></th><th></th></tr>
+<tr><td>Product ∏ f wi i</td><td>A5 — increments multiply, not add</td><td>a single zero feature annihilates every other; contributions are not separable, so no audit trail</td></tr>
+<tr><td>Maximum maxi fi</td><td>A5 (and A4 in spirit)</td><td>cannot express the accumulation of several small risks — three amber signals read the same as one</td></tr>
+<tr><td>Deep model / kernel machine</td><td>A4 outright</td><td>the audit record cannot say why; direct GDPR Art. 22 exposure (European Parliament, 2016)</td></tr>
+</table>
+<p>So the interpretability the thesis claims (Hand and Yu, 2001) is not a design preference — it is a logical consequence of requirements a regulator already imposes.</p>
+<h2>7. The linear core and its three working properties</h2>
+<p>Instantiate Theorem 1 on the ten weighted features (replay is folded in first — §8):</p>
+<div class="box">
+<p>S<sub>lin</sub>(x) = Σ<sup>10</sup><sub>i=1</sub> w<sub>i</sub> f<sub>i</sub>(x<sub>i</sub>), Σ w<sub>i</sub> = 1, w<sub>i</sub> ≥ 0.</p>
+</div>
+<p>Three properties of this core are proved now; each is used later. <strong>P2 (Bounded — the score lives in [0,1]).</strong> Claim: min<sub>i</sub> f<sub>i</sub> ≤ S<sub>lin</sub> ≤ max<sub>i</sub> f<sub>i</sub>. let m = min<sub>i</sub> f<sub>i</sub> and M = max<sub>i</sub> f<sub>i</sub>, so m ≤ f<sub>i</sub> ≤ M for every i multiply through by w<sub>i</sub> ≥ 0 (direction preserved): w<sub>i</sub> m ≤ w<sub>i</sub> f<sub>i</sub> ≤ w<sub>i</sub> M sum over i: ( Σ w<sub>i</sub>) m ≤ Σ w<sub>i</sub> f<sub>i</sub> ≤ ( Σ w<sub>i</sub>) M use Σ w<sub>i</sub> = 1: m ≤ S<sub>lin</sub> ≤ M. — and since each f<sub>i</sub> ∈ [0,1], so is S<sub>lin</sub> ∎ P3 (Monotone — the weight is the sensitivity dial). Differentiate the core with respect to one feature: ∂S<sub>lin</sub> / ∂f<sub>i</sub> = ∂/∂f<sub>i</sub> [ Σ<sub>j</sub> w<sub>j</sub> f<sub>j</sub>] = w<sub>i</sub> ≥ 0. — every other term is constant in f<sub>i</sub> So raising any feature can only raise the score — Axiom A2 realised — and the rate at which it does so is exactly w<sub>i</sub>, the number printed in Table 4.2. <strong>∎</strong> <strong>P4 (1-Lipschitz — a bounded response to sensor error).</strong> Claim: |S<sub>lin</sub>(f) − S<sub>lin</sub>(g)| ≤ ‖ f − g ‖<sub>∞</sub>, where ‖ · ‖<sub>∞</sub> is the largest coordinatewise gap. |S<sub>lin</sub>(f) − S<sub>lin</sub>(g)| = | Σ w<sub>i</sub>(f<sub>i</sub> − g<sub>i</sub>) | — definition ≤ Σ w<sub>i</sub> |f<sub>i</sub> − g<sub>i</sub>| — triangle inequality; w<sub>i</sub>≥ 0 ≤ Σ w<sub>i</sub> · D, where D = max<sub>i</sub>|f<sub>i</sub> − g<sub>i</sub>| = ‖ f − g ‖<sub>∞</sub> — replace each gap by the largest = ( Σ w<sub>i</sub>) · D = 1 · D = D. — Σ w<sub>i</sub>= 1 ∎ <strong>What P4 means, both ways.</strong> A single sensor wrong by δ shifts the score by at most w<sub>i</sub>δ — for key strength (w = 0.06) even a total misreading moves S<sub>lin</sub> by only 0.06. But the same bound is a limitation: revocation at w = 0.33 can never push the core past 0.33 on its own. Robustness and responsiveness are in structural tension inside any convex sum — and §11 proves that tension is unavoidable, which is exactly why the second stage (§9) has to exist.</p>
+<h2>8. Folding replay into behaviour — why max, derived against its rivals</h2>
+<p>Replay is the eleventh feature, but it is not an independent risk dimension — a replayed token is a behavioural anomaly of the most certain kind. Giving it its own weight would double-count the behavioural channel. So fold it into behaviour before the weighted sum:</p>
+<div class="box">
+<p>f<sub>behav</sub> = combine( f<sub>behav</sub><sup>raw</sup>, f<sub>replay</sub>).</p>
+</div>
+<p><strong>Which &quot;combine&quot;?</strong> The operation must behave like a logical OR on [0,1] — a &quot;t-conorm.&quot; Test the three standard candidates against four requirements, filling the truth of each cell:</p>
+<table>
+<tr><th>Requirement</th><th>a + b</th><th>a + b − ab</th><th>max(a, b)</th></tr>
+<tr><td>Stays in [0,1]</td><td>✗ e.g. 0.7 + 0.6 = 1.3</td><td>✓</td><td>✓</td></tr>
+<tr><td>Monotone in both arguments</td><td>✓</td><td>✓</td><td>✓</td></tr>
+<tr><td>Idempotent: c ⊕ c = c</td><td>✗ gives 2c</td><td>✗ gives 2c − c² &gt; c</td><td>✓ max(c,c) = c</td></tr>
+<tr><td>Inert when replay absent (freplay = 0)</td><td>✓</td><td>✓</td><td>✓</td></tr>
+</table>
+<p>Only <strong>max</strong> passes all four: the plain sum breaks the domain, and probabilistic OR (a + b − ab) manufactures risk out of mere agreement (two identical amber signals should stay amber, not climb). So</p>
+<div class="box">
+<p>f<sub>behav</sub> = max( f<sub>behav</sub><sup>raw</sup>, f<sub>replay</sub>).</p>
+</div>
+<p><strong>P5 (max is the most cautious admissible OR).</strong> Among all t-conorms, max is pointwise the smallest (Klement, Mesiar &amp; Pap, 2000 — Part B): every admissible OR ⊕ satisfies a ⊕ b ≥ max(a, b). So choosing max means a request showing both drift and replay scores the worse of the two, never an inflated blend — the most conservative choice that still passes every requirement. <strong>Consequence used in §9 and §24.</strong> A confirmed replay sets f<sub>replay</sub> = 1, so f<sub>behav</sub> = max( f<sub>behav</sub><sup>raw</sup>, 1) = 1 regardless of the drift value. — replay always saturates the behavioural channel The floor table (§9.4) then makes that saturation decisive. (National Institute of Standards and Technology, 2025; Bradatsch et al., 2023.)</p>
+<h2>9. The override floors — the second stage</h2>
+<h3>9.1 The operator</h3>
+<p>§11 will prove the linear core is structurally incapable of expressing &quot;this one condition is decisive on its own.&quot; The repair is a second stage that can only raise the score, never lower it. For K floor rules, each a predicate c<sub>k</sub> with a floor value φ<sub>k</sub> ∈ [0,1]:</p>
+<div class="box">
+<p>Φ (x) = max{ φ<sub>k</sub>: predicate c<sub>k</sub> fires on x}, and Φ (x) = 0 if none fire. S(x) = clip( max( S<sub>lin</sub>(x), Φ (x)), 0, 1).</p>
+</div>
+<p>The outer max lifts the score to the floor when a dangerous condition is present, but can never pull down a score the weighted core has honestly produced.</p>
+<h3>9.2 The structural assumption, made explicit</h3>
+<p>Every predicate has the form f<sub>i</sub>(x) ≥ t<sub>i</sub> — a single feature crossing a threshold. Such a region is <strong>upward-closed</strong>: if x satisfies it and y ≥ x coordinatewise, then f<sub>i</sub>(y) ≥ f<sub>i</sub>(x) — y ≥ x and f<sub>i</sub>is monotone (§4 orientation) f<sub>i</sub>(x) ≥ t<sub>i</sub> — x fired the predicate ∴ f<sub>i</sub>(y) ≥ t<sub>i</sub>, so y fires it too. — transitivity So raising any coordinate can make a predicate start firing, never stop. This makes Φ monotone — the fact Theorem 2(ii) consumes.</p>
+<h3>9.3 Theorem 2 — the floors are safe</h3>
+<table>
+<tr><th>Theorem 2. The composite S(x) = clip(max(S , Φ), 0, 1) satisfies: lin (i) S ∈ [0,1]; (ii) S is monotone; (iii) S ≥ S ; (iv) S = S whenever no floor fires. lin lin</th></tr>
+<tr><td></td></tr>
+</table>
+<p><strong>Proof</strong>, part by part. (i) Range. S<sub>lin</sub> ∈ [0,1] by P2, and each φ<sub>k</sub> ∈ [0,1] by construction, so Φ ∈ [0,1]. Then max(S<sub>lin</sub>, Φ) ∈ [0,1], and clip(·,0,1) leaves a value already in [0,1] unchanged. ∴ S ∈ [0,1]. ✓ (ii) Monotone. Take f ≤ g coordinatewise. S<sub>lin</sub>(f) ≤ S<sub>lin</sub>(g) by P3; and Φ (f) ≤ Φ (g) because every predicate firing on f also fires on g (§9.2). max of two things each of which grew cannot shrink: max(S<sub>lin</sub>(f), Φ (f)) ≤ max(S<sub>lin</sub>(g), Φ (g)). clip is monotone, so S(f) ≤ S(g). ✓ (iii) Never below the core. max(u, v) ≥ u always, so max(S<sub>lin</sub>, Φ) ≥ S<sub>lin</sub>; and since S<sub>lin</sub> ∈ [0,1], clip does not touch it. ∴ S ≥ S<sub>lin</sub>. ✓ (iv) Inert when quiet. If no predicate fires, Φ = 0, so max(S<sub>lin</sub>, 0) = S<sub>lin</sub> (as S<sub>lin</sub> ≥ 0). ∴ S = S<sub>lin</sub>. ✓ ∎ Property (iii) is the <strong>monotone-safety guarantee</strong>: adding evidence of risk never lowers assessed risk — the mathematical form of &quot;always verify&quot; (National Institute of Standards and Technology, 2020a). Property (iv) is the <strong>transparency</strong> <strong>guarantee</strong>: on nominal traffic the score is exactly the auditable weighted sum, with no hidden floor in play.</p>
+<h3>9.4 The floor table — nine rules, and the constant τ re-bracketed</h3>
+<p>Expressed through θ<sub>low</sub> = 0.30 and θ<sub>high</sub> = 0.65 (derived in §10 and §19) with offset ε = 0.01:</p>
+<table>
+<tr><th>Condition (on the normalised feature)</th><th>Floor φ</th><th>Effect</th></tr>
+<tr><td>frevocation ≥ 1.0</td><td>θ high + ε = 0.66</td><td>Deny</td></tr>
+<tr><td>fkeyuse ≥ 1.0</td><td>θ high + ε = 0.66</td><td>Deny</td></tr>
+<tr><td>fexpiry ≥ 1.0 (new in v5)</td><td>θ high + ε = 0.66</td><td>Deny</td></tr>
+<tr><td>fbehav ≥ 0.95 (includes confirmed replay, §8)</td><td>θ low + ε = 0.31</td><td>Step-up</td></tr>
+<tr><td>fdevice ≥ 0.7</td><td>θ low + ε = 0.31</td><td>Step-up</td></tr>
+<tr><td>fexpiry ≥ 0.4</td><td>θ low + ε = 0.31</td><td>Step-up</td></tr>
+<tr><td>fnetwork ≥ 0.6</td><td>θ low + ε = 0.31</td><td>Step-up</td></tr>
+<tr><td>fkey ≥ 0.5</td><td>θ low + ε = 0.31</td><td>Step-up</td></tr>
+<tr><td>fissuer ≥ 0.5 ∧ ∃ j ≠ issuer : fj ≥ τ, τ = 0.4</td><td>θ low + ε = 0.31</td><td>Step-up</td></tr>
+</table>
+<p><strong>The expiry pair.</strong> Expiry carries two floors: step-up at f ≥ 0.4 (24 h left) and deny at f = 1.0 (expired). Both are single-feature thresholds, so §9.2 is untouched; because Φ is a max, a request tripping both simply takes the larger. The semantics are the point: an expired certificate is not a credential that needs a second factor — it has ceased to be a credential. <strong>Re-deriving τ (v5; qualified v6).</strong> The issuer conjunction reads: an unknown issuer (f<sub>issuer</sub> ≥ 0.5, reachable only by the &quot;unknown&quot; category — §4.4) together with any other elevated signal f<sub>j</sub> ≥ τ. Two brackets pin τ: Upper bracket (sound). τ ≤ 0.40 — the smallest single-feature step-up trigger in the table. If τ were larger, the conjunction could fire on a companion signal no single-feature rule would escalate — inventing risk. Lower bracket (policy anchor, NOT a derivation). τ ≥ 0.40 — the network ladder&#x27;s remote rung, the smallest policy-recognised &quot;departure from normal.&quot; the two brackets meet: 0.40 ≤ τ ≤ 0.40 ⟹ τ = 0.40. But they meet only because two independent policy constants — the expiry trigger 0.4 and the network remote rung 0.40 — happen to coincide. The pin is policy-anchored, not a theorem, and (unlike v4) this page says so.</p>
+<div class="box green">
+<p><strong>Verification note.</strong> These values are asserted against <code>config/risk_config.yaml</code> by the test suite (Appendix C). <code>TauIsPinned</code> (ConfigInvariantTests.cs:31) asserts τ = 0.40 exactly; <code>TauLowerBracketIsAPolicyAnchor</code> (ConfigInvariantTests.cs:63) records the lower bracket as the network ladder&#x27;s remote rung and marks it a policy anchor rather than a derivation; <code>test_tau_is_pinned_at_the_most_conservative_admissible_value</code> (test_invariants.py:116) asserts the same against the Python engine. f<sub>issuer</sub> ≥ 0.5 is confirmed unreachable for internal and public-CA issuers. <strong>O3 is met.</strong></p>
+</div>
+<p><strong>A confirmed replay, closing the earlier thread.</strong> From §8, f<sub>replay</sub> = 1 ⟹ f<sub>behav</sub> = 1 ≥ 0.95, so the behavioural step-up floor fires — replay always escalates, exactly as the token_replay scenario of Chapter 3 expects.</p>
+<h2>10. The thresholds and the offset — deriving θ<sub>low</sub>, θ<sub>high</sub>, ε</h2>
+<p>The decision rule bands the composite score:</p>
+<div class="box">
+<p>δ (x) = Allow if S ≤ θ<sub>low</sub>; Step-up if θ<sub>low</sub> &lt; S ≤ θ<sub>high</sub>; Deny if S &gt; θ<sub>high</sub>.</p>
+</div>
+<p>Four requirements must all hold for the floors and the bands to mesh. Each is a one-line inequality; I derive the constraint on ε from each, then intersect them. R1 — a Deny floor must deny even when the core is silent. worst case S<sub>lin</sub> = 0, so S = max(0, φ<sub>D</sub>) = φ<sub>D</sub>; need φ<sub>D</sub> &gt; θ<sub>high</sub> with φ<sub>D</sub> = θ<sub>high</sub> + ε: θ<sub>high</sub> + ε &gt; θ<sub>high</sub> ⟺ ε &gt; 0. — constraint: ε &gt; 0 R2 — a Step-up floor must leave the Allow band (same worst case). φ<sub>S</sub> = θ<sub>low</sub> + ε &gt; θ<sub>low</sub> ⟺ ε &gt; 0. — constraint: ε &gt; 0 R3 — a Step-up floor must NOT, by itself, manufacture a Deny. φ<sub>S</sub> = θ<sub>low</sub> + ε ≤ θ<sub>high</sub> ⟺ ε ≤ θ<sub>high</sub> − θ<sub>low</sub>. — constraint: ε ≤ θ<sub>high</sub>− θ<sub>low</sub> R4 — every score stays in [0,1] (the P2 contract). largest possible floor is θ<sub>high</sub> + ε ≤ 1 ⟺ ε ≤ 1 − θ<sub>high</sub>. — constraint: ε ≤ 1 − θ<sub>high</sub> Intersect the four constraints: 0 &lt; ε ≤ min( θ<sub>high</sub> − θ<sub>low</sub>, 1 − θ<sub>high</sub>). substitute θ<sub>low</sub> = 0.30, θ<sub>high</sub> = 0.65 (both derived in §19): θ<sub>high</sub> − θ<sub>low</sub> = 0.65 − 0.30 = 0.35; 1 − θ<sub>high</sub> = 1 − 0.65 = 0.35 ∴ 0 &lt; ε ≤ min(0.35, 0.35) = 0.35. <strong>Choose and check.</strong> Take ε = 0.01 — well inside the window (by a factor of 35). Then: φ<sub>D</sub> = θ<sub>high</sub> + ε = 0.65 + 0.01 = 0.66; check 0.66 &gt; 0.65 ✓ (lands in Deny) φ<sub>S</sub> = θ<sub>low</sub> + ε = 0.30 + 0.01 = 0.31; check 0.30 &lt; 0.31 ≤ 0.65 ✓ (lands in Step-up) (Risk-criteria framing: ISO, 2018; ISO/IEC, 2011; step-up across ZTA deployments: Sreelatha and Yelsangiker, 2024; Joshi, 2024.)</p>
+<h2>11. Theorem 3 — why the floors are NECESSARY, not decorative</h2>
+<p><strong>Theorem 3.</strong> With the weight vector of Table 4.2 and the thresholds of §10: (i) max<sub>j</sub> w<sub>j</sub> = 0.33 &lt; 0.65 = θ<sub>high</sub> — no single feature can Deny alone through the core; (ii) w<sub>j</sub> &gt; θ<sub>low</sub> = 0.30 only for j = revocation (w = 0.33) — only revocation can even escape Allow through the core alone. <strong>Proof.</strong> Consider a request with one feature maxed and everything else clean: f<sub>j</sub> = 1, f<sub>i</sub> = 0 for i ≠ j. Then S<sub>lin</sub> = Σ<sub>i</sub> w<sub>i</sub> f<sub>i</sub> = w<sub>j</sub> · 1 + Σ<sub>i≠j</sub> w<sub>i</sub> · 0 = w<sub>j</sub>. — a single maxed feature contributes exactly its weight the largest weight is w<sub>rev</sub> = 0.33; since 0.33 &lt; 0.65 = θ<sub>high</sub>, no single feature reaches Deny ⟹ (i) the second-largest weight is 0.17 ≤ 0.30 = θ<sub>low</sub>; only 0.33 &gt; 0.30, and only revocation has it ⟹ (ii) ∎ <strong>What this looks like without floors</strong> — three single-signal attacks the core alone waves through:</p>
+<table>
+<tr><th>Request (one bad signal, all else clean)</th><th>Core Slin</th><th>Verdict, core alone</th></tr>
+<tr><td>RSA-1024 key (fkey = 1)</td><td>0.06</td><td>ALLOWED — a policy violation waved through</td></tr>
+<tr><td>Certificate fully expired (fexpiry = 1)</td><td>0.17</td><td>ALLOWED</td></tr>
+<tr><td>Device fails every posture check (fdevice = 1)</td><td>0.12</td><td>ALLOWED</td></tr>
+</table>
+<p>With floors on: rows 1 and 3 fire step-up floors; row 2 fires the expiry Deny floor. <strong>Could re-weighting fix it instead of</strong> <strong>floors?</strong> No — and the reason is worth spelling out: to Deny a weak key alone would need w<sub>key</sub> &gt; θ<sub>high</sub> = 0.65 (a) that asserts a weak key is more serious than a revoked certificate (w<sub>rev</sub> = 0.33) — wrong semantics; (b) Σ w<sub>i</sub> = 1 forces the other nine weights to shrink to fit, distorting every other trade-off. The same argument kills every single-feature promotion.</p>
+
+<p><strong>P19 (the promotion is not merely undesirable &#8212; it is impossible).</strong> The two objections above are judgements, about semantics and about distortion. A counting argument settles it without appeal to either. For the core alone to Deny when only feature <em>j</em> is maxed, S<sub>lin</sub> = w<sub>j</sub> must exceed &#952;<sub>high</sub>. The floor table carries <strong>three</strong> Deny rules &#8212; revocation, key-usage and full expiry (&#167;9.4) &#8212; so three separate weights would each have to exceed &#952;<sub>high</sub>:</p>
+
+<div class="eq">w<sub>rev</sub> + w<sub>keyuse</sub> + w<sub>expiry</sub> &gt; 3 &#215; 0.65 = 1.95</div>
+
+<p>But A1 forces &#931; w<sub>i</sub> = 1 exactly (Theorem 1, Step 5) with every w<sub>i</sub> &#8805; 0, so no three of them can sum past 1, let alone 1.95. <strong>No convex vector exists</strong> &#8212; not a badly chosen one, none. Stated generally: a convex core can give single-feature Deny power to at most &#8970;1 / &#952;<sub>high</sub>&#8971; features, which here is <strong>one</strong>, while the policy requires three. The six Step-up floors would demand a further 6 &#215; 0.31 of a budget that is already spent.</p>
+<h3>11.1 The capacity bound, stated and proved in general</h3>
+<p>P19 was argued at the three Deny rules this policy happens to carry. The
+underlying fact is general, and stating it generally makes clear that nothing about
+the argument depends on the number three, on these particular features, or on this
+weight vector.</p>
+<div class="box">
+<p><strong>P19′ (capacity of a convex core).</strong> Let A(f) = Σ<sub>i</sub> w<sub>i</sub> f<sub>i</sub> with w<sub>i</sub> ≥ 0 and Σ<sub>i</sub> w<sub>i</sub> = 1, and let θ ∈ (0, 1] be any threshold. Call feature j <em>decisive at θ</em> if maxing j alone carries the score past θ. Then the number of decisive features is at most ⌊1/θ⌋.</p>
+</div>
+<p><strong>Proof.</strong> Let D = { j : feature j is decisive at θ }. Fix j ∈ D. By
+P3, maxing feature j alone gives A(e<sub>j</sub>) = w<sub>j</sub>, so decisiveness
+means exactly w<sub>j</sub> &gt; θ. Sum that inequality over D:</p>
+<p>Σ<sub>j∈D</sub> w<sub>j</sub> &gt; |D| · θ — adding |D| copies of w<sub>j</sub> &gt; θ</p>
+<p>Σ<sub>j∈D</sub> w<sub>j</sub> ≤ Σ<sub>i</sub> w<sub>i</sub> = 1 — the omitted terms are w<sub>i</sub> ≥ 0, and A1 fixes the total</p>
+<p>Chaining the two: |D| · θ &lt; 1, hence |D| &lt; 1/θ, and since |D| is an integer,
+|D| ≤ ⌈1/θ⌉ − 1 ≤ ⌊1/θ⌋. ∎</p>
+<p><strong>Substituting this policy's numbers.</strong> With θ = θ<sub>high</sub> =
+0.65, the bound is ⌊1/0.65⌋ = ⌊1.538…⌋ = 1. The floor table requires three features
+to be decisive at Deny. Since 3 &gt; 1, no convex weight vector can do it — and the
+proof used nothing about which features they are, so no re-ordering, re-weighting or
+re-normalisation escapes it.</p>
+<p><strong>Why the bound is tight, and what that means.</strong> The bound is
+attained: putting w<sub>1</sub> = 1 and the rest 0 makes exactly one feature decisive
+at any θ ≤ 1, so ⌊1/θ⌋ = 1 is reached. But that vector is the degenerate one that
+ignores ten of the eleven signals — the model would consist of a single feature. So
+the capacity is not merely small, it is only reachable by abandoning aggregation
+altogether. A core that genuinely combines evidence has strictly less.</p>
+<p><strong>The same argument at the Step-up boundary.</strong> Applying P19′ with
+θ = θ<sub>low</sub> = 0.30 gives ⌊1/0.30⌋ = 3: at most three features can escape the
+Allow band on their own through the core. The floor table names six Step-up rules.
+So the shortfall is not confined to the Deny rules — it recurs, less severely, one
+band down, and §12's running total is the same fact counted from the other end.</p>
+<p><strong>What the two stages each buy.</strong> The bound says a convex core cannot
+be made decisive without ceasing to aggregate. The override layer supplies
+decisiveness while Theorem 2 guarantees it can only ever raise a score. Neither stage
+can be removed: drop the core and graded accumulation disappears, along with the
+whole of §17.4, where several mid-level signals combine into an escalation no single
+rule would have produced; drop the floors and §17.2, §17.3 and §17.3a are all waved
+through. The architecture is two-stage because the mathematics leaves no third
+option.</p>
+
+<p>Hence two stages are mathematically necessary: a convex core for graded accumulation, and an override layer for decisive single conditions. The floors are not a patch &#8212; they are the only way to have both properties at once.</p>
+
+<p> (National Institute of Standards and Technology, 2020c; Turan, Sen and Ergun, 2024; Bradatsch et al., 2023.)</p>
+<h2>12. Counting — how much evidence does each verdict cost?</h2>
+<p>Read the weights in criticality order and keep a running total:</p>
+<table>
+<tr><th>#</th><th>Feature</th><th>wi</th><th>Running total</th></tr>
+<tr><td>1</td><td>revocation_status</td><td>0.33</td><td>0.33</td></tr>
+<tr><td>2</td><td>cert_expiry</td><td>0.17</td><td>0.50</td></tr>
+<tr><td>3</td><td>device_compliance</td><td>0.12</td><td>0.62</td></tr>
+<tr><td>4</td><td>behavioural_deviation</td><td>0.08</td><td>0.70 ← first total to pass θ high = 0.65</td></tr>
+<tr><td>5</td><td>issuer_trust</td><td>0.07</td><td>0.77</td></tr>
+<tr><td>6</td><td>network_class</td><td>0.07</td><td>0.84</td></tr>
+<tr><td>7</td><td>key_strength</td><td>0.06</td><td>0.90</td></tr>
+<tr><td>8</td><td>key_usage_compliance</td><td>0.06</td><td>0.96</td></tr>
+<tr><td>9</td><td>cert_age</td><td>0.02</td><td>0.98</td></tr>
+<tr><td>10</td><td>time_of_day</td><td>0.02</td><td>1.00 ← Σ wi = 1 ✓</td></tr>
+</table>
+<p>How many maxed features to force a Deny through the core? Accumulate the largest weights until the total first exceeds θ<sub>high</sub> = 0.65: 0.33 + 0.17 + 0.12 = 0.62 ≤ 0.65 — three is not enough 0.62 + 0.08 = 0.70 &gt; 0.65 — four suffices; so m = 4 <strong>And to reach Step-up without revocation at all?</strong> Accumulate the largest non-revocation weights until the total first exceeds θ<sub>low</sub> = 0.30: 0.17 + 0.12 = 0.29 ≤ 0.30 — two is not enough, by one hundredth 0.29 + 0.08 = 0.37 &gt; 0.30 — three suffices Example 4 (§17.4) is built to sit exactly in this accumulation region — several mid-level signals, no single floor tripped, pushed over θ<sub>low</sub> by the weighted core alone. (Sandhu et al., 1996; Wang et al., 2025; Arunarani et al., 2023; BCS, 2024.)</p>
+<h2>13. Theorem 4 — the surprise: Naïve Bayes is the SAME model</h2>
+<p>Chapter 6 compares the designed model against Gaussian Naïve Bayes on the same features. The comparison is far stronger than &quot;our score beat their score&quot; — the two are provably the same family of function. This section proves it, deriving the classifier from Bayes&#x27; rule step by step.</p>
+<h3>13.1 From Bayes to a log-odds sum</h3>
+<p>Start from the posterior odds between two classes and take logs. Under the naïve (conditional-independence) assumption the joint likelihood factorises across features: P(C=1 | f) / P(C=0 | f) = [ P(C=1) / P(C=0)] · ∏<sub>i</sub> [ P(f<sub>i</sub>|C=1) / P(f<sub>i</sub>|C=0)] — Bayes + independence take log of both sides (turns the product into a sum): L(f):= log[P(C=1|f)/P(C=0|f)] = log[P(C=1)/P(C=0)] + Σ<sub>i</sub> λ<sub>i</sub>(f<sub>i</sub>), where λ<sub>i</sub>(f<sub>i</sub>) = log[ P(f<sub>i</sub>|C=1) / P(f<sub>i</sub>|C=0)]. — per-feature log-likelihood ratio The leading term λ<sub>0</sub>:= log[P(C=1)/P(C=0)] is the <strong>class prior</strong> — a constant added to every score, before a single feature is read. §23.4 shows this one term decides the comparator&#x27;s entire measured accuracy.</p>
+<h3>13.2 The Gaussian likelihoods, subtracted longhand</h3>
+<p>Assume each class-conditional is Gaussian with a variance σ<sub>i</sub><sup>2</sup> shared across the two classes (means may differ):</p>
+<div class="box">
+<p>P(f<sub>i</sub> | C=k) = (1 / √(2π σ<sub>i</sub><sup>2</sup>)) · exp( − (f<sub>i</sub> − μ<sub>ik</sub>)<sup>2</sup> / (2 σ<sub>i</sub><sup>2</sup>))</p>
+</div>
+<p>Form λ<sub>i</sub> = log P(f<sub>i</sub>|C=1) − log P(f<sub>i</sub>|C=0). The log of the normalising constant 1/√(2π σ<sub>i</sub><sup>2</sup>) is identical in both classes (shared variance) and cancels — which is precisely why shared variance is required: λ<sub>i</sub> = [ −(f<sub>i</sub> − μ<sub>i1</sub>)<sup>2</sup> / (2 σ<sub>i</sub><sup>2</sup>)] − [ −(f<sub>i</sub> − μ<sub>i0</sub>)<sup>2</sup> / (2 σ<sub>i</sub><sup>2</sup>)] — logs of the exponentials; constants cancelled = [ (f<sub>i</sub> − μ<sub>i0</sub>)<sup>2</sup> − (f<sub>i</sub> − μ<sub>i1</sub>)<sup>2</sup>] / (2 σ<sub>i</sub><sup>2</sup>). — common denominator, signs tidied Now expand the two squares. Watch the f<sub>i</sub><sup>2</sup> terms — they are identical in both, and their cancellation is the entire trick: (f<sub>i</sub> − μ<sub>i0</sub>)<sup>2</sup> = f<sub>i</sub><sup>2</sup> − 2 μ<sub>i0</sub>f<sub>i</sub> + μ<sub>i0</sub><sup>2</sup> (f<sub>i</sub> − μ<sub>i1</sub>)<sup>2</sup> = f<sub>i</sub><sup>2</sup> − 2 μ<sub>i1</sub>f<sub>i</sub> + μ<sub>i1</sub><sup>2</sup> subtract: (f<sub>i</sub>− μ<sub>i0</sub>)<sup>2</sup> − (f<sub>i</sub>− μ<sub>i1</sub>)<sup>2</sup> = (−2 μ<sub>i0</sub> + 2 μ<sub>i1</sub>) f<sub>i</sub> + ( μ<sub>i0</sub><sup>2</sup> − μ<sub>i1</sub><sup>2</sup>) — f<sub>i</sub><sup>2</sup>cancels ✓ = 2( μ<sub>i1</sub> − μ<sub>i0</sub>) f<sub>i</sub> + ( μ<sub>i0</sub><sup>2</sup> − μ<sub>i1</sub><sup>2</sup>). Divide by 2 σ<sub>i</sub><sup>2</sup>: λ<sub>i</sub> = f<sub>i</sub> · ( μ<sub>i1</sub> − μ<sub>i0</sub>)/ σ<sub>i</sub><sup>2</sup> + ( μ<sub>i0</sub><sup>2</sup> − μ<sub>i1</sub><sup>2</sup>)/(2 σ<sub>i</sub><sup>2</sup>) =: a<sub>i</sub> f<sub>i</sub> + b<sub>i</sub>, where a<sub>i</sub> = ( μ<sub>i1</sub> − μ<sub>i0</sub>)/ σ<sub>i</sub><sup>2</sup>, b<sub>i</sub> = ( μ<sub>i0</sub><sup>2</sup> − μ<sub>i1</sub><sup>2</sup>)/(2 σ<sub>i</sub><sup>2</sup>). So each λ<sub>i</sub> is <strong>linear in f</strong><sub>i</sub>, with slope a<sub>i</sub> &gt; 0 exactly when μ<sub>i1</sub> &gt; μ<sub>i0</sub> — precisely the feature orientation §4 was built to guarantee (riskier ⇒ larger).</p>
+<h3>13.3 Assembling the classifier</h3>
+<p><strong>Theorem 4.</strong> Gaussian Naïve Bayes with shared per-feature variances is a normalised linear scorer — the same family as the RiskGate core. <strong>Proof.</strong> Substitute the affine λ<sub>i</sub> back into the log-odds: L(f) = λ<sub>0</sub> + Σ<sub>i</sub>(a<sub>i</sub>f<sub>i</sub> + b<sub>i</sub>) = ( λ<sub>0</sub> + Σ<sub>i</sub> b<sub>i</sub>) + Σ<sub>i</sub> a<sub>i</sub> f<sub>i</sub>. — group the constants the MAP rule picks C=1 when L(f) &gt; 0, i.e. Σ<sub>i</sub> a<sub>i</sub> f<sub>i</sub> &gt; −( λ<sub>0</sub> + Σ b<sub>i</sub>) =: c. let W:= Σ<sub>i</sub> a<sub>i</sub> &gt; 0 (all slopes positive). Divide both sides by W: Σ<sub>i</sub> (a<sub>i</sub>/W) f<sub>i</sub> &gt; c / W. set w<sub>i</sub><sup>NB</sup>:= a<sub>i</sub>/W. Then Σ<sub>i</sub> w<sub>i</sub><sup>NB</sup> = ( Σ a<sub>i</sub>)/W = W/W = 1, and w<sub>i</sub><sup>NB</sup> ≥ 0. So the NB decision compares a convex weighted sum Σ w<sub>i</sub><sup>NB</sup> f<sub>i</sub> against a threshold c/W — structurally identical to the RiskGate core. <strong>∎</strong> <strong>Where did the prior go?</strong> Into c, the threshold — not into the weights. The two models differ only in where they cut, never in what they compute. That single observation is the whole content of §23.4.</p>
+<h3>13.3a What the identification licenses, and what it does not</h3>
+<p>Theorem 4 is easy to over-read in both directions, so both are stated.</p>
+<p><strong>What it licenses.</strong> Because the two models inhabit one family, the
+Chapter 6 comparison is not a contest between a linear scorer and something else. It
+is a comparison between two members of the same family that differ in exactly two
+places: where the coefficients come from (domain knowledge under C1–C7 against a
+maximum-likelihood fit), and where the cut is placed (θ<sub>low</sub>,
+θ<sub>high</sub> derived in §19 against c/W, which falls out of the training mix).
+That is a far more informative comparison than a difference in accuracy, because it
+localises the difference to two named quantities rather than to an unexplained gap in
+performance.</p>
+<p><strong>What it does not license.</strong> It does <em>not</em> transfer Theorem 3
+to the comparator. Theorem 3 is a statement about <em>this</em> weight vector against
+<em>these</em> thresholds; the fitted vector w<sup>NB</sup> is under no obligation to
+satisfy C1–C7, and a fitted scorer is free to concentrate mass on whichever feature
+separates the classes. Its boundary c/W is a fitted quantity on a different scale
+entirely, so comparing it against θ<sub>low</sub> or θ<sub>high</sub> is a category
+error. v4 made exactly that inference and §13.5 withdraws it; the withdrawal is
+printed rather than removed, and this paragraph exists so the reasoning behind it is
+not lost.</p>
+<h3>13.3b Where the shared-variance assumption is spent</h3>
+<p>The proof used the shared variance twice, and it is worth separating them because
+only one is essential.</p>
+<p>First, in §13.2, the normalising constant 1/√(2π σ<sub>i</sub><sup>2</sup>) is
+identical in both classes and cancels in the subtraction. With class-dependent
+variances σ<sub>i0</sub> ≠ σ<sub>i1</sub> it would not cancel, and λ<sub>i</sub>
+would acquire a constant term log(σ<sub>i0</sub>/σ<sub>i1</sub>) — harmless, since it
+joins the other constants in c.</p>
+<p>Second, and this is the essential use, the f<sub>i</sub><sup>2</sup> terms cancel
+in the same subtraction. With unequal variances they do not: the difference retains a
+term of the form (1/σ<sub>i0</sub><sup>2</sup> − 1/σ<sub>i1</sub><sup>2</sup>)
+f<sub>i</sub><sup>2</sup>/2, and λ<sub>i</sub> becomes quadratic rather than affine.
+The classifier is then a quadratic discriminant, its boundaries are conics rather
+than hyperplanes, and it leaves the linear family altogether — at which point
+Theorem 4 is false and the comparison of Chapter 6 would be between two genuinely
+different model classes.</p>
+<p>So the shared-variance fit is not a convenience adopted to make the algebra
+tidy. It is the condition under which the comparator is the right comparator: it is
+what makes the Chapter 6 result a statement about provenance and governability rather
+than a statement about functional form. §5.5 of the thesis records that the
+implementation fits a pooled per-feature variance for exactly this reason.</p>
+<h3>13.4 The two working assumptions</h3>
+<p><strong>(a) Positive discriminative direction.</strong> a<sub>i</sub> &gt; 0 needs the fitted means to respect orientation, μ<sub>i1</sub> &gt; μ<sub>i0</sub>. The evaluation harness checks this on the fitted model. <strong>(b) Two classes versus three.</strong> With shared variances, every pairwise log-odds L<sub>kℓ</sub>(f) is affine in f, so the three-class MAP rule is an intersection of half-spaces — decision regions with linear boundaries. The &quot;same linear family&quot; claim survives; the three-way prior enters as three additive constants.</p>
+<h3>13.5 What the comparison means — the v4 corollary withdrawn (v5; confirmed v6)</h3>
+<p>1. Where the coefficients come from — this difference stands. RiskGate weights come from domain knowledge, pinned in §18; NB weights come from a maximum-likelihood fit. A real and consequential difference.</p>
+<div class="box pink">
+<p><strong>2. The override-layer inference — WITHDRAWN (v5).</strong> v4 claimed NB &quot;provably inherits the single-feature blind spot.&quot; That inference is invalid: Theorem 3 constrains this weight vector against these thresholds; a fitted scorer is under no such constraint and is free to concentrate mass on whichever feature separates the classes. Its boundary c/W is a fitted quantity — comparing it against θ<sub>low</sub> or θ<sub>high</sub> is a category error.</p>
+</div>
+<p><strong>What the measurement actually says.</strong> With the class prior neutralised, the comparator resolves 90–100% per scenario family — no family systematically missed, no blind spot at all. What degrades it is entirely λ<sub>0</sub> (§23.4). v6 reproduced this independently: neutralising the prior lifts S1 from 0.25% to 99.8% with nothing else changed. So what did domain knowledge actually buy? Not accuracy — <strong>governability</strong>: the floors (necessary for this core, Theorem 3), the published criticality ordering (§18), and the ability to state in advance what any single signal can and cannot do. (Hand and Yu, 2001; Wang et al., 2025; Drissi, Chergui and Khatar, 2025; European Parliament, 2016.)</p>
+<h2>14. Ablation — removing one feature honestly</h2>
+<p>To measure a feature&#x27;s importance, remove it and re-score. But dropping w<sub>j</sub> leaves the remaining weights summing to 1 − w<sub>j</sub>, not 1 — so they must be renormalised or the core stops being a convex combination. Divide each survivor by the surviving total: w<sub>i</sub><sup>(−j)</sup> = w<sub>i</sub> / (1 − w<sub>j</sub>) for i ≠ j. check the new budget: Σ<sub>i≠j</sub> w<sub>i</sub><sup>(−j)</sup> = ( Σ<sub>i≠j</sub> w<sub>i</sub>) / (1 − w<sub>j</sub>) = (1 − w<sub>j</sub>)/(1 − w<sub>j</sub>) = 1 ✓ non-negativity survives dividing by the positive number 1 − w<sub>j</sub>. ✓ Reported importance is the macro-F1 drop: Δ<sub>j</sub> = MacroF1(full) − MacroF1(−j). Four cautions for reading the resulting table (all discharged in §25):</p>
+<p>1. The replay row is not comparable — replay has no weight, so dropping it alters the §8 max-fold, not the core.</p>
+<p>2. Revocation&#x27;s Δ is weight plus floor: dropping it removes the largest weight and its Deny floor together, collapsing the corpus&#x27;s only Deny family.</p>
+<p>3. A null result can be exact: if no nominal sample crosses θ<sub>low</sub> after the weights inflate, removing feature j changes no decision. Design condition: nominal ranges keep the maximal clean weighted sum below θ<sub>low</sub>(1 − max w<sub>j</sub>) = 0.30 × 0.67 = 0.201. Features never varied adversarially ablate to Δ = 0.000 exactly, by construction.</p>
+<p>4. The definition looks ambiguous but is not, on this corpus: reading (a) drops the feature and every floor predicate that reads it; reading (b) keeps the floor table but evaluates the missing feature as 0. They coincide here because every floor threshold t<sub>i</sub> &gt; 0 strictly (smallest is 0.4), so a feature read as 0 never fires its own floor. Thesis §6.6 implements (a) and records that (b) coincides.</p>
+<h2>15. Metrics for a three-class decision</h2>
+<p>Per-class F1 is the harmonic-mean balance of precision and recall; macro-F1 averages the three classes equally:</p>
+<div class="box">
+<p>F1<sub>c</sub> = 2·TP<sub>c</sub> / (2·TP<sub>c</sub> + FP<sub>c</sub> + FN<sub>c</sub>), MacroF1 = (1/3)( F1<sub>Allow</sub> + F1<sub>Step-up</sub> + F1<sub>Deny</sub>).</p>
+</div>
+<p>Macro, not micro: the 1:1:5 scenario mix is a design artefact, not a claim about production traffic. Macro-averaging refuses to let the populous step-up class dominate the headline. For TPR/FPR the codomain is collapsed by escalation: positive P = {Step-up, Deny}, negative N = {Allow}. (National Institute of Standards and Technology, 2025; BCS, 2024.)</p>
+<h2>16. The bootstrap interval — and why a degenerate [100.0, 100.0] is honest</h2>
+<p>Protocol (§21): R = 50 independent repeats; the percentile bootstrap resamples those 50 estimates B = 1000 times and reads off the 2.5th and 97.5th percentiles. <strong>P12 (degenerate-interval lemma).</strong> If every repeat gives the same value θ *, then CI<sub>95</sub> = [ θ *, θ *]. <strong>Proof.</strong> Each bootstrap resample draws (with replacement) from a multiset every element of which equals θ *. So every drawn value is θ *, hence every resample mean is θ *. The empirical distribution of resample means is a single spike at θ *; both the 2.5th and 97.5th percentiles of a spike are θ *. ∎ So when Chapter 6 reports [100.0, 100.0] for the weighted model, the interval is the statement &quot;zero variation across fifty repeats&quot; — a provable consequence of the floor construction on this corpus (Efron &amp; Tibshirani, 1993, Part B), not a suspiciously precise measurement.</p>
+<h2>17. Worked examples — five requests, every digit shown</h2>
+<p>Each example lists the eleven raw inputs, maps them with §4, sums with §7, applies the floors with §9, and bands with §10. Nothing is skipped.</p>
+<h3>17.1 Example 1 — a clean request</h3>
+<p>Certificate 2 days into a 30-day lifetime; 672 h validity left; RSA-3072 ( σ =128); internal CA; compliant device; corporate network; 14:00; baseline behaviour; approved key usage; not revoked. f<sub>expiry</sub> = clip(1 − 672/40) = clip(1 − 16.8) = clip(−15.8) = 0.000 — far from expiry f<sub>key</sub> = clip((112 − 128)/32) = clip(−0.5) = 0.000 f<sub>age</sub> = 2/30 = 0.0667; all other features = 0 (clean) S<sub>lin</sub> = 0.02 × 0.0667 = 0.0013 — only cert_age is non-zero no floor fires; S = 0.0013 ≤ 0.30 → <strong>ALLOW</strong> ✓</p>
+<h3>17.2 Example 2 — a weak key</h3>
+<p>As Example 1 but RSA-1024 ( σ =80). f<sub>key</sub> = clip((112 − 80)/32) = clip(32/32) = 1.000 S<sub>lin</sub> = 0.06 × 1.000 + 0.02 × 0.0667 = 0.0600 + 0.0013 = 0.0613 floor: f<sub>key</sub> = 1.000 ≥ 0.5 fires ⟹ Φ = 0.31 S = max(0.0613, 0.31) = 0.3100 &gt; 0.30 → <strong>STEP-UP</strong> ✓ Without the floor the core alone gives 0.0613 ≤ 0.30 → ALLOWED. This is Theorem 3, row 1, in the flesh.</p>
+<h3>17.3 Example 3 — a revoked certificate (the key counterfactual)</h3>
+<p>As Example 1 but OCSP answers revoked: f<sub>rev</sub> = 1.000. S<sub>lin</sub> = 0.33 × 1.000 + 0.02 × 0.0667 = 0.3300 + 0.0013 = 0.3313 floor: f<sub>rev</sub> = 1.000 ≥ 1.0 fires ⟹ Φ = 0.66 S = max(0.3313, 0.66) = 0.6600 &gt; 0.65 → <strong>DENY</strong> ✓ Without the floor: 0.3313, which lands in the Step-up band. The most important counterfactual in this document — the core alone would merely challenge a revoked credential; the Deny floor is what refuses it.</p>
+<h3>17.3a Example 3b — the expired certificate, now denied (new v5)</h3>
+<p>As Example 1 but q = 0 (expired): f<sub>expiry</sub> = 1.000. S<sub>lin</sub> = 0.17 × 1.000 + 0.02 × 0.0667 = 0.1700 + 0.0013 = 0.1713 two predicates fire: f<sub>expiry</sub> ≥ 0.4 ( φ = 0.31) AND f<sub>expiry</sub> ≥ 1.0 ( φ = 0.66) Φ = max(0.31, 0.66) = 0.66 S = max(0.1713, 0.66) = 0.6600 &gt; 0.65 → <strong>DENY</strong> ✓ Without any floor: 0.1713 → ALLOWED. With only the v4 table (which lacked the expiry Deny row): 0.31 → STEP-UP. Both are wrong; the v5 expiry Deny floor (D1–D5) fixes it.</p>
+<h3>17.4 Example 4 — accumulation region, no floor fires</h3>
+<p>Several mid-level signals, each below its own trigger. The core must decide alone.</p>
+<table>
+<tr><th>Feature</th><th>fi</th><th>wi</th><th>wifi</th><th>Floor trigger</th><th>Fires?</th></tr>
+<tr><td>cert_expiry (25 h left)</td><td>0.375</td><td>0.17</td><td>0.06375</td><td>0.40</td><td>no</td></tr>
+<tr><td>device_compliance</td><td>0.650</td><td>0.12</td><td>0.07800</td><td>0.70</td><td>no</td></tr>
+<tr><td>behavioural_deviation</td><td>0.700</td><td>0.08</td><td>0.05600</td><td>0.95</td><td>no</td></tr>
+<tr><td>network_class (remote)</td><td>0.400</td><td>0.07</td><td>0.02800</td><td>0.60</td><td>no</td></tr>
+<tr><td>issuer_trust (public CA)</td><td>0.300</td><td>0.07</td><td>0.02100</td><td>0.50 (∧ comp.)</td><td>no</td></tr>
+<tr><td>key_usage (mismatch)</td><td>0.500</td><td>0.06</td><td>0.03000</td><td>1.00</td><td>no</td></tr>
+<tr><td>key_strength</td><td>0.000</td><td>0.06</td><td>0.00000</td><td>0.50</td><td>no</td></tr>
+<tr><td>cert_age</td><td>1.000</td><td>0.02</td><td>0.02000</td><td>—</td><td>—</td></tr>
+<tr><td>time_of_day (03:00)</td><td>0.500</td><td>0.02</td><td>0.01000</td><td>—</td><td>—</td></tr>
+<tr><td>revocation_status</td><td>0.000</td><td>0.33</td><td>0.00000</td><td>1.00</td><td>no</td></tr>
+</table>
+<p>sum the contributions: 0.06375 + 0.07800 + 0.05600 + 0.02800 + 0.02100 + 0.03000 + 0 + 0.02000 + 0.01000 + 0 S<sub>lin</sub> = 0.30675; Φ = 0 (no trigger reached); S = 0.30675 &gt; 0.30 → <strong>STEP-UP</strong> Decided by the weights alone — the mirror of Examples 2–3. There the floor did work the core could not; here the core does work no floor could. Every individual rule says &quot;fine&quot;; the aggregate says &quot;check again.&quot;</p>
+<h3>17.5 Example 5 — nominal noise, straddling the Allow/Step-up boundary</h3>
+<p>As Example 4 but two signals relax to nominal: f<sub>behav</sub> = 0.300 (was 0.700) and f<sub>device</sub> = 0.300 (was 0.650). only two contributions change; compute the change: Δ (behav) = 0.08 × (0.300 − 0.700) = 0.08 × (−0.400) = −0.032 Δ (device) = 0.12 × (0.300 − 0.650) = 0.12 × (−0.350) = −0.042 Δ S<sub>lin</sub> = −0.032 + (−0.042) = −0.074 S<sub>lin</sub> = 0.30675 − 0.074 = 0.23275 ≤ 0.30; Φ = 0 → <strong>ALLOW</strong> The pair 17.4 / 17.5 brackets the Allow/Step-up boundary from both sides — one just above, one just below — which is the whole point of having a graded core rather than a set of rules.</p>
+<h1 class="part">PART TWO — WHERE EVERY REPORTED VALUE COMES FROM</h1>
+<h2>18. The weights — a constraint system, solved by hand</h2>
+<p>The ten weights are not tuned. They are the simplest vector satisfying a system of constraints, each of which encodes a policy statement. First fix the criticality order (from the threat model of Chapters 1–2):</p>
+<div class="box">
+<p>revocation &gt; expiry &gt; device &gt; behaviour &gt; issuer = network &gt; key-strength = key-usage &gt; age = time.</p>
+</div>
+<p>Now turn &quot;criticality&quot; into inequalities a weight vector must satisfy:</p>
+<div class="box pink">
+<p><strong>C1 (unit budget):</strong> Σ w<sub>i</sub> = 1. — forced by Theorem 1 <strong>C2 (only revocation escapes Allow alone):</strong> w<sub>rev</sub> &gt; θ<sub>low</sub>; every other w<sub>i</sub> ≤ θ<sub>low</sub>. <strong>C3 (no lone Deny):</strong> max<sub>j</sub> w<sub>j</sub> &lt; θ<sub>high</sub>. <strong>C4 (two lesser signals can&#x27;t escape Allow; three can):</strong> w<sub>2</sub> + w<sub>3</sub> ≤ θ<sub>low</sub> &lt; w<sub>2</sub> + w<sub>3</sub> + w<sub>4</sub>. <strong>C5 (Deny needs four):</strong> w<sub>1</sub> + w<sub>2</sub> + w<sub>3</sub> ≤ θ<sub>high</sub> &lt; w<sub>1</sub> + w<sub>2</sub> + w<sub>3</sub> + w<sub>4</sub>. <strong>C6 (PKI carries the majority):</strong> Σ<sub>PKI</sub> w<sub>i</sub> &gt; 0.50. <strong>C7 (proxies stay proxies):</strong> age and time-of-day weights ≪ the band widths.</p>
+</div>
+<p><strong>Verify the vector</strong> w = (0.33, 0.17, 0.12, 0.08, 0.07, 0.07, 0.06, 0.06, 0.02, 0.02), in criticality order, against all seven — checking each explicitly: C1: 0.33+0.17+0.12+0.08+0.07+0.07+0.06+0.06+0.02+0.02 = 1.00 ✓ C2: w<sub>rev</sub> = 0.33 &gt; 0.30 ✓; next-largest 0.17 ≤ 0.30 ✓ C3: max w<sub>j</sub> = 0.33 &lt; 0.65 ✓ C4: 0.17 + 0.12 = 0.29 ≤ 0.30 ✓; 0.29 + 0.08 = 0.37 &gt; 0.30 ✓ C5: 0.33 + 0.17 + 0.12 = 0.62 ≤ 0.65 ✓; 0.62 + 0.08 = 0.70 &gt; 0.65 ✓ C6: Σ<sub>PKI</sub> = 0.33+0.17+0.07+0.06+0.06+0.02 = 0.71 &gt; 0.50 ✓ C7: 0.02 ≪ 0.35 (band width) ✓ <strong>Uniqueness, stated honestly.</strong> The vector is not the unique solution of C1–C7. The defence is two-step: (i) it is the simplest two-decimal vector satisfying all seven in the criticality order; (ii) the leave-one-out ablation of Chapter 6 confirms the induced importance ordering (§25) — for the top of the ordering exactly; below that, the six-way tie is a corpus artefact (§25.2), not a claim of equal importance.</p>
+<h3>18.1 The constraints as a simultaneous system — solved, not guessed</h3>
+<p>C1–C7 were checked above against a vector already written down. That is
+verification, not derivation, and a reader entitled to ask "where did the vector come
+from?" deserves the constructive answer. Here it is, solved in the order the
+constraints bite.</p>
+<p><strong>Step 1 — the budget and the ordering fix the shape.</strong> Write the ten
+weights in criticality order w<sub>1</sub> ≥ w<sub>2</sub> ≥ … ≥ w<sub>10</sub> ≥ 0
+with Σ w<sub>i</sub> = 1 (C1). The ordering is policy, taken from the threat model;
+everything below is forced relative to it.</p>
+<p><strong>Step 2 — C2 traps w<sub>1</sub> from both sides.</strong> C2 requires
+w<sub>1</sub> &gt; θ<sub>low</sub> and w<sub>2</sub> ≤ θ<sub>low</sub>. C3 requires
+w<sub>1</sub> &lt; θ<sub>high</sub>. With the thresholds of §19 that is</p>
+<p>0.30 &lt; w<sub>1</sub> &lt; 0.65 — C2 lower, C3 upper</p>
+<p><strong>Step 3 — C5 closes the interval from above.</strong> C5 requires
+w<sub>1</sub> + w<sub>2</sub> + w<sub>3</sub> ≤ θ<sub>high</sub> = 0.65. Since
+w<sub>2</sub>, w<sub>3</sub> &gt; 0, this forces w<sub>1</sub> &lt; 0.65 strictly and,
+combined with C4's requirement that w<sub>2</sub> + w<sub>3</sub> ≥ 0.29, gives</p>
+<p>w<sub>1</sub> ≤ 0.65 − (w<sub>2</sub> + w<sub>3</sub>) ≤ 0.65 − 0.29 = 0.36 — C5 minus C4's lower bound</p>
+<p>so 0.30 &lt; w<sub>1</sub> ≤ 0.36. The two-decimal candidates are 0.31 through
+0.36.</p>
+<p><strong>Step 4 — C4 pins the pair (w<sub>2</sub>, w<sub>3</sub>).</strong> C4 reads
+w<sub>2</sub> + w<sub>3</sub> ≤ θ<sub>low</sub> &lt; w<sub>2</sub> + w<sub>3</sub> +
+w<sub>4</sub>, i.e. the second and third signals together must NOT escape Allow while
+the second, third and fourth together must. With θ<sub>low</sub> = 0.30 that is</p>
+<p>w<sub>2</sub> + w<sub>3</sub> ≤ 0.30 and w<sub>2</sub> + w<sub>3</sub> + w<sub>4</sub> &gt; 0.30 — the two halves of C4</p>
+<p>The chosen 0.17 + 0.12 = 0.29 sits one hundredth below the boundary, and
+0.29 + 0.08 = 0.37 clears it. Any pair summing to 0.30 exactly would fail the first
+half, since C4's left inequality is not strict at the point where a decision changes;
+0.29 is the largest two-decimal sum that is safely below.</p>
+<p><strong>Step 5 — C6 forces the split between the two groups.</strong> C6 requires
+the six PKI weights to sum past 0.50. Of the six, revocation, expiry, issuer, key
+strength, key usage and age contribute 0.33 + 0.17 + 0.07 + 0.06 + 0.06 + 0.02 =
+0.71, which clears 0.50 with margin. That 0.71 is not incidental: it is the
+quantitative statement of the dissertation's whole thesis, that certificate lifecycle
+carries the majority of the decision weight.</p>
+<p><strong>Step 6 — C7 disposes of the remainder.</strong> The two proxies, age and
+time of day, take 0.02 each: small enough that neither can move a score by more than
+a fiftieth of a band width, which is what "proxies stay proxies" means numerically.
+The residual 1 − 0.33 − 0.17 − 0.12 − 0.08 − 0.02 − 0.02 = 0.26 is divided among
+issuer, network, key strength and key usage in the two equal pairs the criticality
+ordering specifies: 0.07 + 0.07 + 0.06 + 0.06 = 0.26 ✓.</p>
+<p><strong>What has and has not been shown.</strong> The system C1–C7 does not have a
+unique solution, and §18 says so plainly rather than claiming more. What the six
+steps above establish is that the vector is not free: w<sub>1</sub> is confined to a
+range of six two-decimal values, the pair (w<sub>2</sub>, w<sub>3</sub>) is confined
+by C4 to sums in a two-hundredth-wide window, the PKI group is bounded below by C6,
+and the two proxies are bounded above by C7. Within those bounds the vector chosen is
+the simplest — every entry a round two-decimal number, ties in the criticality
+ordering given equal weights. The ablation of §25 then tests the induced importance
+ordering against measurement, and confirms it at the top exactly, which is as far as
+the corpus can speak.</p>
+<h2>19. The thresholds — 0.30 and 0.65, derived not tuned</h2>
+<h3>19.1 θ<sub>low</sub> — trapped between two constraints</h3>
+<p>C2 requires θ<sub>low</sub> &lt; w<sub>rev</sub> = 0.33. C4 requires θ<sub>low</sub> ≥ w<sub>2</sub> + w<sub>3</sub> = 0.17 + 0.12 = 0.29. so 0.29 ≤ θ<sub>low</sub> &lt; 0.33; the round value inside the window is θ<sub>low</sub> = 0.30.</p>
+<h3>19.2 θ<sub>high</sub> — the max-headroom midpoint</h3>
+<p>From §10 the offset satisfies ε ≤ min( θ<sub>high</sub> − θ<sub>low</sub>, 1 − θ<sub>high</sub>). To give the floors the most room, maximise that minimum by setting the two arms equal: θ<sub>high</sub> − θ<sub>low</sub> = 1 − θ<sub>high</sub> — equalise the two arms 2 θ<sub>high</sub> = 1 + θ<sub>low</sub> — add θ<sub>high</sub>and θ<sub>low</sub>to both sides θ<sub>high</sub> = (1 + θ<sub>low</sub>)/2 = (1 + 0.30)/2 = 1.30/2 = 0.65. So 0.65 is the midpoint of [ θ<sub>low</sub>, 1], giving the floor offset equal margin on both sides — the symmetric 0.35/0.35 of §10. Two sanity checks: 0.65 &gt; 0.33 = max w<sub>j</sub> ✓ (Theorem 3(i) holds) 0.65 &lt; 2 × 0.33 = 0.66 ✓ (a core Deny needs strictly more than two revocation-scale signals)</p>
+<h3>19.3 θ<sub>high</sub> as an optimisation, carried out</h3>
+<p>§19.2 asserts that equalising the two arms maximises the offset window and then
+reads off 0.65. Because that is the only place in the document where a constant is
+obtained by optimising rather than by solving an equation or intersecting brackets,
+the optimisation is worth carrying out explicitly.</p>
+<p><strong>The objective.</strong> From §10 the admissible offsets are
+0 &lt; ε ≤ m(θ<sub>high</sub>) where</p>
+<div class="box">
+<p>m(θ<sub>high</sub>) = min( θ<sub>high</sub> − θ<sub>low</sub>, 1 − θ<sub>high</sub> ).</p>
+</div>
+<p>The wider that window, the more room the floors have between the bands, so the
+question is which θ<sub>high</sub> ∈ (θ<sub>low</sub>, 1) makes m largest.</p>
+<p><strong>The two arms move in opposite directions.</strong> Write
+g(θ) = θ − θ<sub>low</sub> and h(θ) = 1 − θ. Then</p>
+<p>dg/dθ = +1 — g increases with θ</p>
+<p>dh/dθ = −1 — h decreases with θ</p>
+<p>g is strictly increasing from 0 at θ = θ<sub>low</sub>; h is strictly decreasing to
+0 at θ = 1. Their minimum m = min(g, h) is therefore increasing while g &lt; h and
+decreasing once g &gt; h, so it is maximised exactly where the two cross.</p>
+<p><strong>Solve for the crossing.</strong></p>
+<p>θ<sub>high</sub> − θ<sub>low</sub> = 1 − θ<sub>high</sub> — set g = h</p>
+<p>θ<sub>high</sub> + θ<sub>high</sub> = 1 + θ<sub>low</sub> — add θ<sub>high</sub> and θ<sub>low</sub> to both sides</p>
+<p>2 θ<sub>high</sub> = 1 + θ<sub>low</sub> — collect</p>
+<p>θ<sub>high</sub> = (1 + θ<sub>low</sub>) / 2 — divide by 2</p>
+<p>θ<sub>high</sub> = (1 + 0.30) / 2 = 1.30 / 2 = 0.65 — substitute θ<sub>low</sub> = 0.30</p>
+<p><strong>Confirm it is a maximum, not merely a stationary point.</strong> m is the
+minimum of two affine functions, one increasing and one decreasing, so it is concave;
+a concave function on an interval attains its maximum where its two defining arms
+meet. Evaluating either side of the crossing confirms it directly: at
+θ<sub>high</sub> = 0.60, m = min(0.30, 0.40) = 0.30; at θ<sub>high</sub> = 0.70,
+m = min(0.40, 0.30) = 0.30; at the crossing θ<sub>high</sub> = 0.65,
+m = min(0.35, 0.35) = 0.35. Both neighbours are worse, and the value at the crossing
+is the symmetric 0.35/0.35 that §10 reports.</p>
+<p><strong>What the optimisation is really choosing.</strong> The quantity being
+maximised is the room available between a Step-up floor and a Deny floor. Making it
+as large as possible means the two kinds of override are as far apart as the band
+structure permits, so no plausible future change to ε could collapse one into the
+other. With ε = 0.01 against a permitted 0.35, the margin is a factor of thirty-five
+— which is the sense in which the offset is a safe choice rather than a tuned
+one.</p>
+<h2>20. The remaining constants, in one sweep</h2>
+<table>
+<tr><th>Constant</th><th>Value</th><th>Pinned by</th></tr>
+<tr><td>qref</td><td>40 h</td><td>solved from f(24) = 0.4 (§4.1)</td></tr>
+<tr><td>σ min, σ fail</td><td>112, 80 bits</td><td>NIST minimum acceptable; broken level (NIST, 2025; Turan, Sen and Ergun, 2024)</td></tr>
+<tr><td>ordinal values</td><td>§4.4 tables</td><td>order forced by monotonicity; placements policy, spaced against floor triggers</td></tr>
+<tr><td>τ</td><td>0.40</td><td>brackets meet: τ ≤ 0.40 and τ ≥ 0.40 — pinned where two policy anchors coincide (§9.4; lower bracket policy- anchored, v6)</td></tr>
+<tr><td>ε</td><td>0.01</td><td>any value in (0, 0.35] works (§10); 0.01 is inside by a factor of 35</td></tr>
+<tr><td>floors</td><td>0.31, 0.66</td><td>θ low + ε, θ high + ε — no independent freedom; the third Deny row (v5) reuses 0.66</td></tr>
+</table>
+<h2>21. The evaluation-protocol constants</h2>
+<p><strong>Why 80 × 50 = 4,000 per scenario, 28,000 total.</strong> Accuracy is a binomial proportion; its worst-case standard error is at p = 0.5, SE = √(p(1−p)/n) = √(0.25/n): per family (n = 4,000): SE = √(0.25/4000) = √0.0000625 ≈ 0.0079 ≈ ±0.8 pp over the full corpus (n = 28,000): SE = √(0.25/28000) ≈ √0.0000089 ≈ ±0.30 pp Headline accuracies are separated by dozens of these SEs — the comparison is settled beyond argument — while the whole suite still runs on one workstation in minutes (Peffers et al., 2007). <strong>Why 50 repeats:</strong> the bootstrap resamples per-repeat estimates; fifty gives a distribution worth resampling. <strong>Why B = 1000:</strong> standard adequacy for percentile intervals. <strong>Why seed 17:</strong> any fixed seed serves; what matters is that it is pinned, so every execution reproduces every reported figure exactly (Peffers et al., 2007; BCS, 2024).</p>
+<h2>22. The scenario set IS the floor table — and all seven computed by hand</h2>
+<h3>22.1 Why exactly seven</h3>
+<p>Count what the model can do: two boundary outcomes (Allow through the nominal path; Deny through a Deny floor) and five single-feature step-up floors that can fire alone. One scenario per distinct behaviour:</p>
+<table>
+<tr><th>Scenario</th><th>Exercises</th><th>Expected</th></tr>
+<tr><td>S1 valid_baseline</td><td>nominal path — core alone</td><td>Allow</td></tr>
+<tr><td>S2 revoked</td><td>revocation Deny floor</td><td>Deny</td></tr>
+<tr><td>S3 near_expiry</td><td>expiry step-up floor (f ≥ 0.4)</td><td>Step-up</td></tr>
+<tr><td>S4 non_compliant_device</td><td>device floor (f ≥ 0.7)</td><td>Step-up</td></tr>
+<tr><td>S5 anomalous_network</td><td>network floor (f ≥ 0.6)</td><td>Step-up</td></tr>
+<tr><td>S6 token_replay</td><td>behaviour floor via replay fold (f ≥ 0.95)</td><td>Step-up</td></tr>
+<tr><td>S7 weak_key</td><td>key-strength floor (f ≥ 0.5)</td><td>Step-up</td></tr>
+</table>
+<p>1 + 1 + 5 = 7. &quot;Seven&quot; is not a sample-size choice — it is the row count of the behaviour table. The floor table grew from eight to nine rows in v5, but the count that matters is distinct behaviours a single feature can produce alone, and the new expiry-Deny row does not add one: expiry already had a scenario.</p>
+<div class="box green">
+<p>S3&#x27;s sampling range is [0.40, 0.99] (identified v6, closed v8). The config formerly read [0.40, 1.00]. Under the nine-row table a draw of exactly 1.0 trips the expiry Deny floor and turns a Step-up sample into a Deny. That it never happened was an implementation accident — <code>Random.NextDouble()</code> is half-open — doing a design constraint&#x27;s work. The range is now [0.40, 0.99], held there by two tests: <code>NearExpiryRangeCannotReachTheDenyFloor</code> (ConfigInvariantTests.cs:398) asserts the configured upper bound lies strictly below the Deny trigger; <code>NearExpiryFamilyNeverDenies</code> (EvaluationTests.cs:144) walks all 4,000 S3 draws in the harness&#x27;s own generator order and asserts each returns Step-up. <strong>O8 is met.</strong></p>
+</div>
+<h3>22.2 All seven, longhand</h3>
+<table>
+<tr><th>Scenario</th><th>Active feature</th><th>Slin (worked)</th><th>Floor Φ / S</th><th>Decision</th></tr>
+<tr><td>S1</td><td>none</td><td>0.000</td><td>— / 0.000</td><td>Allow ✓</td></tr>
+<tr><td>S2</td><td>frev = 1</td><td>0.33 × 1 = 0.330</td><td>frev ≥ 1.0 → 0.66 / 0.660</td><td>Deny ✓</td></tr>
+<tr><td>S3 (q = 6 h)</td><td>fexp = 0.85</td><td>0.17 × 0.85 = 0.1445</td><td>fexp ≥ 0.4 → 0.31 / 0.310</td><td>Step-up ✓</td></tr>
+<tr><td>S4</td><td>fdev = 1</td><td>0.12 × 1 = 0.120</td><td>fdev ≥ 0.7 → 0.31 / 0.310</td><td>Step-up ✓</td></tr>
+<tr><td>S5 (public)</td><td>fnet = 0.70</td><td>0.07 × 0.70 = 0.049</td><td>fnet ≥ 0.6 → 0.31 / 0.310</td><td>Step-up ✓</td></tr>
+<tr><td>S6</td><td>fbehav = max(0,1) = 1</td><td>0.08 × 1 = 0.080</td><td>fbehav ≥ 0.95 → 0.31 / 0.310</td><td>Step-up ✓</td></tr>
+<tr><td>S7 (RSA-1024)</td><td>fkey = 1</td><td>0.06 × 1 = 0.060</td><td>fkey ≥ 0.5 → 0.31 / 0.310</td><td>Step-up ✓</td></tr>
+</table>
+<p>For S3, worked in full: q = 6 h ⟹ f<sub>exp</sub> = clip(1 − 6/40) = clip(1 − 0.15) = 0.85; core 0.17 × 0.85 = 0.1445; the step-up floor lifts it to 0.31, which lands in the Step-up band. Six of the seven verdicts are set by a floor — the core alone would have said Allow (S3–S7) or merely Step-up (S2). This is Theorem 3 acting on the corpus.</p>
+<h2>23. The headline numbers of Chapter 6, derived</h2>
+<h3>23.1 The sevenths grid — and its precondition</h3>
+<p>The corpus is balanced: 4,000 decisions per family, 7 families, 28,000 total. <strong>P14.</strong> For any classifier that treats each family consistently (same verdict for the whole family), accuracy can only be a whole number of families correct out of seven — quantised onto the grid k/7: 7/7 = 1.0000 = 100.00%; 6/7 = 0.8571 = 85.71%; 5/7 = 0.7143 = 71.43%; 1/7 = 0.1429 = 14.29%. The consistency precondition was not checked in v4 — and it is exactly the hypothesis that fails for NB (§23.4).</p>
+<h3>23.2 The weighted model — 100.00%, [100.0,100.0], TPR 1.00, FPR 0.00, MacroF1 1.000</h3>
+<p>§22.2 shows all 7 families decided correctly ⟹ accuracy 7/7 = 100.00%. every repeat is identical ⟹ P12 forces the interval [100.0, 100.0]. all 24,000 positive-family samples carry a fired floor ⟹ TPR = 24000/24000 = 1.00. all 4,000 nominal samples stay below every trigger ⟹ FPR = 0/4000 = 0.00. F1 = 1 for each class ⟹ MacroF1 = (1/3)(1+1+1) = 1.000.</p>
+<h3>23.3 ROC AUC = 1.00 — disjoint score distributions</h3>
+<p>every positive sample has S ≥ 0.31 (its floor); every negative has S &lt; 0.31 (below every trigger, core under θ<sub>low</sub>). the two score distributions do not overlap ⟹ AUC = P(S<sub>pos</sub> &gt; S<sub>neg</sub>) = 1.00. Read as &quot;the scorer is well-behaved across thresholds on a strongly separable synthetic corpus,&quot; not a real-traffic claim.</p>
+<h3>23.4 Naïve Bayes — 85.75%, off-grid: the v4 prediction withdrawn (v5; confirmed v6)</h3>
+<table>
+<tr><th>Quantity</th><th>v4 prediction</th><th>v5 measurement (v6: reproduced)</th></tr>
+<tr><td></td><td></td><td></td></tr>
+<tr><td></td><td></td><td></td></tr>
+</table>
+<table>
+<tr><th></th><th></th><th></th></tr>
+<tr><td>Overall accuracy</td><td>71.43 % = 5/7</td><td>85.75 %</td></tr>
+<tr><td>On the sevenths grid?</td><td>yes, exactly</td><td>no — 6.0025/7</td></tr>
+<tr><td>Families resolved</td><td>5 of 7</td><td>6 of 7, plus 0.25 % of the seventh</td></tr>
+<tr><td>Family that fails</td><td>five single-signal families</td><td>S1, the clean family</td></tr>
+<tr><td>FPR (escalation binarisation)</td><td>not stated</td><td>0.9975 (measured)</td></tr>
+<tr><td>Per-family, prior neutralised</td><td>blind spot on 5 families</td><td>90–100 % on all seven</td></tr>
+</table>
+<p><strong>The mechanism, worked.</strong> The class prior term from §13.1, on a corpus of one Allow family, five Step-up, one Deny: λ<sub>0</sub> = log( P(Step-up) / P(Allow)) = log( (5/7) / (1/7)) = log 5 ≈ 1.609 nats. so every request starts ~1.61 nats in favour of Step-up before a single feature is read. on the clean family S1 the likelihood term favours Allow, but overcomes 1.61 nats in only 0.25% of samples. accuracy = (6 families correct + 0.0025 of S1) / 7 = 6.0025/7 = 0.85750 = 85.75%. This sits strictly between the 6/7 (85.71%) and 7/7 gridlines — P14&#x27;s grid applies only to consistent classifiers, and NB splits family S1, failing the hypothesis. Refit with a uniform prior ( λ<sub>0</sub> = 0) and the comparator resolves 90–100% per family — S1 rises to 99.8%, confirmed independently in v6. The thesis comparison therefore rests on governability and the false-positive rate: a comparator escalating 99.75% of honest traffic (FPR 0.9975) is unusable in production regardless of how well it separates the risky families.</p>
+<h3>23.5 RBAC — 14.29%, exactly 1/7 by construction</h3>
+<p>RBAC checks the role and nothing else; every scenario presents the required role ⟹ RBAC answers Allow 7/7 times. exactly one family (S1) expects Allow ⟹ accuracy = 4000/28000 = 1/7 = 14.29%. <strong>P15a:</strong> this is the arithmetic ceiling of a model that cannot see risk. RBAC is consistent, so its value sits exactly on a gridline — unlike NB&#x27;s.</p>
+<h2>24. The replay study — 600 trials, deterministic by theorem</h2>
+<p>Chain the results already proved: f<sub>replay</sub> = 1 → (§8) f<sub>behav</sub> = max(·, 1) = 1 ≥ 0.95 → (§9.4) a step-up floor fires, Φ ≥ 0.31 → (Thm 2 iii) S ≥ 0.31 &gt; θ<sub>low</sub>. <strong>P17.</strong> A replayed token can therefore never land in Allow — for any values of the other ten features. So over the study: detection = 600/600 = 1.00; false-allow = 0/600 = 0.00. These are not sample statistics estimated with error — the monotone floor construction (Theorem 2) makes them certainties. The three vectors differ in where the ten accompanying features are drawn from, which is what makes them three independent tests rather than one run three times: clean_session draws them from nominal ranges (only the replay is irregular); starved_floors draws every feature strictly below its own trigger, so only the §8 fold can catch the request; unconstrained draws from the whole unit cube, including revoked and expired certificates, discharging P17&#x27;s &quot;for any values.&quot; Detection is 1.00 on each, and the behavioural floor is asserted to fire on all 600 trials — verified per trial, not inferred from the total ( <code>ReplayStudyCoversThreeDistinctVectors</code>, EvaluationTests.cs:647).</p>
+<h2>25. The ablation — what is pinned, what is measured</h2>
+<h3>25.1 The table, in exact fractions</h3>
+<p><strong>Removing revocation.</strong> S2 loses both its weight and its Deny floor, so its 4,000 samples collapse from Deny to Allow. Count one-versus-rest (units of 4,000 samples): Allow class: TP = 1 (S1 still right), FP = 1 (S2 now mislabelled Allow), FN = 0 F1<sub>Allow</sub> = 2·1 / (2·1 + 1 + 0) = 2/3 Step-up class: TP = 5, FP = 0, FN = 0 ⟹ F1 = 1 Deny class: TP = 0, FP = 0, FN = 1 (S2 lost) ⟹ F1 = 0 MacroF1 = (1/3)(2/3 + 1 + 0) = (1/3)(5/3) = 5/9 Δ<sub>rev</sub> = MacroF1(full) − 5/9 = 1 − 5/9 = 4/9 ≈ 0.4444. <strong>Removing any single step-up driver.</strong> That one family collapses to Allow; the Deny family survives: Allow: TP = 1, FP = 1 ⟹ F1 = 2/3 Step-up: TP = 4, FP = 0, FN = 1 ⟹ F1 = 2·4 / (2·4 + 0 + 1) = 8/9 Deny: TP = 1 ⟹ F1 = 1 MacroF1 = (1/3)(2/3 + 8/9 + 1) = (1/3)(6/9 + 8/9 + 9/9) = (1/3)(23/9) = 23/27 Δ = 1 − 23/27 = 4/27 ≈ 0.1481. <strong>The ratio</strong> between the dominant feature and any runner-up: Δ<sub>rev</sub> / Δ<sub>runner-up</sub> = (4/9) / (4/27) = (4/9) × (27/4) = 27/9 = 3 exactly.</p>
+<h3>25.2 What v4 got wrong here, and what replaces it</h3>
+<p>Δ<sub>rev</sub> = 0.4444, not the 0.314 v4 printed. The qualitative claim — revocation dominates — stands and is strengthened. The factor is exactly 3, not &quot;roughly four times.&quot; The null set has four members, not three: issuer trust, certificate age, time-of-day, and key-usage compliance (v4 omitted key-usage while §22.1 conceded no family varies it — contradiction resolved in favour of §22.1). The six-way tie is a corpus artefact, not a finding of equal importance. Each of the six, removed, collapses exactly one step-up family; by the symmetry of the one-versus-rest count, every single-family collapse costs the same 4/27 whichever family it is. behavioural_deviation and token_replay tie because they collapse the same family (S6) by two different routes through the §8 fold. The ablation on this corpus can rank revocation against the rest — and nothing finer.</p>
+<h3>25.3 What remains provable in advance</h3>
+<table>
+<tr><th>Claim</th><th>Status</th></tr>
+<tr><td>Null set is exact, Δ = 0.000</td><td>proved — four members; independently reproduced</td></tr>
+<tr><td>Revocation dominates</td><td>proved and computed: Δ = 4/9, exactly 3× the runner-up</td></tr>
+<tr><td>Replay row not comparable</td><td>stands — no weight; removal alters the fold, not the core</td></tr>
+<tr><td>Mid-table decimals are measured</td><td>WITHDRAWN (v5) — it is a six-way tie at 4/27; the tie is derivable, not measured</td></tr>
+<tr><td>Ordering matches §18 criticality</td><td>narrowed (v5) — confirmed for the top of the ordering only</td></tr>
+</table>
+<h2>26. Scenario 8, latency, and the scorecard</h2>
+<h3>26.1 Scenario 8 — the recommendation, stated carefully</h3>
+<p>Example 4 (§17.4) isolates the weighted model from the floors and is not among the seven scenarios. Recommendation: add it as scenario 8, <code>aggregate_stepup</code> — expected Step-up with no floor fired — as a <strong>supplementary</strong> study (thesis §6.8), not by merging into the primary corpus. Reason, made concrete: folding an eighth family changes every gridline: k/7 becomes k/8. RBAC would then read 1/8 = 12.50% instead of 14.29%, and every derived value in §23 would be retroactively wrong. Kept supplementary, scenario 8 adds what is missing — non-zero ablation entries for issuer_trust, cert_age and time_of_day — while every locked number stays locked. A candidate scenario 9 ( <code>expired_cert</code>, q = 0 → Deny, worked in §17.3a) is subject to the same supplementary-only condition: adding it would give the Deny class a second family and drop Δ<sub>rev</sub> from 4/9 to something measuring the coefficient rather than the class structure.</p>
+<h3>26.2 What scenario 8 measures that nothing else does</h3>
+<p>Under scenario 8, removing a contributing feature can push S<sub>lin</sub> = 0.30675 below θ<sub>low</sub> = 0.30, producing a non-zero Δ. This is exactly the sensitivity the seven floor-driven families cannot express, and the resolution §25.2 shows the current corpus lacks.</p>
+<h3>26.3 Latency — named engine and host, re-measured and qualified</h3>
+<p><strong>Operation count</strong> per request: 10 multiplies + 9 adds (core) + 1 max (fold) + 9 predicate evaluations (floors) + 1 max + 1 clip (composite) + 2 comparisons (banding) ≈ 33 primitive operations. Latency is reported at three boundaries because a figure is meaningless without the engine and host that produced it.</p>
+<table>
+<tr><th>Path measured</th><th>Engine / host</th><th>Median</th><th>p95</th><th>p95/median</th></tr>
+<tr><td>Bare score() arithmetic</td><td>CPython, development host</td><td>0.0029 ms</td><td>0.0051 ms</td><td>1.76</td></tr>
+<tr><td>score() + CAEP JSON envelope</td><td>CPython, development host</td><td>0.0118 ms</td><td>0.0210 ms</td><td>1.78</td></tr>
+<tr><td>FastAPI in-process path (v4 figure)</td><td>CPython, development host</td><td>0.029 ms</td><td>0.051 ms</td><td>1.76</td></tr>
+<tr><td>Bare score() arithmetic</td><td>CPython, independent verification host</td><td>0.0084 ms</td><td>0.0104 ms</td><td>1.24</td></tr>
+<tr><td>Bare Score() arithmetic</td><td>.NET, independent verification host</td><td>0.0011 ms</td><td>0.0017 ms</td><td>1.55</td></tr>
+<tr><td>Bare Score(), 20,000 iterations</td><td>.NET 8.0.29, submission host</td><td>0.0011 ms</td><td>0.0018 ms</td><td>1.64</td></tr>
+</table>
+<div class="box pink">
+<p><strong>What the independent pass withdrew (v6).</strong> The v5 claim &quot;dispersion ratio 1.76 stable to two decimal places across all three rows&quot; is <strong>WITHDRAWN</strong>: a second host returns 1.24 (Python) and 1.55 (C#), not 1.76. The absolute decimals and the order-of-magnitude claim survive on the machine that measured them; the ratio is host-dependent and must not be reported as a stable property.</p>
+</div>
+<p><strong>The Python engine on the submission host (v9).</strong> The three Python rows above were taken on the development host at v4. Re-measured on the submission host over 20,000 iterations: bare score(): 0.0057 ms median / 0.0061 ms p95 (ratio 1.08) score() + CAEP envelope: 0.0958 ms / 0.1532 ms (ratio 1.60) FastAPI in-process path: 0.8209 ms / 1.1056 ms (ratio 1.35) The first two are the same order of magnitude as the development-host figures. The third is not — 0.8209 ms against 0.029 ms — and the difference is a change in what the path does, not the machine it ran on: it now performs a decision-cache lookup, an audit append and a telemetry enqueue it did not perform at v4. Recording it as a slower measurement of the same thing would be wrong; it is a measurement of a larger thing, and §26.3 accounts for the increase rather than absorbing it. The end-to-end boundary measures 10.4 ms median / 21.1 ms p95 over 200 requests on a reused connection, and 9.1 / 24.5 ms for a fresh session paying a full TLS handshake — the two medians are close enough that session establishment is not where the cost lives. <strong>What the thesis says:</strong> name the engine and host; claim only the order of magnitude — scoring costs single-digit microseconds of arithmetic, tens of microseconds with the audit envelope, two-to-three orders of magnitude below the interactive-authorisation budget (Bradatsch et al., 2023).</p>
+<h3>26.4 The scorecard — every reported value, with its pedigree</h3>
+<table>
+<tr><th>Reported value</th><th>Status</th></tr>
+<tr><td>7 scenarios; weight vector; θ low=0.30; θ high=0.65; ε; floors; qref; τ</td><td>derived / constraint-pinned (§18–§20, §9.4)</td></tr>
+<tr><td>80 × 50 = 28,000; B = 1000; seed 17</td><td>justified by precision and reproducibility (§21)</td></tr>
+<tr><td>Weighted: 100.00 %; [100.0,100.0]; TPR 1.00; FPR 0.00; MacroF1 1.000; AUC 1.00</td><td>derived by hand (§22–§23); independently reproduced</td></tr>
+<tr><td></td><td></td></tr>
+</table>
+<table>
+<tr><th>NB 85.75 %; off-grid at 6.0025/7; S1 at 0.25 %; FPR 0.9975</th><th>measured; mechanism λ 0 = log 5 derived after the fact; reproduced</th></tr>
+<tr><td>NB per-family 90–100 % with prior neutralised</td><td>measured; reproduced (S1 → 99.8 %) — refutes v4 blind-spot prediction</td></tr>
+<tr><td>Replay 600/600, false-allow 0.00; 200 × 3 named vectors</td><td>deterministic — proved (§24); the three vectors implemented and named; floor asserted to fire on all 600 trials</td></tr>
+<tr><td>Ablation: null set of four; Δ rev = 4/9; six-way tie at 4/27; ratio exactly 3</td><td>all derived in closed form (§25.1); reproduced</td></tr>
+<tr><td>Latency 0.029 ms median / 0.051 ms p95 (FastAPI path, development host)</td><td>measured, engine and host named; order of magnitude robust (§26.3)</td></tr>
+<tr><td>Dispersion ratio 1.76 &quot;stable across all three rows&quot;</td><td>WITHDRAWN (v6): reproduced at 1.24 / 1.55 on an independent host</td></tr>
+</table>
+<h2>27. What was proved, in one place</h2>
+<table>
+<tr><th>Result</th><th>What it says</th></tr>
+<tr><td>Theorem 1</td><td>A1–A5 ⟹ convex weighted sum, uniquely</td></tr>
+<tr><td>P2</td><td>min f ≤ Slin ≤ max f — born on [0,1]</td></tr>
+<tr><td>P3</td><td>monotone in every feature; wi is the sensitivity dial</td></tr>
+<tr><td>P4</td><td>1-Lipschitz — sensor error bounded by wi δ</td></tr>
+<tr><td>P5</td><td>max is the smallest t-conorm — the most cautious OR (§8)</td></tr>
+<tr><td>Theorem 2</td><td>floors push up only; inert when quiet — over nine rules</td></tr>
+<tr><td>Corollary (§10)</td><td>0 &lt; ε ≤ min(θ high − θ low, 1 − θ high) = 0.35</td></tr>
+<tr><td>Theorem 3</td><td>no single feature can Deny alone ⟹ floors NECESSARY for this core</td></tr>
+<tr><td>P9</td><td>four maxed features to Deny via weights; three to Step-up without revocation</td></tr>
+<tr><td>Theorem 4</td><td>Gaussian NB (shared variance) = the same linear scorer</td></tr>
+<tr><td>P11</td><td>renormalised ablation stays convex</td></tr>
+<tr><td>P12</td><td>zero variance ⟹ degenerate interval [100.0, 100.0]</td></tr>
+<tr><td>P13</td><td>θ high = (1 + θ low)/2 = 0.65 maximises the ε headroom</td></tr>
+<tr><td>P14</td><td>balanced 7-family corpus ⟹ consistent classifiers score on the k/7 grid</td></tr>
+<tr><td>P15a</td><td>RBAC = 1/7 = 14.29 % exactly — stands (RBAC is consistent)</td></tr>
+<tr><td>P15b — WITHDRAWN (v5)</td><td>v4 claimed NB sits on the 5/7 gridline. NB splits family S1, fails P14, measures 6.0025/7 = 85.75 %</td></tr>
+<tr><td>P16</td><td>positives floored ≥ 0.31, negatives &lt; 0.31 ⟹ TPR 1, FPR 0, MacroF1 1, AUC 1</td></tr>
+<tr><td>P17</td><td>replay ⟹ S ≥ 0.31 deterministically ⟹ 600/600, false-allow 0</td></tr>
+<tr><td>P18 (v5)</td><td>every ablation Δ is exact: 4/9 for revocation, 4/27 per single-family collapse, 0 for the null set of four; ratio exactly 3</td></tr>
+<tr><td>τ result</td><td>brackets meet at τ = 0.40 — pinned where two policy anchors coincide; lower bracket policy-anchored, not derived (§9.4)</td></tr>
+<tr><td>NB corollary — WITHDRAWN (v5)</td><td>v4 inferred NB must inherit the blind spot. Measurement: no blind spot at any family</td></tr>
+<tr><td>Dispersion ratio — WITHDRAWN (v6)</td><td>v5 claimed p95/median = 1.76 host-independent. Independent measurement: 1.24 / 1.55</td></tr>
+</table>
+<p>Nineteen results stand. Three are withdrawn: two from v5 (both about the Naïve Bayes comparator, both overturned by the primary harness) and one from v6 (the dispersion ratio, overturned by an independent host). Everything in Part One is untouched — the model itself was never in doubt; only three downstream claims about a comparator and a timing ratio were, and each is printed here as withdrawn rather than quietly removed.</p>
+<h1 class="part">Appendix A — Correspondence to the thesis and the code</h1>
+<table>
+<tr><th>Object here</th><th>Thesis location</th><th>Code location</th></tr>
+<tr><td>Feature maps fi (§4)</td><td>§4.4, Table 4.2</td><td>features.py (*_score functions)</td></tr>
+<tr><td>Weights wi, Σwi = 1 (Thm 1, §18)</td><td>Table 4.2; Eq. (4.2)</td><td>config/risk_config.yaml; test_c1_weights_sum_to_one (test_invariants.py:40)</td></tr>
+<tr><td>Linear core Slin (§7)</td><td>Eq. (4.1)</td><td>contributions, score = sum(…)</td></tr>
+<tr><td>Replay fold max(f raw, f ) (§8) behav replay</td><td>Eq. (4.3)</td><td>behavioural feature assembly</td></tr>
+<tr><td>Floor operator Φ, nine rules incl. expiry_deny_floor, τ = 0.4 (§9)</td><td>§4.3 Stage 2, floor table</td><td>the floor = max(…) block</td></tr>
+<tr><td>Composite S = clip(max(Slin, Φ)) (§9)</td><td>Eq. (4.4)</td><td>score = max(0.0, min(1.0, max(score, floor)))</td></tr>
+<tr><td>Thresholds θ low, θ high (§19)</td><td>Eqs. (4.5)– (4.7)</td><td>thresholds.allow_max, thresholds.stepup_max</td></tr>
+<tr><td>Banding δ (§10)</td><td>Eqs. (4.5)– (4.7)</td><td>the if/elif/else decision block</td></tr>
+<tr><td>Ablation renormalisation (§14, §25)</td><td>Chapter 6, §6.6</td><td>ablation_ranked.csv pipeline</td></tr>
+<tr><td>Bootstrap interval (§16)</td><td>Ch. 3 §3.6; Ch. 6 §6.1/6.3</td><td>evaluation harness</td></tr>
+<tr><td>NB prior λ 0 (§13.1, §23.4)</td><td>Ch. 6 §6.4</td><td>Evaluation/Models.cs — FittedLogPriors, FittedPriors, LambdaZero, WithUniformPrior() exposed on GaussianNaiveBayes (O4: MET)</td></tr>
+<tr><td>Replay vectors, 200 × 3 (§24)</td><td>Ch. 6 §6.5, Table 6.3</td><td>Evaluation/Studies.cs — ReplayStudy.Vectors, ReplayVectorResult; ReplayStudyCoversThreeDistinctVectors (EvaluationTests.cs:647)</td></tr>
+<tr><td>Scenario 8 recommendation (§26.1)</td><td>proposed §6.8</td><td>aggregate_stepup config (BUILD_SPEC)</td></tr>
+<tr><td>Scenario 9 candidate (§26.1)</td><td>proposed §6.8</td><td>expired_cert config — supplementary only</td></tr>
+</table>
+<h1 class="part">Appendix B — The backend pipeline: the mathematics executed at each step</h1>
+<p>What follows is exactly what the risk engine computes, in order, for every protected request. <strong>Step 0 — assemble the facts.</strong> The NGINX enforcement point forwards the request via auth_request; the engine builds x = (x<sub>1</sub>,…, x<sub>11</sub>) from CertificateFacts (six PKI signals) and ContextFacts (five contextual signals). <strong>Step 1 — normalise</strong> (features.py, §4). Each raw signal → risk value in [0,1], bigger = riskier:</p>
+<table>
+<tr><th>#</th><th>Feature</th><th>Transform</th></tr>
+<tr><td>1</td><td>revocation_status</td><td>f ∈ {0, 0.5, 1} — 0.5 = OCSP &quot;unknown&quot; (§4.8)</td></tr>
+<tr><td>2</td><td>cert_expiry</td><td>f = clip(1 − q/40, 0, 1), q = hours left (§4.1)</td></tr>
+<tr><td>3</td><td>issuer_trust</td><td>internal 0.00 / public 0.30 / unknown 1.00 (§4.4)</td></tr>
+<tr><td>4</td><td>key_strength</td><td>f = clip((112 − σ)/32, 0, 1) (§4.3)</td></tr>
+<tr><td>5</td><td>key_usage_compliance</td><td>approved 0.00 / mismatch 0.50 / breaks critical extension 1.00 (§4.4)</td></tr>
+<tr><td>6</td><td>cert_age</td><td>f = clip(t/T, 0, 1) (§4.2)</td></tr>
+<tr><td>7</td><td>device_compliance</td><td>failed-posture share ∈ [0,1] (§4.5)</td></tr>
+<tr><td>8</td><td>network_class</td><td>corporate 0 / VPN 0.20 / remote 0.40 / public 0.70 / Tor 1.00 (§4.4)</td></tr>
+<tr><td></td><td></td><td></td></tr>
+<tr><td></td><td></td><td></td></tr>
+</table>
+<table>
+<tr><th></th><th></th><th></th></tr>
+<tr><td>9</td><td>time_of_day</td><td>f = clip(d(h)/12, 0, 1), wrap-around d (§4.6)</td></tr>
+<tr><td>10</td><td>behavioural_deviation</td><td>f = 1 − e−d²M/2, Mahalanobis d (§4.7) M</td></tr>
+<tr><td>11</td><td>token_replay</td><td>f ∈ {0, 1} (§4.9)</td></tr>
+</table>
+<p><strong>Step 2 — fold replay</strong> (§8; Eq. 4.3): f<sub>behav</sub> = max(f<sub>behav</sub><sup>raw</sup>, f<sub>replay</sub>). <strong>Step 3 — per-feature contributions</strong> (§7): c<sub>i</sub> = w<sub>i</sub>f<sub>i</sub>. This dictionary (weighted_contributions) is the audit envelope&#x27;s answer to &quot;why&quot;. <strong>Step 4 — linear core</strong> (§6–§7; Eqs. 4.1–4.2): S<sub>lin</sub> = Σ<sup>10</sup> c<sub>i</sub> = Σ w<sub>i</sub>f<sub>i</sub>. So S<sub>lin</sub> ∈ [0,1] by P2. <strong>Step 5 — evaluate the floors</strong> (§9). Test nine upward-closed predicates — three Deny, six Step-up, including the issuer conjunction with τ = 0.4; Φ = max{ φ<sub>k</sub>: c<sub>k</sub> fires}, else 0. <strong>Step 6 — composite</strong> (§9; Eq. 4.4): S = clip(max(S<sub>lin</sub>, Φ), 0, 1). <strong>Step 7 — banding</strong> (§10; Eqs. 4.5–4.7): Allow if S ≤ 0.30; Step-up if 0.30 &lt; S ≤ 0.65; Deny if S &gt; 0.65. <strong>Step 8 — audit.</strong> Emit the CAEP JSON Lines event: decision, S, the Step-3 contribution dictionary, and the name of any floor that fired.</p>
+<h1 class="part">Appendix C — The change log, and what the code must assert</h1>
+<p>Mathematical content of Part One: unchanged since v6. This appendix carries the change groups D14–D23 and the verified status table for all ten obligations, re-resolved against the running tree at v10.</p>
+<h2>Group D — v6 changes</h2>
+<table>
+<tr><th>#</th><th>§</th><th>Change</th></tr>
+<tr><td>D14</td><td>§9.4</td><td>The τ lower bracket is acknowledged as a policy anchor, not a derivation. The brackets meet only because two independent policy constants (the expiry trigger 0.4 and the network remote rung 0.40) coincide. τ = 0.40 stands; &quot;uniquely pinned, not chosen from a range&quot; is qualified.</td></tr>
+<tr><td>D15</td><td>§22.1</td><td>S3&#x27;s sampling range tightened from [0.40, 1.00] to [0.40, 0.99] to avoid a latent verdict flip under the expiry Deny floor. Hand-computed scenarios unaffected (S3 uses q = 6 h, f = 0.85).</td></tr>
+<tr><td>D16</td><td>§13.5, §23.4</td><td>Independent verification reproduced every NB claim: 85.75 %, FPR 0.9975, S1 at 0.25 %, prior-neutralised S1 at 99.8 %. Mechanism λ 0 = log 5 confirmed. P15b and the NB corollary withdrawals validated.</td></tr>
+<tr><td>D17</td><td>§26.3</td><td>The dispersion ratio &quot;1.76 stable across all three rows&quot; withdrawn. An independent host measured 1.24 (Python) and 1.55 (C#). Order-of-magnitude claim and absolute decimals survive on the measuring machine; the ratio is host-dependent.</td></tr>
+<tr><td>D18</td><td>App. C</td><td>Verified status column added; all seven v5 obligations recorded, O8 partially met at v7.</td></tr>
+<tr><td>D19</td><td>§26.4</td><td>Scorecard updated for D14–D17; a third withdrawn row (dispersion ratio) added.</td></tr>
+</table>
+<h2>Group D (continued) — v8 and v9 changes</h2>
+<table>
+<tr><th>#</th><th>§</th><th>Change</th></tr>
+<tr><td>D20</td><td>§22.1, App. C</td><td>O8 closed. The S3 no-deny assertion is written in two parts: a structural test that the configured range stops below the Deny trigger, and an empirical test over all 4,000 draws.</td></tr>
+<tr><td>D21</td><td>App. C</td><td>O9 reverted from met to partially met at v8, then closed at v9. The v8 entry wrongly claimed the thesis placeholders were already gone; in fact [HOST] and four [X]/[Y] measurement pairs and three [FIGURE PLACEHOLDER] markers all survived. The overstatement is printed rather than removed. All are cleared in v9 and O9 closes.</td></tr>
+<tr><td>D22</td><td>§9.4, App. A, C</td><td>Five code references corrected against the running tree. They did not resolve as printed: DefinitiveFailuresDenyAtExpiry → DefinitiveFailuresDeny; TauLowerBracket (…:38) → TauLowerBracketIsAPolicyAnchor (…:51); test_tau_is_pinned (…:135) → test_tau_is_pinned_at_the_most_conservative_admissible_value (…:165); ConfigInvariantTests.cs:150 → :190; test_config_weights_sum_to_one → test_c1_weights_sum_to_one. Front-matter path corrected to config/risk_config.yaml. Note added at v10: these five were re-resolved once more at this revision and several line numbers had moved again as the suites grew — the values printed in §9.4, §22.1, §24 and Appendix A are the v10 positions, not the v8 ones recorded in this row.</td></tr>
+<tr><td>D23</td><td>§26.3, §26.4</td><td>The two C# latency measurements disambiguated by host rather than reconciled. Independent host: 0.0011 / 0.0017 ms (1.55); submission host: 0.0011 / 0.0018 ms over 20,000 iterations (1.64), the figure thesis §6.7 reports. Neither corrected; every row now names its host.</td></tr>
+</table>
+<h2>Appendix C obligations — verified status (v10)</h2>
+<table>
+<tr><th>#</th><th>Obligation</th><th>Status</th></tr>
+<tr><td>O1</td><td>All 3 Deny floors = θ high+ε, 6 Step-up = θ low+ε</td><td>✓ MET — FloorValuesHaveNoFreedom (ConfigInvariantTests.cs:201); DenyFloorsFireOnlyAtUnity (:232).</td></tr>
+<tr><td></td><td></td><td></td></tr>
+<tr><td></td><td></td><td></td></tr>
+</table>
+<table>
+<tr><th></th><th></th><th></th></tr>
+<tr><td>O2</td><td>fexpiry(0)=1 → Deny, distinct from q=24 Step- up; two expiry rows exercised separately</td><td>✓ MET — StandardValidationTests.DefinitiveFailuresDeny (:43); ExpiryHasTwoRules (ConfigInvariantTests.cs:278).</td></tr>
+<tr><td>O3</td><td>τ test: equality assertion τ = 0.40, plus fissuer ≥ 0.5 unreachable for internal/public-CA</td><td>✓ MET — TauIsPinned (ConfigInvariantTests.cs:31); TauLowerBracketIsAPolicyAnchor (:63); test_tau_is_pinned_at_the_most_conservative_admissible_value (test_invariants.py:116).</td></tr>
+<tr><td>O4</td><td>Comparator fit logs class priors; harness records prior-weighted and prior- neutralised per-family accuracies</td><td>✓ MET — FittedLogPriors, FittedPriors, LambdaZero, WithUniformPrior() on GaussianNaiveBayes (Evaluation/Models.cs). Both evaluations recorded.</td></tr>
+<tr><td>O5</td><td>Ablation asserts exact rationals: Δ rev = 4/9, six at 4/27, four at 0</td><td>✓ MET — AblationDeltasAreExactRationals (tests/RiskGate.Tests/).</td></tr>
+<tr><td>O6</td><td>Latency harness records engine, host, interpreter with median, p95, ratio</td><td>✓ MET — LatencyResult.Engine, .Host, .Interpreter (Studies.cs).</td></tr>
+<tr><td>O7</td><td>Carried from v4: ftime(01:00)̂=8/̂12 maximal; μ i1&gt;μ i0; nominal max sum &lt; θ low(1−max wj)=0.201</td><td>✓ MET</td></tr>
+<tr><td>O8</td><td>S3 range [0.40, 0.99]; a test asserts no S3 sample is Denied</td><td>✓ MET (v8) — config sets [0.40, 0.99]; NearExpiryRangeCannotReachTheDenyFloor (ConfigInvariantTests.cs:398); NearExpiryFamilyNeverDenies (EvaluationTests.cs:144) over all 4,000 samples.</td></tr>
+<tr><td>O9</td><td>Latency re-run on submission host; engine/OS/interpreter recorded; only order-of- magnitude claim in the thesis body</td><td>✓ MET (v9) — host measured and carried by thesis §6.7 and Appendix C.3: Intel Core i7-14700HX (20C/28T), 31.7 GB, Windows 11 Pro 10.0.26200, .NET 8.0.29, CPython 3.12.13. Four outstanding pairs taken on that host: Python bare 0.0057/0.0061 ms; +CAEP 0.0958/0.1532 ms; FastAPI 0.8209/1.1056 ms; end-to-end 10.4/21.1 ms (also corrects the abstract and §8.1). Harnesses in-repo: bench_latency.py, bench-end-to-end.sh.</td></tr>
+<tr><td>O10</td><td>Dispersion ratio &quot;1.76&quot; removed from the thesis; any ratio claim names the host</td><td>✓ MET — ratio removed from §6.7; §26.3 records the withdrawal and names the host on every row (D23).</td></tr>
+</table>
+<div class="box green">
+<p>Summary (v10). All ten obligations are met, and re-verified against the running tree at this revision. The seven v5 obligations and O10 were met at v8; O8 closed at v8 with the no-deny assertion in two parts; O9 closes here, the four outstanding measurement pairs taken on the submission host and carried into thesis §6.7, Table 6.3, the abstract and §8.1. Two things are recorded because neither is flattering: the v8 entry claimed half of O9 already discharged when none was; and one figure moved materially — the FastAPI path is 0.8209 ms, not 0.029 ms, because it has since acquired a decision-cache lookup, an audit append and a telemetry enqueue. The increase is accounted for in §26.3 rather than absorbed. No obligation remains open.</p>
+</div>
+<h1 class="part">Appendix D — Glossary of every symbol used</h1>
+<p>Every symbol that appears anywhere in this document, with the section that defines it. Nothing below is assumed known.</p>
+<table>
+<tr><th>Symbol</th><th>Read it as</th><th>Defined in</th></tr>
+<tr><td>x = (x1,…,x11)</td><td>the eleven raw measurements taken on one access request</td><td>§1</td></tr>
+<tr><td>Xi</td><td>the raw domain of signal i (hours, bits, a category label)</td><td>§1</td></tr>
+<tr><td>IPKI, Ictx</td><td>the index sets of the 6 certificate and 5 contextual signals</td><td>§1</td></tr>
+<tr><td>δ(x)</td><td>the decision function; returns Allow, Step-up or Deny</td><td>§1, §10</td></tr>
+<tr><td>fi ∈ [0,1]</td><td>signal i after normalisation; bigger always means riskier</td><td>§4</td></tr>
+<tr><td>clip(u,0,1)</td><td>max(0, min(1, u)) — squash a number into [0,1]</td><td>§4.1</td></tr>
+<tr><td>q</td><td>hours of certificate validity remaining</td><td>§4.1</td></tr>
+<tr><td>qref = 40 h</td><td>the expiry ramp&#x27;s reference horizon, solved from f(24)=0.4</td><td>§4.1</td></tr>
+<tr><td>t, T</td><td>certificate age; certificate total lifetime</td><td>§4.2</td></tr>
+<tr><td>σ</td><td>effective security of the key, in bits</td><td>§4.3</td></tr>
+<tr><td>σ min=112, σ fail=80</td><td>the acceptable and the broken security anchors</td><td>§4.3</td></tr>
+<tr><td>d(h)</td><td>wrap-around distance from hour h to the business-hours window</td><td>§4.6</td></tr>
+<tr><td>dM</td><td>Mahalanobis distance of a request from the user&#x27;s baseline</td><td>§4.7</td></tr>
+<tr><td>μ, Σ</td><td>the baseline&#x27;s mean vector and covariance matrix</td><td>§4.7</td></tr>
+<tr><td>A(·)</td><td>a candidate aggregator: any rule turning n risks into one</td><td>§5</td></tr>
+<tr><td>A1–A5</td><td>the five axioms an aggregator must satisfy</td><td>§5</td></tr>
+<tr><td>φ i</td><td>the per-feature contribution function guaranteed by A4</td><td>§5, §6</td></tr>
+<tr><td>wi</td><td>weight of feature i; Σwi = 1 and every wi ≥ 0</td><td>§6, §18</td></tr>
+<tr><td>Slin</td><td>the linear core, Σ10 wf i=1 i i</td><td>§7</td></tr>
+<tr><td>‖·‖ ∞</td><td>sup norm — the largest single coordinate difference</td><td>§7 (P4)</td></tr>
+<tr><td>ck, φ k</td><td>floor rule k: its firing condition, and the floor it imposes</td><td>§9.1, §9.4</td></tr>
+<tr><td>Φ(x)</td><td>the override floor — the largest floor value that fired</td><td>§9.1</td></tr>
+<tr><td>τ = 0.40</td><td>the companion-signal threshold inside the issuer conjunction</td><td>§9.4</td></tr>
+<tr><td>S(x)</td><td>the composite score, clip(max(Slin, Φ), 0, 1)</td><td>§9.1</td></tr>
+<tr><td>θ low = 0.30</td><td>the Allow / Step-up boundary</td><td>§10, §19.1</td></tr>
+<tr><td>θ high = 0.65</td><td>the Step-up / Deny boundary</td><td>§10, §19.2</td></tr>
+<tr><td>ε = 0.01</td><td>how far each floor sits above its threshold</td><td>§10</td></tr>
+<tr><td>φ S=0.31, φ D=0.66</td><td>the step-up and deny floor values, θ + ε</td><td>§10</td></tr>
+<tr><td>ej</td><td>the unit vector: feature j maximal, everything else clean</td><td>§11</td></tr>
+<tr><td>m = 4</td><td>fewest maxed features that let the core alone reach Deny</td><td>§12</td></tr>
+<tr><td>L(f)</td><td>the Naïve Bayes log-odds score</td><td>§13.1</td></tr>
+<tr><td>λ 0</td><td>the NB class-prior term; equals log 5 on this corpus</td><td>§13.1, §23.4</td></tr>
+<tr><td>λ i, ai, bi</td><td>per-feature log-likelihood ratio and its slope / intercept</td><td>§13.2</td></tr>
+<tr><td>μ , σ2 ik i</td><td>class-conditional mean of feature i in class k; shared variance</td><td>§13.2</td></tr>
+<tr><td>W = Σai</td><td>the NB normaliser; wNB = a/W i i</td><td>§13.3</td></tr>
+<tr><td></td><td></td><td></td></tr>
+</table>
+<table>
+<tr><th>w(−j) i</th><th>weight of i after feature j is ablated and the rest renormalised</th><th>§14</th></tr>
+<tr><td>Δ j</td><td>ablation importance: the MacroF1 drop caused by removing j</td><td>§14, §25</td></tr>
+<tr><td>F1c, MacroF1</td><td>per-class F1; the unweighted mean of the three</td><td>§15</td></tr>
+<tr><td>P, N</td><td>escalation binarisation: {Step-up, Deny} against {Allow}</td><td>§15</td></tr>
+<tr><td>R = 50, B = 1000</td><td>evaluation repeats; bootstrap resamples</td><td>§16, §21</td></tr>
+<tr><td>C1–C7</td><td>the seven constraints that pin the weight vector</td><td>§18</td></tr>
+<tr><td>S1–S7 (S8, S9)</td><td>the seven scenario families, and two supplementary candidates</td><td>§22, §26.1</td></tr>
+<tr><td>P2–P18</td><td>the numbered propositions proved in this document</td><td>§27</td></tr>
+</table>
+<h1 class="part">Appendix E — Provenance: what was taken from where</h1>
+<p>A derivation should be able to say, for every ingredient it uses, whether that ingredient was borrowed, derived here, or chosen as policy. This appendix does that line by line. It exists because the examiner&#x27;s fair question — &quot;which part of this is actually yours?&quot; — deserves a precise answer rather than a modest one.</p>
+<h2>E.1 The three categories</h2>
+<table>
+<tr><th>Category</th><th>Meaning</th><th>How it is marked below</th></tr>
+<tr><td>Borrowed</td><td>A result, standard, or empirical finding taken from a cited source and used unchanged. The source is doing the work.</td><td>the citation is named</td></tr>
+<tr><td>Derived here</td><td>Follows by proof or arithmetic from things already on the page. No source could supply it, because it is about this model.</td><td>&quot;derived, §x&quot;</td></tr>
+<tr><td>Policy</td><td>A number or ordering chosen by the organisation. The mathematics constrains it but does not determine it — and this document says so rather than dressing it as a result.</td><td>&quot;policy&quot;</td></tr>
+</table>
+<h2>E.2 Every constant, and where it came from</h2>
+<table>
+<tr><th>Constant</th><th>Value</th><th>Category</th><th>Source, or the argument that fixes it</th></tr>
+<tr><td>σ min</td><td>112 bits</td><td>Borrowed</td><td>Minimum acceptable security strength — NIST SP 800-63B-4 (National Institute of Standards and Technology, 2025); corroborated by the weak-issuance survey of Turan, Sen and Ergun (2024)</td></tr>
+<tr><td>σ fail</td><td>80 bits</td><td>Borrowed</td><td>Same sources: the level treated as broken</td></tr>
+<tr><td>24-hour challenge rule</td><td>24 h</td><td>Policy</td><td>Organisational policy; the operational significance of expiry is documented in NIST SP 1800-16 (2020c), and the short-lifetime practice that makes it matter in Smallstep (2025) and Feldman et al. (2020)</td></tr>
+<tr><td>qref</td><td>40 h</td><td>Derived here</td><td>Solved, not chosen: the 24-hour policy and the 0.4 trigger together force qref = 24/0.6 = 40 (§4.1)</td></tr>
+<tr><td>Business hours</td><td>09:00– 17:00</td><td>Policy</td><td>Organisational</td></tr>
+<tr><td>Time-of-day normaliser</td><td>12 h</td><td>Derived here</td><td>Half the 24-hour circle is the largest arc conceivable (§4.6)</td></tr>
+<tr><td>OCSP &quot;unknown&quot;</td><td>0.5</td><td>Policy</td><td>The middle of three candidate policies, chosen against the thesis&#x27;s own §2.2.4 critique of silent soft-fail; mechanics from NIST SP 1800-16 (2020c)</td></tr>
+<tr><td>Issuer / network / key-usage ladders</td><td>see §4.4</td><td>Policy (order forced)</td><td>Monotonicity forces the order; the spacings are policy, placed against the §9 triggers. Network ladder motivated by the perimeter-erosion argument of Moubayed, Refaey and Shami (2019); key-usage semantics from NIST SP 800-207 (2020a)</td></tr>
+<tr><td>Criticality ordering</td><td>see §18</td><td>Policy</td><td>The organisation&#x27;s ranking of signal seriousness; it is the input to C1–C7, not an output</td></tr>
+<tr><td>Weight vector w</td><td>(0.33, 0.17, …)</td><td>Derived here (constrained)</td><td>The simplest two-decimal vector satisfying C1–C7 in the criticality order (§18). Not unique — and §18 says so</td></tr>
+<tr><td>θ low</td><td>0.30</td><td>Derived here</td><td>Trapped by C2 and C4 into [0.29, 0.33) (§19.1)</td></tr>
+<tr><td>θ high</td><td>0.65</td><td>Derived here</td><td>The unique max-headroom midpoint, (1+θ low)/2 (§19.2, P13)</td></tr>
+<tr><td>ε</td><td>0.01</td><td>Derived here</td><td>R1–R4 give 0 &lt; ε ≤ 0.35; 0.01 is a round choice well inside it (§10)</td></tr>
+<tr><td></td><td></td><td></td><td></td></tr>
+</table>
+<table>
+<tr><th></th><th></th><th></th><th></th></tr>
+<tr><td></td><td></td><td>(bounded)</td><td></td></tr>
+<tr><td>φ S, φ D</td><td>0.31, 0.66</td><td>Derived here</td><td>θ + ε. No independent freedom whatsoever (§10)</td></tr>
+<tr><td>τ</td><td>0.40</td><td>Policy- anchored</td><td>Upper bracket derived; lower bracket reads a policy placement. The two coincide — and §9.4 refuses to call this a theorem</td></tr>
+<tr><td>R = 50, B = 1000</td><td>—</td><td>Borrowed convention</td><td>Percentile-bootstrap adequacy: Efron and Tibshirani (1993), Part B</td></tr>
+<tr><td>80 × 50 = 28,000</td><td>—</td><td>Derived here</td><td>From the binomial standard-error requirement (§21); the reproducibility framing is Peffers et al. (2007)</td></tr>
+<tr><td>Seed 17</td><td>—</td><td>Arbitrary, but pinned</td><td>Any seed serves; what matters is that it is fixed (Peffers et al., 2007; BCS, 2024)</td></tr>
+</table>
+<h2>E.3 Every mathematical result, and whose it is</h2>
+<table>
+<tr><th>Result</th><th>Category</th><th>Provenance</th></tr>
+<tr><td>Cauchy&#x27;s additive functional equation</td><td>Borrowed</td><td>Cauchy (1821); standard modern treatment Aczél (1966). Used as the engine of Theorem 1, Steps 1–4</td></tr>
+<tr><td>Theorem 1 (A1–A5 ⟹ convex weighted sum)</td><td>Derived here</td><td>The axioms are chosen here; the functional-equation machinery is Cauchy&#x27;s. The theorem — that these five security requirements force this form — is this document&#x27;s</td></tr>
+<tr><td>P2, P3, P4 (bounded, monotone, 1-Lipschitz)</td><td>Derived here</td><td>Elementary proofs given in full (§7). The robustness motivation is echoed by Drissi, Chergui and Khatar (2025)</td></tr>
+<tr><td>&quot;max is the smallest t- conorm&quot; (P5)</td><td>Borrowed</td><td>Klement, Mesiar and Pap (2000). Used to justify the replay fold as the most cautious admissible OR (§8)</td></tr>
+<tr><td>Mahalanobis distance</td><td>Borrowed</td><td>Mahalanobis (1936). Used unchanged as the behavioural feature&#x27;s core (§4.7)</td></tr>
+<tr><td>Theorem 2 (floors are safe)</td><td>Derived here</td><td>§9.3, from the upward-closedness assumption of §9.2</td></tr>
+<tr><td>Theorem 3 (floors are necessary)</td><td>Derived here</td><td>§11. A statement about this weight vector against these thresholds — which is exactly why §13.5 refuses to generalise it to a fitted scorer</td></tr>
+<tr><td>Theorem 4 (Gaussian NB is the same linear family)</td><td>Derived here</td><td>§13. The Bayes/Gaussian algebra is textbook; the identification with the RiskGate core, and the consequence drawn from it, are this document&#x27;s</td></tr>
+<tr><td>Naïve Bayes robustness in practice</td><td>Borrowed</td><td>Hand and Yu (2001) — the reassurance that a simple additive family is not a performance sacrifice</td></tr>
+<tr><td>Percentile bootstrap, P12</td><td>Borrowed method, derived lemma</td><td>Method: Efron and Tibshirani (1993). The degenerate-interval lemma is proved here (§16)</td></tr>
+<tr><td>P14 (the k/7 grid)</td><td>Derived here</td><td>§23.1 — including the consistency hypothesis that NB later fails</td></tr>
+<tr><td>P18 (every ablation Δ exact)</td><td>Derived here</td><td>§25.1, in closed form: 4/9, 4/27, 0, ratio exactly 3</td></tr>
+<tr><td>RBAC&#x27;s ceiling of 1/7</td><td>Derived here</td><td>§23.5. The RBAC model itself is Sandhu et al. (1996)</td></tr>
+</table>
+<h2>E.4 Where each requirement came from</h2>
+<p>The five axioms of §5 are the load-bearing choice in the whole document, so each one&#x27;s warrant is named:</p>
+<table>
+<tr><th>Axiom</th><th>Warranted by</th><th>What the source actually supplies</th></tr>
+<tr><td>A1 Unanimity</td><td>internal coherence</td><td>No external source needed: an aggregator that invents or hides risk when all sensors agree is indefensible on its face</td></tr>
+<tr><td></td><td></td><td></td></tr>
+<tr><td></td><td></td><td></td></tr>
+</table>
+<table>
+<tr><th></th><th></th><th></th></tr>
+<tr><td>A2 Monotonicity</td><td>NIST SP 800-207 (2020a); Cloud Security Alliance (2023)</td><td>The &quot;always verify&quot; posture — added adverse evidence must tighten, never loosen, a decision. A2 is that posture written as an inequality</td></tr>
+<tr><td>A3 Continuity</td><td>operational</td><td>Sensor jitter must not produce decision cliffs. Not a citation; an engineering requirement</td></tr>
+<tr><td>A4 Additive attribution</td><td>ISO/IEC 27001 (2013); NIST SP 800-53 Rev.5 (2020b); GDPR Art. 22 (European Parliament, 2016)</td><td>The legal and audit expectation that an automated access decision can be explained by its inputs. This is the axiom that rules out deep models — and the one with statutory force</td></tr>
+<tr><td>A5 Increment additivity</td><td>audit coherence</td><td>The order in which evidence arrives must not change its weight</td></tr>
+</table>
+<h2>E.5 What is not borrowed — the contribution, stated plainly</h2>
+<p>Set out honestly, so it can be defended rather than oversold. This document contributes: <strong>(i) The axiomatisation.</strong> Choosing A1–A5 — and in particular pairing A4 with A5 — so that a security requirement set forces an aggregator shape. The functional-equation step is Cauchy&#x27;s; the decision to place these five requirements in front of it is not. <strong>(ii) The two-stage necessity argument.</strong> Theorem 3 proves that a convex core cannot express &quot;this one condition is decisive alone&quot;, and that no re-weighting escapes it, because the weights share a unit budget. The override layer is therefore forced, not bolted on. This is the structural core of the design. <strong>(iii) Solving for constants rather than choosing them.</strong> q<sub>ref</sub> = 40 h, θ<sub>low</sub> = 0.30, θ<sub>high</sub> = 0.65, the ε bound and both floor values are all obtained from constraints. Where a value could not be derived — τ, the ordinal placements, the criticality ordering — the document says so explicitly and marks it policy. <strong>(iv) The comparator identification.</strong> Theorem 4 shows the Naïve Bayes baseline is not a different model but the same convex-linear family under a different provenance, which converts the Chapter 6 comparison from &quot;our number beat theirs&quot; into a claim about governability. <strong>(v) The closed-form evaluation.</strong> §22–§25 reproduce the entire weighted column, the replay study and the whole ablation table by hand, in exact rationals, with no code in the loop — so the harness is checked against the mathematics rather than trusted. <strong>(vi) The withdrawals.</strong> Three claims are printed as withdrawn: the NB blind-spot corollary, P15b, and the dispersion ratio. Keeping them visible is itself a contribution to the artefact&#x27;s credibility, and the version history in the front matter exists for the same reason.</p>
+<h1 class="part">References</h1>
+<p>Part A reproduces the thesis reference list, locked on 21 July 2026 and not modified by this document. All 31 entries are cited here. Each carries a note saying what was taken from it, not merely that it was used. Part B lists the four classical mathematical results drawn from outside that list.</p>
+<h2>Part A — the locked thesis reference list (all 31 entries, with what each supplied)</h2>
+<p class="small"><strong>1.</strong> Arunarani, A.R., Shibi, C.S., Kanimozhi, N., Sumathy, G. and Maheshwari, A. (2023) &#x27;Enhancement of security in cloud computing using optimal risk access control model&#x27;, Proceedings of ICSES 2023. IEEE, pp. 1–7. Cited in §12. <strong>What it supplied:</strong> The demand for accumulation-aware access control — several individually tolerable signals combining into an escalation. Motivates the three-signal region §12 identifies.</p>
+<p class="small"><strong>2.</strong> BCS, The Chartered Institute for IT (2024) BCS Code of Conduct. Swindon: BCS. Cited in §12, §15, §16, §21. <strong>What it supplied:</strong> The professional duty to report both error directions rather than the flattering one, and to make results reproducible. Behind the choice of macro-averaging (§15) and the pinned seed (§21).</p>
+<p class="small"><strong>3.</strong> Bradatsch, L., Miroshkin, O., Trkulja, N. and Kargl, F. (2023) &#x27;Zero trust score-based network-level access control in enterprise networks&#x27;, TrustCom</p>
+<p class="small">2023. IEEE. doi:10.48550/arXiv.2402.08299 Cited in §8, §11, §22, §26.3. <strong>What it supplied:</strong> Precedent for graded (score-based) rather than binary access decisions, and a comparable overhead figure against which §26.3&#x27;s latency is judged reasonable.</p>
+<p class="small"><strong>4.</strong> Cloud Security Alliance (2023) Zero Trust Guiding Principles. Seattle: CSA. Cited in §5 (A2). <strong>What it supplied:</strong> Joint warrant, with NIST SP 800-207, for Axiom A2: adverse evidence must never loosen a decision.</p>
+<p class="small"><strong>5.</strong> Divyabharathi, D.N. and Cholli, N.G. (2020) &#x27;A review on identity and access management server (KeyCloak)&#x27;, International Journal of Security and Privacy in Pervasive Computing, 12(3), pp. 46–53. Cited in §4.10. <strong>What it supplied:</strong> Evidence that the identity-provider signals the model consumes are already available in a standard deployment — supporting the &#x27;no new sensors&#x27; claim.</p>
+<p class="small"><strong>6.</strong> Drissi, S., Chergui, M. and Khatar, Z. (2025) &#x27;A systematic literature review on risk assessment in cloud computing: recent research advancements&#x27;, IEEE Access, 13. Cited in §7 (P4), §13.5, §14, §25. <strong>What it supplied:</strong> The repeated call in the literature for robustness against a single faulty input (answered by P4), and standard ablation practice for feature-importance reporting.</p>
+<p class="small"><strong>7.</strong> European Parliament (2016) &#x27;Regulation (EU) 2016/679 (General Data Protection Regulation)&#x27;, Official Journal of the European Union, L 119, pp. 1– 88. Cited in §5 (A4), §6.1, §13.5. <strong>What it supplied:</strong> Article 22&#x27;s transparency expectation for automated decisions affecting individuals — the statutory half of Axiom A4, and the reason a deep model is excluded by construction rather than by preference.</p>
+<p class="small"><strong>8.</strong> Farhadighalati, N., Estrada-Jimenez, L.A., Nikghadam-Hojjati, S. and Barata, J. (2025) &#x27;A systematic review of access control models: background, existing research, and challenges&#x27;, IEEE Access, 13. Cited in §1, §6.1. <strong>What it supplied:</strong> The survey finding that deployed access-control models have not been extended to accept graded certificate state — the gap the thesis exists to fill.</p>
+<p class="small"><strong>9.</strong> Feldman, D., Fox, E., Gilman, E., Haken, I., Kautz, F., Khan, U., Lambrecht, M., Lum, B., Martinez Fayó, A., Nesterov, E., Vega, A. and Wardrop, M. (2020) Solving the Bottom Turtle: A SPIFFE Way to Establish Trust in Your Infrastructure via Universal Identity. Cited in §4.1. <strong>What it supplied:</strong> Short-lived workload identity practice, which is what makes a 40-hour expiry horizon operationally meaningful rather than arbitrary.</p>
+<p class="small"><strong>10.</strong> Hand, D.J. and Yu, K. (2001) &#x27;Idiot&#x27;s Bayes: not so stupid after all?&#x27;, International Statistical Review, 69(3), pp. 385–398. doi:10.1111/j.1751-5823.2001.tb00465.x Cited in §6.1, §13.5, §23.4. <strong>What it supplied:</strong> The empirical reassurance that a simple additive scorer is not a performance sacrifice — so choosing interpretability under A4 costs less than it appears to.</p>
+<p class="small"><strong>11.</strong> ISO (2018) ISO 31000:2018 Risk management — Guidelines. Geneva: International Organization for Standardization. Cited in §3, §10. <strong>What it supplied:</strong> The identify → analyse → evaluate → treat cycle the model instantiates once per request, and the concept of a risk criterion that θ low and θ high must satisfy.</p>
+<p class="small"><strong>12.</strong> ISO/IEC (2013) ISO/IEC 27001:2013 Information technology — Security techniques — Information security management systems — Requirements. Geneva: ISO. Cited in §5 (A4), §9.3. <strong>What it supplied:</strong> The management-system expectation of demonstrable control over access processes — part of A4&#x27;s warrant, and why a fired floor is reported as a named rule.</p>
+<p class="small"><strong>13.</strong> ISO/IEC (2011) ISO/IEC 27005:2011 Information technology — Security techniques — Information security risk management. Geneva: ISO. Cited in §3, §10. <strong>What it supplied:</strong> The information-security instantiation of the ISO 31000 cycle.</p>
+<p class="small"><strong>14.</strong> Joshi, H. (2024) &#x27;Emerging technologies driving zero trust maturity across industries&#x27;, IEEE Open Journal of the Computer Society. doi:10.1109/OJCS.2024.3516723 Cited in §10. <strong>What it supplied:</strong> Evidence that graded step-up treatment is the direction of practice, not an invention of this thesis.</p>
+<p class="small"><strong>15.</strong> Keycloak (2025) Keycloak: Open Source Identity and Access Management. Available at: https://www.keycloak.org/ Cited in §4.10. <strong>What it supplied:</strong> The concrete identity provider in the laboratory stack; supports sensor availability.</p>
+<p class="small"><strong>16.</strong> Microsoft Learn (2025) Conditional Access and certificate-based authentication. Cited in §4.10. <strong>What it supplied:</strong> Evidence that certificate-based conditional access exists in commercial platforms — and, read carefully, that it is still gated on a binary certificate verdict, which is the gap §1 identifies.</p>
+<p class="small"><strong>17.</strong> Moubayed, A., Refaey, A. and Shami, A. (2019) &#x27;Software-Defined Perimeter (SDP): state of the art secure solution for modern networks&#x27;, IEEE Network, 33(5), pp. 226–233. doi:10.1109/MNET.2019.1800324 Cited in §4.4. <strong>What it supplied:</strong> The perimeter-erosion argument that justifies treating network class as a graded ladder rather than inside/outside.</p>
+<p class="small"><strong>18.</strong> National Institute of Standards and Technology (2025) Digital Identity Guidelines: Authentication and Authenticator Management (NIST SP 800-63B-4). Gaithersburg, MD: NIST. doi:10.6028/NIST.SP.800-63B-4 Cited in §2, §4.3, §8, §15, §20. <strong>What it supplied:</strong> Two things: the effective-security-bits scale with its 112 and 80 anchors (§4.3), and the semantics of step-up as a proportionate challenge rather than a refusal (§2, §15).</p>
+<p class="small"><strong>19.</strong> National Institute of Standards and Technology (2020a) Zero Trust Architecture (NIST SP 800-207). Gaithersburg, MD: NIST. Cited in §4.4, §5 (A2), §11. <strong>What it supplied:</strong> The &#x27;always verify&#x27; principle formalised as A2, key-usage semantics, and the policy position that certain conditions are individually decisive — which Theorem 3 then shows a convex core cannot express.</p>
+<p class="small"><strong>20.</strong> National Institute of Standards and Technology (2020b) Security and Privacy Controls for Information Systems and Organizations (NIST SP 800-53, Revision 5). Gaithersburg, MD: NIST. Cited in §5 (A4), §9.3. <strong>What it supplied:</strong> The control-catalogue expectation that decisions are accountable to their inputs — the audit half of A4, and the requirement that a fired floor be logged as a named rule.</p>
+<p class="small"><strong>21.</strong> National Institute of Standards and Technology (2020c) Securing Web Transactions: TLS Server Certificate Management (NIST SP 1800-16). Gaithersburg, MD: NIST. Cited in §1, §4.1, §4.8, §11. <strong>What it supplied:</strong> Certificate lifecycle and revocation mechanics — including the OCSP outcome set that §4.8&#x27;s three-valued indicator encodes, and the soft-fail behaviour the fail-visible choice is designed to avoid.</p>
+<p class="small"><strong>22.</strong> OpenID Foundation (2024) OpenID Continuous Access Evaluation Profile 1.0. Cited in §9.3. <strong>What it supplied:</strong> The CAEP event format in which the per-feature contribution vector and any fired floor are emitted — the concrete realisation of A4&#x27;s audit trail.</p>
+<p class="small"><strong>23.</strong> PCI Security Standards Council (2024) Payment Card Industry Data Security Standard (PCI DSS), Version 4.0.1. Wakefield, MA: PCI SSC. Cited in §9.3 (Req. 10). <strong>What it supplied:</strong> Requirement 10&#x27;s logging obligations, which the append-only audit log of Appendix B Step 8 is built to satisfy.</p>
+<p class="small"><strong>24.</strong> Peffers, K., Tuunanen, T., Rothenberger, M.A. and Chatterjee, S. (2007) &#x27;A design science research methodology for information systems research&#x27;, Journal of Management Information Systems, 24(3), pp. 45–77. doi:10.2753/MIS0742-1222240302 Cited in §16, §21. <strong>What it supplied:</strong> The design-science requirement that an artefact be evaluated reproducibly on a rig that can actually be re-run — behind both the corpus size and the pinned seed.</p>
+<p class="small"><strong>25.</strong> Sandhu, R.S., Coyne, E.J., Feinstein, H.L. and Youman, C.E. (1996) &#x27;Role-based access control models&#x27;, IEEE Computer, 29(2), pp. 38–47. doi:10.1109/2.485845 Cited in §12, §23.5. <strong>What it supplied:</strong> The definition of the RBAC baseline: a decision that depends on role possession and nothing else — which is precisely why §23.5 can compute its ceiling as exactly 1/7 in advance.</p>
+<p class="small"><strong>26.</strong> Settles, B. (2009) Active Learning Literature Survey. Computer Sciences Technical Report 1648. Madison, WI: University of Wisconsin–Madison. Cited in §4.7, §13.5. <strong>What it supplied:</strong> The labelling-cost perspective on learning a behavioural baseline — part of the argument that a fitted comparator buys its accuracy with data the designed model does not need.</p>
+<p class="small"><strong>27.</strong> Smallstep (2025) step-ca: A private certificate authority (X.509 and SSH) and ACME server. Cited in §4.1. <strong>What it supplied:</strong> The certificate authority in the laboratory stack, and the short-lifetime issuance practice underlying §4.1&#x27;s horizon.</p>
+<p class="small"><strong>28.</strong> Sreelatha, R. and Yelsangiker, A. (2024) &#x27;Zero trust security architecture&#x27;, Proceedings of RASEFT 2024. IEEE. doi:10.1109/RASEFT61414.2024.00034 Cited in §10. <strong>What it supplied:</strong> Corroboration that banded, graded treatment is standard across zero-trust deployments.</p>
+<p class="small"><strong>29.</strong> Syed, N.F., Shah, S.W., Shaghaghi, A., Anwar, A., Baig, Z. and Doss, R. (2022) &#x27;Zero trust architecture (ZTA): a comprehensive survey&#x27;, IEEE Access, 10, pp. 57143–57179. doi:10.1109/ACCESS.2022.3174679 Cited in §4.7, §4.9, §22. <strong>What it supplied:</strong> Two feature warrants: behavioural anomaly as a legitimate ZTA input (§4.7), and token replay as a dominant credential-centric attack pattern (§4.9) — which is why replay earns a scenario family of its own.</p>
+<p class="small"><strong>30.</strong> Turan, E., Sen, S. and Ergun, T. (2024) &#x27;A semi-decentralized PKI based on blockchain with a stake-based reward-punishment mechanism&#x27;, IEEE Access, 12, pp. 60705–60721. doi:10.1109/ACCESS.2024.3394657 Cited in §4.3, §4.4, §11, §20. <strong>What it supplied:</strong> Empirical evidence of weak and untrustworthy issuance in practice — the justification for treating issuer trust and key strength as risk signals at all, rather than assuming a well-behaved CA.</p>
+<p class="small"><strong>31.</strong> Wang, R., Li, C., Zhang, K. and Tu, B. (2025) &#x27;Zero-trust based dynamic access control for cloud computing&#x27;, Cybersecurity, 8, Article 12. doi:10.1186/s42400-024-00320-x Cited in §6.1, §12, §13.5, §23.4. <strong>What it supplied:</strong> The opaque learning-based alternative this design stands against: it buys expressiveness by surrendering the attribution property A4 requires. The comparison in §13.5 is framed against exactly this trade.</p>
+<h2>Part B — classical mathematical results, from outside the locked list</h2>
+<p>These four are the only borrowings from outside the thesis reference list. The list itself stays locked; the working recommendation is that these remain supplement-only entries.</p>
+<p class="small"><strong>B1.</strong> Cauchy, A.-L. (1821) Cours d&#x27;analyse de l&#x27;École Royale Polytechnique. Paris: Debure. Modern standard treatment: Aczél, J. (1966) Lectures on Functional Equations and Their Applications. New York: Academic Press. <strong>What it supplied:</strong> the additive functional equation φ (a+b) = φ (a) + φ (b) and its solution. Used as Steps 1–4 of Theorem 1 (§6), restricted throughout to the interval [0,1] rather than the whole line. <strong>B2.</strong> Klement, E.P., Mesiar, R. and Pap, E. (2000) Triangular Norms. Dordrecht: Kluwer. <strong>What it supplied:</strong> the result that max is the pointwise smallest t-conorm. This is what upgrades the replay fold (§8) from &quot;a reasonable OR&quot; to &quot;the most cautious admissible OR&quot; — it adds the least manufactured risk of any legal choice. <strong>B3.</strong> Mahalanobis, P.C. (1936) &#x27;On the generalised distance in statistics&#x27;, Proceedings of the National Institute of Sciences of India, 2(1), pp. 49–55. <strong>What it supplied:</strong> the covariance-corrected distance d M 2 = (v− μ) ⊤ Σ −1 (v− μ), used unchanged as the behavioural feature&#x27;s raw distance (§4.7). It is chosen over Euclidean distance because the behavioural variables differ in units and are correlated. <strong>B4.</strong> Efron, B. and Tibshirani, R.J. (1993) An Introduction to the Bootstrap. New York: Chapman &amp; Hall. <strong>What it supplied:</strong> the percentile bootstrap confidence interval (§16) and the adequacy of B = 1000 resamples (§21). The degenerate-interval lemma P12 is proved here rather than borrowed. <strong>Not cited, because no citation is customary:</strong> mathematical induction, the triangle inequality, Lipschitz continuity, the density of the rationals in the reals, and elementary Gaussian algebra. These are standard undergraduate mathematics and are used without attribution in §6, §7 and §13.</p>
+<p>— end of derivation, version 13 —</p>

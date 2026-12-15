@@ -1,0 +1,12 @@
+feature,weight,macro_f1_without,delta_exact,delta_decimal,comparable,note
+revocation_status,0.33,0.5556,4/9,0.4444,yes,"weight plus floor: removal collapses the corpus's only Deny family"
+behavioural_deviation,0.08,0.8519,4/27,0.1481,yes,""
+cert_expiry,0.17,0.8519,4/27,0.1481,yes,""
+device_compliance,0.12,0.8519,4/27,0.1481,yes,""
+key_strength,0.06,0.8519,4/27,0.1481,yes,""
+network_class,0.07,0.8519,4/27,0.1481,yes,""
+token_replay,0.00,0.8519,4/27,0.1481,no,"not comparable: carries no weight; removal alters the S8 fold, not the core"
+cert_age,0.02,1.0000,0,0.0000,yes,""
+issuer_trust,0.07,1.0000,0,0.0000,yes,""
+key_usage_compliance,0.06,1.0000,0,0.0000,yes,""
+time_of_day,0.02,1.0000,0,0.0000,yes,""

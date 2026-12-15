@@ -1,0 +1,44 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    RiskGate.ProbeUi: one certificate, two verdicts, side by side on screen.
+
+    The demonstration surface for the comparison that RiskGate.Probe performs at the
+    command line. A host name or a certificate file goes in; the operating system's
+    verdict and the graded model's verdict come back beside each other, with the six
+    feature values that produced the second one and the floor that overrode it.
+
+    It contains no model logic of its own. Everything it shows comes from
+    HostProbe, which the console tool calls too, so the window and the published CSV
+    cannot disagree about a certificate. This window draws; it does not decide.
+
+    Deliberately NOT one of the five components Table 5 counts. It was built after
+    the evaluation and must not move a line count the thesis reports, which is why it
+    is a separate project rather than another tab in RiskGate.Desktop.
+  -->
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <RootNamespace>RiskGate.ProbeUi</RootNamespace>
+    <AssemblyName>RiskGate.ProbeUi</AssemblyName>
+    <ApplicationIcon>..\RiskGate.ico</ApplicationIcon>
+
+    <!--
+      Required, and not merely preferred. The repository turns invariant globalization
+      on by default, and WPF cannot lay text out under it: the font cache asks for the
+      "en" culture during the first measure pass and the window dies part-drawn. Every
+      other project here is happy without cultures; a window is not.
+    -->
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\RiskGate.Core\RiskGate.Core.csproj" />
+    <ProjectReference Include="..\RiskGate.Pki\RiskGate.Pki.csproj" />
+    <ProjectReference Include="..\RiskGate.Probe\RiskGate.Probe.csproj" />
+  </ItemGroup>
+
+</Project>

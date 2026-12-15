@@ -1,0 +1,24 @@
+# RiskGate Policy Engine -- pinned so the container is reproducible.
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+pydantic==2.10.4
+PyYAML==6.0.2
+httpx==0.28.1
+
+# X.509 parsing. This is what lets the Policy Engine derive the six PKI features
+# from the certificate the enforcement point actually presented, rather than
+# receiving the binary pass/fail a TLS stack would hand over -- the whole point.
+cryptography==44.0.0
+
+# The decision cache. Zero Trust puts the Policy Engine on the critical path of
+# every request; caching is structural, not an optimisation added later.
+redis==5.2.1
+
+# Bearer-token verification against Keycloak's published keys. An identity
+# provider whose tokens nobody validates provides no security at all.
+PyJWT[crypto]==2.10.1
+
+# Test-only, installed in the image so `pytest tests/ -v` runs inside the container
+# exactly as Thesis Appendix F step 3 documents.
+pytest==8.3.4
+pytest-asyncio==0.25.0

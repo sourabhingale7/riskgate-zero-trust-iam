@@ -1,0 +1,272 @@
+RISKGATE -- TESTING STANDARD OPERATING PROCEDURE
+================================================
+
+Artefact: PKI-Backed Risk-Adaptive IAM Framework Author: Sourabh Narayan Ingale (19349152),
+Oxford Brookes University Applies to: 04-Source-code/software, derivation v13, thesis
+Chapters 5 and 6
+
+============================================================================================
+
+1. Purpose
+----------
+
+This document states how the artefact is verified, in what order, against what criteria,
+and what evidence each step leaves behind. It exists so that a reader who does not trust
+the reported numbers can reproduce them, and a reader who does trust them can see exactly
+what was and was not checked.
+
+Two principles govern everything below.
+
+A count is not evidence. "365 tests passed" is a claim. The workbook that accompanies this
+document names all 365 with their outcomes and durations, so the claim can be audited
+rather than believed.
+
+A skip is not a pass. A check that could not run is reported as skipped and counted
+separately. A green run that quietly tested nothing is worse than a red one, because it is
+a red one that nobody can see.
+
+2. Preconditions
+----------------
+
+  Requirement       | Value used for the recorded run
+  ------------------+----------------------------------------------------------
+  Host              | Intel Core i7-14700HX, 20 cores / 28 threads, 31.7 GB RAM
+  OS                | Windows 11 Pro 10.0.26200
+  .NET SDK          | 8.0.29 assemblies (SDK 10.0.302, rolling forward)
+  Container runtime | Docker Desktop, Linux engine
+  Python            | CPython 3.12.13, inside the risk-engine container only
+  Seed              | 17 throughout; Naive Bayes training seed 8191
+
+No Python is required on the host. Every Python step runs in a container, either the
+risk-engine image or a pinned python:3.12-slim.
+
+3. Execution order, and why it is this order
+--------------------------------------------
+
+The order is not arbitrary. Each stage assumes the previous one passed, and running them
+out of order produces failures that are artefacts of sequencing rather than defects.
+
+1. Build before anything, because a test run against a stale binary is
+meaningless.
+
+2. Model and theorems next, because they need no infrastructure. If the
+mathematics is wrong there is no point starting containers.
+
+3. Stack before the engine suite, because the engine suite talks to a live
+certificate authority and identity provider.
+
+4. Engine suite, then deployment, then interface -- inner boundary
+outward, so a failure localises to the innermost layer that broke.
+
+5. Recovery checks last, and alone. The watchdog stops the engine underneath an
+open window. It must not share a window with harnesses whose assertions assume a reachable
+engine.
+
+4. The seven verification layers
+--------------------------------
+
+Layer 1 -- Model, theorems and feature maps (365 xUnit tests)
+
+    dotnet test tests/RiskGate.Tests -c Release --logger "trx;LogFileName=xunit.trx" --results-directory docs/testing
+
+Covers the two-stage scorer, all eleven feature maps, the propositions and theorems of the
+derivation, the metric arithmetic and the PKI layer. Among the assertions: the weights sum
+to unity; every transform is monotone in the declared direction; every Deny floor equals
+θ_high + ε and every Step-up floor θ_low + ε; and a certificate refused on a definitive
+condition is denied by the graded model too, never merely challenged.
+
+Evidence: docs/testing/xunit.trx → workbook sheet 1 xUnit.
+
+Layer 2 -- Policy Engine (348 pytest tests)
+
+    docker compose -f lab/docker-compose.yml exec -T risk-engine pytest tests/ -q --junitxml=/tmp/pytest.xml
+    docker compose -f lab/docker-compose.yml cp risk-engine:/tmp/pytest.xml docs/testing/pytest.xml
+
+Covers the engine's configuration invariants, feature transforms, floor firing, the
+hash-chained audit log and the end-to-end HTTP path. This layer is what stops the Python
+and .NET implementations diverging: both read config/risk_config.yaml, and both suites
+assert against it.
+
+Evidence: docs/testing/pytest.xml → sheet 2 pytest.
+
+Layer 3 -- Deployment (82 acceptance checks)
+
+    dotnet run --project tests/RiskGate.Uat -c Release -- --seed 17 --csv docs/results/uat-results.csv
+
+Walks the composed stack: real certificates issued by step-ca, real tokens issued and
+verified by Keycloak, real revocation, the live decision cache, the audit chain and the
+telemetry shipper. Each check reports what it expected and what it found, so the comparison
+is auditable rather than a bare verdict.
+
+Evidence: docs/results/uat-results.csv → sheet 3 UAT.
+
+Layers 4-6 -- The interface (39 checks)
+
+    # 4 and 5 share one window
+    powershell -File tests/ui-smoke-test.ps1        -ReportPath docs/results/ui-smoke-test.csv
+    powershell -File tests/ui-interaction-test.ps1  -ReportPath docs/results/ui-interaction-test.csv
+    # 6 runs alone, against its own window
+    powershell -File tests/ui-engine-watchdog-test.ps1 -ReportPath docs/results/ui-watchdog-test.csv
+
+  - 27 button actions -- every Click handler, confirmed to change something on screen.
+  - 9 interactions -- the scenario presets and the eleven feature sliders, including
+a rapid sweep that provokes the out-of-order reply the cancellation guard exists to
+prevent.
+
+  - 3 recovery checks -- the engine stopped beneath a live window, then restarted,
+asserting the status lamp recovers with no user interaction.
+
+These layers are listed separately because they are the only ones that press anything. Five
+real defects lived in the client's wiring and survived every other layer: a startup crash
+for anyone launching the executable directly, a blank window, a cross-thread control read
+that failed three studies, two buttons reporting an authorisation refusal as an unreachable
+service, and a status lamp that sampled the engine once at startup and then reported it
+unreachable against a stack that was answering. None was reachable from a unit, integration
+or acceptance test, because a graphical event handler is executed only by something that
+presses it.
+
+Evidence: three CSVs → sheets 4 UI buttons, 5 UI interactions, 6 UI recovery.
+
+Layer 7 -- Derivation invariants (236 runtime assertions)
+
+Runs inside Layer 1 as ConfigInvariantTests, and exports via the results exporter.
+
+Every constant the derivation prints is asserted at runtime against the loaded
+configuration, with expected and actual reported side by side. This is the layer that ties
+the mathematics to the software: if someone edits a weight in the YAML, the derivation's
+own printed vector fails the assertion.
+
+Evidence: docs/results/derivation-invariants.csv → sheet 7 Invariants.
+
+5. Pass / fail criteria
+-----------------------
+
+A run is a pass when all of the following hold:
+
+  - Build completes with 0 warnings and 0 errors (TreatWarningsAsErrors is on).
+  - Every layer reports 0 failures.
+  - Every layer reports 0 skips, or each skip is individually justified.
+  - All 7 declared services report healthy before Layers 2-6 begin.
+  - The 236 invariants all report pass, with actual matching expected.
+
+The single-command form is verify-all.ps1, which runs seven stages and exits non-zero if
+any fails. It refuses to count a skipped stage as a passed one.
+
+6. Recorded run
+---------------
+
+16 August 2026, seed 17.
+
+  Layer                         | Checks | Passed | Failed | Skipped
+  ------------------------------+--------+--------+--------+--------
+  1. Model and theorems (xUnit) | 365    | 365    | 0      | 0
+  2. Policy Engine (pytest)     | 348    | 348    | 0      | 0
+  3. Deployment (UAT)           | 82     | 82     | 0      | 0
+  4. Interface, buttons         | 27     | 27     | 0      | 0
+  5. Interface, interactions    | 9      | 8      | 0      | 1
+  6. Interface, recovery        | 3      | 3      | 0      | 0
+  7. Derivation invariants      | 236    | 236    | 0      | 0
+  Total                         | 1,070  | 1,069  | 0      | 1
+
+The single skip is the S17.4 accumulation region preset, which declares no expected verdict
+and is therefore recorded as a skip rather than scored. It is not a failure and is not
+counted as a pass.
+
+Layer 1 ran in 1 m 27 s, Layer 2 in 4.03 s. The full seven-stage verify-all.ps1 completes
+in approximately 12 minutes including stack startup.
+
+7. What the testing establishes
+-------------------------------
+
+The mathematics matches the software. 236 invariants assert every printed constant -- the
+ten weights and their unit sum, θ_low 0.30, θ_high 0.65, ε 0.01, the two floor values 0.31
+and 0.66, q_ref 40 h, σ_min 112, σ_fail 80, τ 0.40, and Σ_PKI 0.71 -- against the
+configuration the running system loaded.
+
+The two implementations cannot drift. The .NET and Python engines read one configuration
+file, and both suites assert against it. A change to a weight fails both.
+
+The theorems are executable, not decorative. Theorem 1's convexity, Theorem 2's four safety
+properties, and Theorem 3 / P19 (three Deny rules would require weights summing to 1.95
+against a budget of 1.00) are each asserted in code.
+
+The claimed results reproduce. 100.00 / 85.75 / 14.29 accuracy, macro-F1 1.000 / 0.638 /
+0.083, FPR 0.9975 for Naive Bayes, AUC 0.9994, the 4/9 : 4/27 ablation ratio of exactly 3,
+and 600 replay trials at detection 1.00 / false-allow 0.00 all regenerate from seed 17.
+Five figures regenerate byte-identically ten days apart.
+
+The floors are demonstrated on evidence the study did not manufacture. Nine certificates
+fetched over real TLS: the revoked certificate scores 0.3854 in the convex core -- inside
+the Step-up band -- and reaches Deny only through the revocation floor. The expired
+certificate scores 0.2110, inside the Allow band, and reaches Deny only through the expiry
+floor. This is Theorem 3 observed rather than argued.
+
+The interface is verified as an artefact, not as code. See Layers 4-6.
+
+8. What the testing does not establish
+--------------------------------------
+
+Stated plainly, because a test report that only lists strengths is not a test report.
+
+  - Conformance, not correspondence. The scenarios are constructed, so expected
+decisions derive from the same policy specification the model implements. The suite proves
+the software does what the specification says, not that the specification matches
+real-world risk.
+
+  - Four features are never varied adversarially -- issuer trust, certificate age,
+time of day, key-usage compliance. Their ablation delta is exactly zero by construction,
+which reflects scenario design rather than unimportance.
+
+  - The six-way ablation tie at 4/27 is a corpus artefact, not a finding of equal
+importance. The ablation ranks revocation against the rest, and nothing finer.
+
+  - Latency is measured, not derived. It is the only quantity in the package that
+will not reproduce exactly. Each exported row carries its host, core count, OS and
+interpreter for that reason. Figures are from an unloaded environment and are a lower
+bound.
+
+  - No chain path validation. The engine grades issuer class from the distinguished
+name, not from a verified chain, so an unverifiable chain with no other elevated signal is
+admitted where standard path validation would refuse. Measured and reported in thesis
+§6.10, carried as future work.
+
+  - CI has never executed. A workflow file exists; no run has occurred. Every result
+in this document is from local execution on the host named in §2.
+
+9. Traceability
+---------------
+
+  Derivation                            | Thesis                | Verified by
+  --------------------------------------+-----------------------+-------------------------------
+  Sheets 1-7, feature maps              | §4.1-4.8, Table 12    | Layer 1 -- feature-map tests
+  Sheet 8, the replay fold (max)        | §4.3 Eq. 3            | Layer 1 + Layer 3 replay study
+  Sheet 9, Theorem 1 axioms             | §4.3 Stage 1          | Layer 1 -- theorem tests
+  Sheets 10-11, core and floors, ε      | §4.3 Stage 2, Table 3 | Layers 1, 7
+  Sheet 12, τ = 0.40                    | Table 13              | Layer 7
+  Sheets 13-14, Theorem 3 / P19′        | §6.10                 | Layer 1 + real certificates
+  Sheet 16, Naive Bayes identification  | §5.5, §6.3            | Layer 1 -- comparator tests
+  Sheets 17-22, worked examples         | §4.3                  | Layer 1 -- scorer tests
+  Sheet 23, weight vector C1-C7         | Table 4               | Layer 7 -- INV-181
+  Sheets 24-25, θ_low, θ_high           | Table 11              | Layer 7
+  Sheet 27, corpus size and SE          | §3.6                  | Layer 3 -- protocol checks
+  Sheets 28-29, headline numbers        | Tables 6, 7           | Layer 3 + exporter
+  Sheet 30, ablation in exact fractions | §6.6, Figure 3        | Layer 1 + exporter
+  Sheet 31, latency boundaries          | §6.7                  | Latency benchmarks, §4 above
+  Sheet 32, the pipeline per request    | Appendix B            | Layers 2, 3
+
+10. Reproducing this from a clean checkout
+------------------------------------------
+
+    docker compose -f lab/docker-compose.yml up -d          # 1. stack
+    dotnet build RiskGate.sln -c Release                    # 2. build
+    ./verify-all.ps1                                        # 3. all seven stages
+    docker run --rm -v "$PWD:/w" -w /w python:3.12-slim \
+        sh docs/testing/run-test-workbook.sh                # 4. the workbook
+
+Step 3 writes every CSV the workbook reads. Step 4 turns them into
+docs/results/RiskGate-Test-Results.xlsx, 14 sheets, one row per check.
+
+For the per-test detail in sheets 1 xUnit and 2 pytest, run the two commands in §4 Layers 1
+and 2 first, so docs/testing/xunit.trx and docs/testing/pytest.xml exist. Without them the
+workbook still builds; those two sheets are simply empty, and the summary counts them as
+zero rather than silently omitting the layer.

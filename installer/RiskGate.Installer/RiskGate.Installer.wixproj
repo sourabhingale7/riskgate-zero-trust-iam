@@ -1,0 +1,87 @@
+﻿<Project Sdk="WixToolset.Sdk/5.0.2">
+
+  <!--
+    RiskGate.Installer: the Windows Installer package (MSI).
+
+    Lays down a self-contained build of the desktop client together with the
+    single configuration file, the laboratory definition and the documents. The
+    client locates its own working tree by walking up from its executable looking
+    for config/risk_config.yaml beside lab/docker-compose.yml, so an install that
+    places those three next to the executable needs no registry keys, no
+    environment variables and no path fixing after the fact.
+
+    Self-contained deliberately: the .NET runtime travels inside the package, so
+    the machine being installed onto needs no prior .NET of any version. That
+    matters more for an artefact handed to an examiner than the payload size does.
+  -->
+
+  <PropertyGroup>
+    <OutputName>RiskGate</OutputName>
+    <OutputType>Package</OutputType>
+    <Cultures>en-US</Cultures>
+
+    <!-- Where the harvested payload comes from; see Directory.Build.props. -->
+    <DefineConstants>PublishDir=$(PublishDir);LabDir=$(LabDir);ConfigDir=$(ConfigDir);DocsDir=$(DocsDir);DoctorDir=$(DoctorDir);SourceDir=$(SourceDir)</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="WixToolset.UI.wixext" Version="5.0.2" />
+  </ItemGroup>
+
+  <!--
+    Publish before packaging.
+
+    The <Files> globs below read whatever happens to be in artifacts\publish. If
+    that directory were left to be populated by hand, the first person to build the
+    installer without remembering the publish step would ship yesterday's client
+    inside today's package, and nothing would report it. Making the publish a
+    dependency of the build removes the opportunity.
+
+    -p:PublishDir is passed explicitly rather than relying on the default, so the
+    location the package reads from and the location the publish writes to are the
+    same property, declared once in Directory.Build.props.
+  -->
+  <Target Name="PublishClient" BeforeTargets="BeforeBuild">
+    <Exec Command="dotnet publish &quot;$(RiskGateRoot)src\RiskGate.Desktop\RiskGate.Desktop.csproj&quot; -c $(Configuration) -r win-x64 --self-contained true -p:DebugType=none -p:PublishDir=&quot;$(PublishDir)&quot;"
+          WorkingDirectory="$(RiskGateRoot)" />
+
+    <!--
+      The real-certificate window, published into the SAME directory as the client
+      and therefore into the same installed folder.
+
+      Deliberately not a second self-contained folder of its own. Both are net8.0
+      win-x64, so a private copy would be some 150 MB of byte-identical runtime
+      sitting beside the first. Two executables can share one self-contained runtime:
+      each reads its own .runtimeconfig.json and .deps.json, and only the two small
+      application assemblies actually differ. The <Files> glob in Package.wxs then
+      picks the new executable up with no further authoring.
+    -->
+    <Exec Command="dotnet publish &quot;$(RiskGateRoot)src\RiskGate.ProbeUi\RiskGate.ProbeUi.csproj&quot; -c $(Configuration) -r win-x64 --self-contained true -p:DebugType=none -p:PublishDir=&quot;$(PublishDir)&quot;"
+          WorkingDirectory="$(RiskGateRoot)" />
+
+    <!-- One self-contained file, because the bootstrapper carries it as a single
+         payload and because it must run on a machine that has no .NET yet. -->
+    <Exec Command="dotnet publish &quot;$(RiskGateRoot)src\RiskGate.Doctor\RiskGate.Doctor.csproj&quot; -c $(Configuration) -r win-x64 --self-contained true -p:PublishSingleFile=true -p:DebugType=none -p:PublishDir=&quot;$(DoctorDir)&quot;"
+          WorkingDirectory="$(RiskGateRoot)" />
+
+    <!--
+      The source tree, archived here rather than by hand for the same reason the
+      publish is a build dependency: an archive built manually would eventually ship
+      a copy of the code that did not produce the binaries beside it.
+    -->
+    <Exec Command="powershell.exe -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildThisFileDirectory)..\make-source-zip.ps1&quot;"
+          WorkingDirectory="$(RiskGateRoot)" />
+  </Target>
+
+  <!--
+    No Heat, and no hand-written Component elements either.
+
+    The published client is 248 files of .NET runtime. Authoring those by hand
+    would go stale the first time the runtime changed, and harvesting them with
+    Heat fails here because Heat opens every file expecting assembly metadata and
+    cannot do so on this platform. WiX v5's <Files> element globs the directory
+    during authoring instead: it generates one component per file, derives stable
+    identifiers from the relative paths, and needs no external tool.
+  -->
+
+</Project>

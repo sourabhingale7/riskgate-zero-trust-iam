@@ -1,0 +1,174 @@
+{
+  "realm": "riskgate",
+  "enabled": true,
+  "displayName": "RiskGate",
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": false,
+  "editUsernameAllowed": false,
+  "bruteForceProtected": true,
+  "permanentLockout": false,
+  "maxFailureWaitSeconds": 900,
+  "failureFactor": 10,
+
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 36000,
+
+  "roles": {
+    "realm": [
+      {
+        "name": "riskgate-user",
+        "description": "The role the static RBAC comparator checks. Every scenario presents it, which is why RBAC answers Allow seven times out of seven and scores exactly 1/7."
+      },
+      {
+        "name": "riskgate-admin",
+        "description": "Operator role for the laboratory. Not consulted by the risk model."
+      }
+    ]
+  },
+
+  "clients": [
+    {
+      "clientId": "riskgate-api",
+      "name": "RiskGate Policy Engine API",
+      "description": "The audience tokens are issued for. The Policy Engine validates this audience.",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "bearerOnly": false,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": true,
+      "secret": "riskgate-api-lab-secret",
+      "redirectUris": [
+        "https://riskgate.local:8443/*",
+        "http://localhost:8443/*"
+      ],
+      "webOrigins": ["+"],
+      "attributes": {
+        "access.token.lifespan": "300"
+      },
+      "protocolMappers": [
+        {
+          "name": "audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "riskgate-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
+        },
+        {
+          "name": "realm roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "multivalued": "true",
+            "claim.name": "realm_access.roles",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true"
+          }
+        },
+        {
+          "name": "certificate subject",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "certificate_subject",
+            "claim.name": "certificate_subject",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "riskgate-desktop",
+      "name": "RiskGate Desktop Client",
+      "description": "The WPF client. Public client using the authorisation code flow with PKCE.",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "redirectUris": ["http://localhost:*/callback"],
+      "webOrigins": ["+"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      }
+    }
+  ],
+
+  "users": [
+    {
+      "username": "demo-client",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Demo",
+      "lastName": "Client",
+      "email": "demo-client@riskgate.invalid",
+      "attributes": {
+        "certificate_subject": ["CN=demo-client"]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "demo-lab-password",
+          "temporary": false
+        }
+      ],
+      "realmRoles": ["riskgate-user"]
+    },
+    {
+      "username": "demo-client-weak-key",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Demo",
+      "lastName": "Weak Key",
+      "email": "demo-weak@riskgate.invalid",
+      "attributes": {
+        "certificate_subject": ["CN=demo-client-weak-key"]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "demo-lab-password",
+          "temporary": false
+        }
+      ],
+      "realmRoles": ["riskgate-user"]
+    },
+    {
+      "username": "riskgate-operator",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Lab",
+      "lastName": "Operator",
+      "email": "operator@riskgate.invalid",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "operator-lab-password",
+          "temporary": false
+        }
+      ],
+      "realmRoles": ["riskgate-user", "riskgate-admin"]
+    }
+  ],
+
+  "defaultDefaultClientScopes": ["profile", "email", "roles"],
+  "browserSecurityHeaders": {
+    "contentSecurityPolicy": "frame-src 'self'; frame-ancestors 'self'; object-src 'none';",
+    "xFrameOptions": "SAMEORIGIN",
+    "xContentTypeOptions": "nosniff"
+  }
+}

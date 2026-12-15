@@ -1,0 +1,506 @@
+[
+    {
+        "date":  "2025-12-27",
+        "files_total":  10,
+        "files_related":  10,
+        "files_other":  0,
+        "notable":  [
+                        "PCI-DSS v3.2.1 - Payment Card Industry Security Standard.pdf",
+                        "PCI-DSS v3.2.1 - Payment Card Industry Securit.pdf",
+                        "ISO 270052011 Information Security Risk Management.pdf",
+                        "ISO 270052011 Information Security Risk Management.pdf",
+                        "ISO 270052011 Information Security Risk Manage.pdf",
+                        "ISO 31000 2018  Risk Management Guidelines.pdf",
+                        "ISO 31000 2018  Risk Management Guidelines.pdf",
+                        "ISO 31000 2018  Risk Management Guidelines.pdf"
+                    ]
+    },
+    {
+        "date":  "2025-12-30",
+        "files_total":  1,
+        "files_related":  0,
+        "files_other":  1,
+        "notable":  [
+
+                    ]
+    },
+    {
+        "date":  "2026-01-03",
+        "files_total":  1,
+        "files_related":  1,
+        "files_other":  0,
+        "notable":  [
+                        "README.txt"
+                    ]
+    },
+    {
+        "date":  "2026-05-15",
+        "files_total":  193,
+        "files_related":  193,
+        "files_other":  0,
+        "notable":  [
+                        "proposal  FINAL.pdf",
+                        "pki-iam-zta-prototype-final-vs (4).zip",
+                        "pki-iam-zta-prototype-final-vs (4).zip",
+                        "pki-iam-zta-prototype-final-vs (4).zip",
+                        "latency_per_scenario.png",
+                        "raw_results.csv",
+                        "ablation.png",
+                        "correctness_per_scenario.png"
+                    ]
+    },
+    {
+        "date":  "2026-05-20",
+        "files_total":  2,
+        "files_related":  2,
+        "files_other":  0,
+        "notable":  [
+                        "PKI_IAM_ProposaFINAL COPY DRAFT.pdf",
+                        "PKI_IAM_ProposaFINAL COPY DRAFT.pdf"
+                    ]
+    },
+    {
+        "date":  "2026-05-21",
+        "files_total":  1,
+        "files_related":  1,
+        "files_other":  0,
+        "notable":  [
+                        "final work 19349152.zip"
+                    ]
+    },
+    {
+        "date":  "2026-05-22",
+        "files_total":  2,
+        "files_related":  2,
+        "files_other":  0,
+        "notable":  [
+                        "PKI_IAM_Proposa_19349152.pdf",
+                        "PKI_IAM_ProposaFINAL COPY DRAFT.docx"
+                    ]
+    },
+    {
+        "date":  "2026-05-25",
+        "files_total":  1,
+        "files_related":  1,
+        "files_other":  0,
+        "notable":  [
+                        "PKI_IAM_Proposal_19349152.pdf"
+                    ]
+    },
+    {
+        "date":  "2026-06-03",
+        "files_total":  1,
+        "files_related":  1,
+        "files_other":  0,
+        "notable":  [
+                        "Thesis_Ingale_19349152 (3).docx"
+                    ]
+    },
+    {
+        "date":  "2026-06-08",
+        "files_total":  6,
+        "files_related":  3,
+        "files_other":  3,
+        "notable":  [
+                        "DocumentLayout.json",
+                        "VSWorkspaceState.json",
+                        "ProjectSettings.json"
+                    ]
+    },
+    {
+        "date":  "2026-06-24",
+        "files_total":  1,
+        "files_related":  1,
+        "files_other":  0,
+        "notable":  [
+                        "createdump.exe"
+                    ]
+    },
+    {
+        "date":  "2026-06-30",
+        "files_total":  4,
+        "files_related":  4,
+        "files_other":  0,
+        "notable":  [
+                        "pki-iam-zta-prototype-final-vs5-allfixes.zip",
+                        "pki-iam-zta-prototype-final-vs5-allfixes.zip",
+                        "fig_perturbation_roc.png",
+                        "THESIS_REMEDIATION.md"
+                    ]
+    },
+    {
+        "date":  "2026-07-02",
+        "files_total":  1,
+        "files_related":  1,
+        "files_other":  0,
+        "notable":  [
+                        "pki-iam-zta-prototype-VS-tested (1).zip"
+                    ]
+    },
+    {
+        "date":  "2026-07-05",
+        "files_total":  25,
+        "files_related":  25,
+        "files_other":  0,
+        "notable":  [
+                        "A_Systematic_Review_of_Access_Control_Models_Background_Existing_Research_and_Challenges.pdf",
+                        "Enhancement_of_Security_in_Cloud_Computing_Using_Optimal_Risk_Access_Control_Model.pdf",
+                        "A_Systematic_Literature_Review_on_Risk_Assessment_in_Cloud_Computing_Recent_Research_Advancements.pdf",
+                        "Role-based_access_control_models.pdf",
+                        "Zero_Trust_Architecture_ZTA_A_Comprehensive_Survey.pdf",
+                        "Emerging_Technologies_Driving_Zero_Trust_Maturity_Across_Industries.pdf",
+                        "appsanywhere-setup-[23de95a134].exe",
+                        "A_Semi-Decentralized_PKI_Based_on_Blockchain_With_a_Stake-Based_Reward-Punishment_Mechanism.pdf"
+                    ]
+    },
+    {
+        "date":  "2026-07-06",
+        "files_total":  4,
+        "files_related":  2,
+        "files_other":  2,
+        "notable":  [
+                        "Student+CISSP+Study+Guide.pdf",
+                        "Cloud_Security_Study_Tracker.xlsx"
+                    ]
+    },
+    {
+        "date":  "2026-07-07",
+        "files_total":  2,
+        "files_related":  2,
+        "files_other":  0,
+        "notable":  [
+                        "Thesis_Ingale_19349152_Updated Final V.1.2 (3).pdf",
+                        "Role-based+access+control+concepts+with+Privileged+Identity+Managment+(PIM).pdf"
+                    ]
+    },
+    {
+        "date":  "2026-07-08",
+        "files_total":  3,
+        "files_related":  1,
+        "files_other":  2,
+        "notable":  [
+                        "loghub-master.zip"
+                    ]
+    },
+    {
+        "date":  "2026-07-09",
+        "files_total":  164,
+        "files_related":  163,
+        "files_other":  1,
+        "notable":  [
+                        "IAMArchitectureAdvisor-Windows.zip",
+                        "IAMArchitectureAdvisor.ConsoleApp.exe",
+                        "s42400-024-00320-x.pdf",
+                        "Risk_Scoring_Full_Mathematical_Derivation.pdf",
+                        "Risk_Scoring_Derivation.pdf",
+                        "Risk_Scoring_Derivation.pdf",
+                        "perturbation_raw.csv",
+                        "How_We_Derived_The_Formula.pdf"
+                    ]
+    },
+    {
+        "date":  "2026-07-10",
+        "files_total":  113,
+        "files_related":  111,
+        "files_other":  2,
+        "notable":  [
+                        "pki-iam-zta-prototype-PORT-FIXED.zip",
+                        "pkiiamzta.strings.v10.bin",
+                        "latency_per_scenario.png",
+                        ".dtbcache.v2",
+                        "ablation.png",
+                        "correctness_per_scenario.png",
+                        "calibration_roc.png",
+                        "error_counts.png"
+                    ]
+    },
+    {
+        "date":  "2026-07-13",
+        "files_total":  35,
+        "files_related":  35,
+        "files_other":  0,
+        "notable":  [
+                        "NIST.SP.800-53r5.pdf",
+                        "NIST.SP.800-53r5.pdf",
+                        "A_Systematic_Review_of_Access_Control_Models_B.pdf",
+                        "A_Systematic_Review_of_Access_Control_Models_Background_Existing_Research_and_Challenges.pdf",
+                        "Enhancement_of_Security_in_Cloud_Computing_Usi.pdf",
+                        "Enhancement_of_Security_in_Cloud_Computing_Using_Optimal_Risk_Access_Control_Model.pdf",
+                        "A_Systematic_Literature_Review_on_Risk_Assessm.pdf",
+                        "A_Systematic_Literature_Review_on_Risk_Assessment_in_Cloud_Computing_Recent_Research_Advancements.pdf"
+                    ]
+    },
+    {
+        "date":  "2026-07-15",
+        "files_total":  12,
+        "files_related":  10,
+        "files_other":  2,
+        "notable":  [
+                        "6.png",
+                        "1.png",
+                        "8.png",
+                        "2.png",
+                        "5.png",
+                        "3.png",
+                        "4.png",
+                        "7.png"
+                    ]
+    },
+    {
+        "date":  "2026-07-16",
+        "files_total":  8,
+        "files_related":  3,
+        "files_other":  5,
+        "notable":  [
+                        "generated-image.png",
+                        "9bb6edac-5bb2-41a9-b69b-050adce24c41.webp",
+                        "d20596a3-39a7-4fe8-bdfc-172574cef23e.json"
+                    ]
+    },
+    {
+        "date":  "2026-07-17",
+        "files_total":  3,
+        "files_related":  1,
+        "files_other":  2,
+        "notable":  [
+                        "NordInstaller.exe"
+                    ]
+    },
+    {
+        "date":  "2026-07-19",
+        "files_total":  2,
+        "files_related":  2,
+        "files_other":  0,
+        "notable":  [
+                        "derivation.pdf",
+                        "Thesis_Ingale_19349152_Updated Final V.1.2 (3) - Copy.docx"
+                    ]
+    },
+    {
+        "date":  "2026-07-20",
+        "files_total":  16,
+        "files_related":  16,
+        "files_other":  0,
+        "notable":  [
+                        "VSCodeUserSetup-x64-1.129.1.exe",
+                        "2020.pdf",
+                        "pdb.eni",
+                        "Wang-2025-Zero-trust based dynamic access cont.pdf",
+                        "2024 examples.zip",
+                        "Dissertation Cover Sheet.docx",
+                        "Rose-2020.pdf"
+                    ]
+    },
+    {
+        "date":  "2026-07-21",
+        "files_total":  32,
+        "files_related":  29,
+        "files_other":  3,
+        "notable":  [
+                        "Solving-the-bottom-turtle-SPIFFE-SPIRE-Book.pdf",
+                        "NIST.SP.1800-16.pdf",
+                        "Software-Defined Perimeter (SDP) state of the art secure solution for modern networks.pdf",
+                        "RiskGate_Derivation_Handwritten.pdf",
+                        "NIST.SP.800-53r5.pdf",
+                        "ilovepdf_extracted-pages.zip",
+                        "A_Systematic_Review_of_Access_Control_Models_Background_Existing_Research_and_Challenges.pdf",
+                        "PCI-DSS-v4_0_1.pdf"
+                    ]
+    },
+    {
+        "date":  "2026-07-22",
+        "files_total":  37,
+        "files_related":  37,
+        "files_other":  0,
+        "notable":  [
+                        "19349152_VERSION 1 DRAFT OF FINAL THESIS.pdf",
+                        "RiskGate_Derivation_Revised.pdf",
+                        "files.zip",
+                        "RiskGate_Derivation_Final.pdf",
+                        "19349152_VERSION 1 DRAFT OF FINAL THESIS.docx",
+                        "19349152_VERSION 1 DRAFT OF FINAL THESIS.docx",
+                        "19349152_VERSION 1 DRAFT OF FINAL THESIS - Copy.docx",
+                        "RiskGate_Derivation_Final.docx"
+                    ]
+    },
+    {
+        "date":  "2026-07-23",
+        "files_total":  9,
+        "files_related":  9,
+        "files_other":  0,
+        "notable":  [
+                        "pki-iam-zta.7z",
+                        "DashboardPageProvider.cs",
+                        "MainWindow.xaml.cs",
+                        "LiveCertificateInspector.cs",
+                        "LiveEvaluationEndpoints.cs",
+                        "DockerLauncher.cs",
+                        "README-Docker.md",
+                        "Program.cs"
+                    ]
+    },
+    {
+        "date":  "2026-07-24",
+        "files_total":  90,
+        "files_related":  90,
+        "files_other":  0,
+        "notable":  [
+                        "report.html",
+                        "report.html",
+                        "RiskGate_Derivation_v4_Handwritten.pdf",
+                        "Design and Evaluation of a PKI-Backed Risk-Adaptive Identity and Access Management Model for Zero-Trust Cloud Environments.pdf",
+                        "latency_per_scenario.png",
+                        "latency_per_scenario.png",
+                        "derivation_v4.md",
+                        "correctness_per_scenario.png"
+                    ]
+    },
+    {
+        "date":  "2026-07-25",
+        "files_total":  153,
+        "files_related":  153,
+        "files_other":  0,
+        "notable":  [
+                        "pki-iam-zta-prototype-final-with_changes.zip",
+                        "report.html",
+                        "report.html",
+                        "latency_per_scenario.png",
+                        "latency_per_scenario.png",
+                        "ablation.png",
+                        "ablation.png",
+                        "correctness_per_scenario.png"
+                    ]
+    },
+    {
+        "date":  "2026-07-26",
+        "files_total":  2,
+        "files_related":  2,
+        "files_other":  0,
+        "notable":  [
+                        "bayes_model.json",
+                        "bayes_model.report.json"
+                    ]
+    },
+    {
+        "date":  "2026-07-27",
+        "files_total":  12,
+        "files_related":  12,
+        "files_other":  0,
+        "notable":  [
+                        "19349152_VERSION_2_DRAFT_OF_FINAL_THESIS_version 6 .pdf",
+                        "19349152_VERSION_2_DRAFT_OF_FINAL_THESIS_version 5 .pdf",
+                        "19349152_VERSION_2_DRAFT_OF_FINAL_THESIS_version 7 .pdf",
+                        "19349152_VERSION_2_DRAFT_OF_FINAL_THESIS_version 9     i need to final chaneg on this  .pdf",
+                        "19349152_VERSION_2_DRAFT_OF_FINAL_THESIS_version 8.pdf",
+                        "RiskGate_Derivation_v6_Handwritten.pdf",
+                        "RiskGate_Derivation_v5_Handwritten.pdf",
+                        "19349152_VERSION_2_DRAFT_OF_FINAL_THESIS_version 5 .docx"
+                    ]
+    },
+    {
+        "date":  "2026-07-28",
+        "files_total":  6,
+        "files_related":  6,
+        "files_other":  0,
+        "notable":  [
+                        "RiskGate_Derivation_v7_Final.pdf",
+                        "RiskGate_Derivation_v7_Detailed_Handwritten.pdf",
+                        "RiskGate_Derivation_v7_Handwritten   my final testing derivation.pdf",
+                        "Figure_6_2_ablation.png",
+                        "Figure_6_2_ablation.svg",
+                        "Figure_4_1_architecture.svg"
+                    ]
+    },
+    {
+        "date":  "2026-07-30",
+        "files_total":  4,
+        "files_related":  4,
+        "files_other":  0,
+        "notable":  [
+                        "19349152_VERSION_2_DRAFT_OF_FINAL_THESIS_version 10 .pdf",
+                        "RiskGate_Thesis_Final_v9.pdf",
+                        "19349152_VERSION_2_DRAFT_OF_FINAL_THESIS_version 10 .docx",
+                        "RiskGate_Derivation_v8.docx"
+                    ]
+    },
+    {
+        "date":  "2026-08-01",
+        "files_total":  184,
+        "files_related":  184,
+        "files_other":  0,
+        "notable":  [
+                        "raw_results.csv",
+                        "RiskGate_Thesis_v10_WORKING.docx",
+                        "RiskGate_Derivation_v9_WORKING.docx",
+                        "Program.cs",
+                        "d.csv",
+                        "main.py",
+                        "EvaluationTests.cs",
+                        "main.py"
+                    ]
+    },
+    {
+        "date":  "2026-08-02",
+        "files_total":  82,
+        "files_related":  82,
+        "files_other":  0,
+        "notable":  [
+                        "figure-6-1-roc.csv",
+                        "RiskGate_Thesis_v13.pdf",
+                        "RiskGate_Thesis_v10_WORKING.pdf",
+                        "RiskGate_Thesis_v10_WORKING.docx",
+                        "thesis_v13.docx",
+                        "RiskGate_Thesis_v13.docx",
+                        "v10.pdf",
+                        "derivation_v10.pdf"
+                    ]
+    },
+    {
+        "date":  "2026-08-03",
+        "files_total":  60,
+        "files_related":  60,
+        "files_other":  0,
+        "notable":  [
+                        "RiskGateSetup.exe",
+                        "RiskGate.msi",
+                        "RiskGate.Doctor.exe",
+                        "RiskGate-source.zip",
+                        "RiskGate_Thesis_v20.pdf",
+                        "RiskGate_Thesis_v19.pdf",
+                        "RiskGate_Thesis_v20.docx",
+                        "RiskGate_Thesis_v19.docx"
+                    ]
+    },
+    {
+        "date":  "2026-08-04",
+        "files_total":  49,
+        "files_related":  49,
+        "files_other":  0,
+        "notable":  [
+                        "RiskGate_Thesis_v32.pdf",
+                        "RiskGate_Thesis_v31.pdf",
+                        "RiskGate_Thesis_v21.docx",
+                        "RiskGate_Thesis_v22.docx",
+                        "RiskGate_Thesis_v23.docx",
+                        "RiskGate_Thesis_v24.docx",
+                        "RiskGate_Thesis_v25.docx",
+                        "RiskGate_Thesis_v26.docx"
+                    ]
+    },
+    {
+        "date":  "2026-08-06",
+        "files_total":  35,
+        "files_related":  35,
+        "files_other":  0,
+        "notable":  [
+                        "RiskGate.Doctor.exe",
+                        "RiskGate-source.zip",
+                        "RiskGate.Desktop.exe",
+                        "RiskGate.ProbeUi.exe",
+                        "RiskGate.Probe.exe",
+                        "DerivationVerifier.cs",
+                        "MainWindow.xaml.cs",
+                        "RiskGate.ProbeUi.deps.json"
+                    ]
+    }
+]

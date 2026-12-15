@@ -1,0 +1,13 @@
+# Installer build output (see installer/README.txt): reproducible from source
+installer/**/bin/
+installer/**/obj/
+*.msi
+*.wixpdb
+*.exe
+
+# Copies made when running derivation/paper-trail/verify.py
+derivation/paper-trail/risk_config.yaml
+derivation/paper-trail/derivation.pdf
+
+.DS_Store
+Thumbs.db

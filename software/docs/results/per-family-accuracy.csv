@@ -1,0 +1,8 @@
+scenario,expected,weighted_percent,naive_bayes_percent,nb_uniform_prior_percent,samples
+valid_baseline,allow,100.00,0.25,99.80,4000
+revoked,deny,100.00,100.00,100.00,4000
+near_expiry,step-up,100.00,100.00,90.42,4000
+non_compliant_device,step-up,100.00,100.00,99.70,4000
+anomalous_network,step-up,100.00,100.00,99.00,4000
+token_replay,step-up,100.00,100.00,100.00,4000
+weak_key,step-up,100.00,100.00,96.92,4000

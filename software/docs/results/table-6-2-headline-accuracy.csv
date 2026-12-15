@@ -1,0 +1,4 @@
+model,accuracy_percent,ci_lower_percent,ci_upper_percent,tpr,fpr,macro_f1,roc_auc,accuracy_exact
+"Weighted (proposed)",100.00,100.00,100.00,1.00,0.0000,1.000,1.0000,1
+"Naive Bayes",85.75,85.73,85.77,1.00,0.9975,0.638,0.9994,343/400
+"RBAC (static)",14.29,14.29,14.29,0.00,0.0000,0.083,n/a,1/7

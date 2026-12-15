@@ -1,0 +1,299 @@
+# =============================================================================
+# RiskGate laboratory stack -- eight services, of which seven run by default.
+# =============================================================================
+# Kibana is included for log exploration but is not required by the evaluation,
+# so it sits behind the `observability` profile and stays down unless asked for.
+#
+# Instantiate the whole stack from the repository root with:
+#     docker compose -f lab/docker-compose.yml up -d
+#
+# Every image is pinned to a fixed version. The point of a reproducible artefact
+# is defeated by `:latest`.
+#
+# config/risk_config.yaml is bind-mounted READ-ONLY into the risk engine. The
+# .NET harness on the host reads the same file, which is what makes the two
+# implementations provably unable to drift apart in their weights, thresholds or
+# floors.
+# =============================================================================
+
+name: riskgate
+
+x-restart: &restart
+  restart: unless-stopped
+
+x-logging: &logging
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+
+  # ---------------------------------------------------------------------
+  # Layer 2 -- PKI. step-ca is the private certification authority: it issues
+  # and revokes the X.509 certificates the six PKI features are derived from,
+  # and answers revocation queries. No separate OCSP responder container is
+  # deployed; the authority itself serves that role in the laboratory.
+  # ---------------------------------------------------------------------
+  step-ca:
+    image: smallstep/step-ca:0.27.4
+    container_name: riskgate-step-ca
+    <<: [*restart, *logging]
+    environment:
+      DOCKER_STEPCA_INIT_NAME: RiskGate
+      DOCKER_STEPCA_INIT_DNS_NAMES: step-ca,localhost
+      DOCKER_STEPCA_INIT_PROVISIONER_NAME: riskgate-provisioner
+      DOCKER_STEPCA_INIT_REMOTE_MANAGEMENT: "true"
+      DOCKER_STEPCA_INIT_PASSWORD: riskgate-lab-password
+    volumes:
+      - step-ca-data:/home/step
+    ports:
+      - "${RISKGATE_STEP_CA_PORT:-19000}:9000"
+    networks: [riskgate]
+    healthcheck:
+      # `localhost`, NOT 127.0.0.1: the authority's own certificate carries
+      # DNS SANs (step-ca, localhost) and no IP SAN, so probing by address fails
+      # verification and reports a healthy CA as unhealthy.
+      test: ["CMD", "step", "ca", "health", "--ca-url", "https://localhost:9000", "--root", "/home/step/certs/root_ca.crt"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 40s
+
+  # ---------------------------------------------------------------------
+  # Persistence for Keycloak and identity metadata.
+  # ---------------------------------------------------------------------
+  postgres:
+    image: postgres:16.4-alpine
+    container_name: riskgate-postgres
+    <<: [*restart, *logging]
+    environment:
+      POSTGRES_DB: keycloak
+      POSTGRES_USER: keycloak
+      # Laboratory credential. Declared in Chapter 5 as a deliberate affordance of
+      # a disposable, synthetic-data-only environment; a production deployment
+      # would source this from a secrets manager.
+      POSTGRES_PASSWORD: keycloak-lab-password
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks: [riskgate]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U keycloak -d keycloak"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  # ---------------------------------------------------------------------
+  # Layer 3 -- Identity. Keycloak is the OpenID Connect provider, hosting the
+  # riskgate realm and issuing tokens for the riskgate-api audience.
+  # ---------------------------------------------------------------------
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0.7
+    container_name: riskgate-keycloak
+    <<: [*restart, *logging]
+    command: ["start-dev", "--import-realm", "--health-enabled=true"]
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: keycloak-lab-password
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin-lab-password
+      KC_HOSTNAME_STRICT: "false"
+      KC_HTTP_ENABLED: "true"
+      KC_HEALTH_ENABLED: "true"
+
+      # Pin the issuer. Without this Keycloak derives `iss` from the request host,
+      # so a token fetched from the host (localhost:18080) and one fetched from
+      # inside the network (keycloak:8080) carry DIFFERENT issuers and only one of
+      # them can ever validate. Pinning it makes the issuer a property of the realm
+      # rather than of how the realm happened to be reached.
+      KC_HOSTNAME: http://localhost:${RISKGATE_KEYCLOAK_PORT:-18080}
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+    volumes:
+      - ./keycloak/riskgate-realm.json:/opt/keycloak/data/import/riskgate-realm.json:ro
+    ports:
+      - "${RISKGATE_KEYCLOAK_PORT:-18080}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [riskgate]
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && echo -e 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && cat <&3 | grep -q '\"status\": \"UP\"'"]
+      interval: 15s
+      timeout: 10s
+      retries: 20
+      start_period: 60s
+
+  # ---------------------------------------------------------------------
+  # The decision cache.
+  # ---------------------------------------------------------------------
+  redis:
+    image: redis:7.4.1-alpine
+    container_name: riskgate-redis
+    <<: [*restart, *logging]
+    command: ["redis-server", "--save", "60", "1", "--loglevel", "warning"]
+    volumes:
+      - redis-data:/data
+    networks: [riskgate]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # ---------------------------------------------------------------------
+  # Layer 8 -- Audit and telemetry. Elasticsearch receives the CAEP audit
+  # stream for search and retention.
+  # ---------------------------------------------------------------------
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.15.3
+    container_name: riskgate-elasticsearch
+    <<: [*restart, *logging]
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      ES_JAVA_OPTS: "-Xms512m -Xmx512m"
+      bootstrap.memory_lock: "true"
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+    volumes:
+      - elasticsearch-data:/usr/share/elasticsearch/data
+    ports:
+      - "${RISKGATE_ELASTICSEARCH_PORT:-19200}:9200"
+    networks: [riskgate]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://127.0.0.1:9200/_cluster/health | grep -qE '\"status\":\"(green|yellow)\"'"]
+      interval: 15s
+      timeout: 10s
+      retries: 20
+      start_period: 60s
+
+  # ---------------------------------------------------------------------
+  # The eighth service. Included for log exploration, not required by the
+  # evaluation, so it only starts with `--profile observability`.
+  # ---------------------------------------------------------------------
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.15.3
+    container_name: riskgate-kibana
+    <<: [*restart, *logging]
+    profiles: ["observability"]
+    environment:
+      ELASTICSEARCH_HOSTS: http://elasticsearch:9200
+    ports:
+      - "${RISKGATE_KIBANA_PORT:-15601}:5601"
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    networks: [riskgate]
+
+  # ---------------------------------------------------------------------
+  # Layer 5/6 -- the Policy Engine. Computes the weighted risk score and
+  # returns allow / step-up / deny.
+  # ---------------------------------------------------------------------
+  risk-engine:
+    build:
+      context: ./risk-engine
+      dockerfile: Dockerfile
+    image: riskgate-engine:1.0.0
+    container_name: riskgate-risk-engine
+    <<: [*restart, *logging]
+    environment:
+      RISKGATE_CONFIG: /config/risk_config.yaml
+      RISKGATE_AUDIT_PATH: /var/log/riskgate/audit.jsonl
+      # Layer 2 -- the certification authority, consulted live for revocation.
+      RISKGATE_STEP_CA_URL: https://step-ca:9000
+      RISKGATE_STEP_CA_TIMEOUT: "2.0"
+
+      # Layer 3 -- bearer tokens are VERIFIED against the realm's published keys:
+      # signature, issuer, audience and expiry. An identity provider whose tokens
+      # nobody checks provides the appearance of federation and none of the security.
+      RISKGATE_KEYCLOAK_URL: http://keycloak:8080
+      # The issuer tokens actually CARRY (pinned above), and the key set used to
+      # verify them, which is fetched over the internal network. Separating the two
+      # is what lets a token be valid regardless of which address it was obtained
+      # from, while the signature is still checked against the realm's own keys.
+      RISKGATE_KEYCLOAK_ISSUER: http://localhost:${RISKGATE_KEYCLOAK_PORT:-18080}/realms/riskgate
+      RISKGATE_JWKS_URL: http://keycloak:8080/realms/riskgate/protocol/openid-connect/certs
+      RISKGATE_TOKEN_AUDIENCE: riskgate-api
+      RISKGATE_ADMIN_ROLE: riskgate-admin
+
+      # The decision cache. Zero Trust puts the Policy Engine on the critical path of
+      # every request, which is what makes caching structural rather than optional.
+      RISKGATE_REDIS_URL: redis://redis:6379/0
+
+      # Layer 8 -- the searchable copy of the audit stream. The hash-chained log on
+      # disk stays authoritative; this is the SIEM surface over it.
+      RISKGATE_ELASTICSEARCH_URL: http://elasticsearch:9200
+      RISKGATE_AUDIT_INDEX: riskgate-audit
+    volumes:
+      # READ-ONLY. The single source of truth is shared, never owned by one engine.
+      - ../config/risk_config.yaml:/config/risk_config.yaml:ro
+      - audit-data:/var/log/riskgate
+    ports:
+      - "${RISKGATE_ENGINE_PORT:-18000}:8000"
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks: [riskgate]
+
+  # ---------------------------------------------------------------------
+  # Layer 7 -- the Policy Enforcement Point. Terminates TLS, observes the
+  # client certificate, and consults the engine on every protected request
+  # through the auth_request subrequest mechanism before the request reaches
+  # the protected content.
+  # ---------------------------------------------------------------------
+  # Generates the enforcement point's TLS material into the shared volume on
+  # first run, then exits. Kept separate so the NGINX container stays the stock
+  # image with no entrypoint of ours, and so the certificates are created and
+  # destroyed with the stack exactly as Thesis S5.11 describes.
+  nginx-init:
+    image: alpine/openssl:3.3.2
+    container_name: riskgate-nginx-init
+    restart: "no"
+    entrypoint: ["/bin/sh", "/init/generate-certs.sh"]
+    volumes:
+      - ./nginx/generate-certs.sh:/init/generate-certs.sh:ro
+      - nginx-certs:/certs
+    networks: [riskgate]
+
+  nginx:
+    image: nginx:1.27.3-alpine
+    container_name: riskgate-nginx
+    <<: [*restart, *logging]
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+      - ./nginx/html:/usr/share/nginx/html:ro
+      - nginx-certs:/etc/nginx/certs:ro
+    ports:
+      - "${RISKGATE_NGINX_HTTPS_PORT:-8443}:8443"
+      - "${RISKGATE_NGINX_ADMIN_PORT:-18081}:8081"
+    depends_on:
+      nginx-init:
+        condition: service_completed_successfully
+      risk-engine:
+        condition: service_started
+    networks: [riskgate]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8081/healthz || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+networks:
+  riskgate:
+    driver: bridge
+
+volumes:
+  step-ca-data:
+  postgres-data:
+  redis-data:
+  elasticsearch-data:
+  audit-data:
+  nginx-certs:

@@ -1,0 +1,26 @@
+{\rtf1\ansi\ansicpg1252\deff0\nouicompat{\fonttbl{\f0\fnil\fcharset0 Segoe UI;}}
+\viewkind4\uc1\pard\sa120\f0\fs18
+\b RiskGate \'96 PKI-Backed Risk-Adaptive Identity and Access Management\b0\par
+MSc Cybersecurity dissertation artefact. \'a9 2026 Sourabh Narayan Ingale, Oxford Brookes University.\par
+\par
+\b MIT Licence\b0\par
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\par
+\par
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\par
+\par
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.\par
+\par
+\b Laboratory affordances \'96 read before deploying\b0\par
+This software installs a self-contained laboratory intended for demonstration and evaluation on a single workstation with synthetic data. Three configuration choices are deliberately weaker than production practice and are declared rather than hidden:\par
+\par
+1. The demonstration client trusts the laboratory certificate authority unconditionally. This is acceptable only because that authority, its keys and every certificate it issues are created and destroyed with the Docker Compose stack.\par
+\par
+2. The NGINX enforcement point is configured with ssl_verify_client optional_no_ca. The enforcement point observes and forwards the client certificate and the Policy Engine performs verification. This is the intended architecture, but it means the transport itself does not require a CA-verified client certificate, and the deployment must not be described as requiring mutual TLS at the edge.\par
+\par
+3. Service credentials in the Compose file are plaintext development passwords.\par
+\par
+A production deployment would pin trust to an explicit chain, verify client certificates at the edge in addition to the engine, and source credentials from a secrets manager.\par
+\par
+\b Requirement\b0\par
+The laboratory requires Docker Desktop with the WSL 2 backend. The desktop client installs and runs without it, and will report the Policy Engine as unreachable until Docker is running.\par
+}

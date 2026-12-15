@@ -1,0 +1,167 @@
+THE MODEL AGAINST REAL CERTIFICATES
+===================================
+
+RiskGate.Probe opens a real TLS connection to a real host, reads the certificate that host
+actually presents, and produces two verdicts for it side by side:
+
+                      |
+  --------------------+-------------------------------------------------------------------------------------------------------------------------------------------------------
+  the industry answer | X509Chain against the operating system's own trust store with RevocationMode.Online -- the same machinery a browser uses, not a reimplementation of it
+  the graded answer   | the six PKI features of §4, the two-stage score of §9, the banding of §10
+
+Two ways to run it
+------------------
+
+On screen, for a demonstration -- RiskGate.ProbeUi, which puts both verdicts side by side
+in one window:
+
+    dotnet run --project src\RiskGate.ProbeUi -c Release
+
+Type a host and press Examine host, or drop a certificate file anywhere onto the window
+(.cer, .crt, .der, .pem, .pfx, .p12 -- a PKCS#12 needs its password in the box beside the
+button). The left panel is the platform's verdict, the right panel shows all six feature
+values as bars, the core score S_lin, the floor that overrode it and the banded decision.
+The strip along the bottom states whether the two judges agreed and what it means if they
+did not.
+
+At the command line, for the record:
+
+    dotnet run --project src\RiskGate.Probe -c Release -- --csv docs\results\real-certificates.csv
+    dotnet run --project src\RiskGate.Probe -c Release -- --cert docs\results\sample-certificates\expired.cer
+
+Add hosts as arguments to score anything else: -- example.com my.internal.host.
+
+The window contains no model logic. Both surfaces call the same HostProbe, so the window
+and the CSV below cannot disagree about a certificate -- a certificate loaded from
+sample-certificates\expired.cer scores 0.2110 either way. tests\probe-ui-test.ps1 drives
+the window through UI Automation and asserts the verdicts it actually paints, including the
+divergence in Finding 2 and the refusal of malformed input.
+
+Sample certificates for the file path are in sample-certificates/ (sample-certificates/),
+exported by the script beside them. They are public test certificates and no private key is
+involved.
+
+What this is, and what it is not
+--------------------------------
+
+It is not a second evaluation and it does not replace Chapter 6. There is no ground truth
+attached to a certificate on the internet -- nobody labelled github.com as "should be
+allowed" -- so no accuracy, precision or recall can be computed from this table, and none
+is claimed. The limitation stated in §6.9 and §7.6, that the corpus is synthetic, stands
+exactly as written.
+
+What it does establish is narrower and still worth having: the model has been run against
+certificates it did not construct, and the places where a graded reading and a binary one
+disagree about the same certificate can be pointed at rather than argued about.
+
+Results
+-------
+
+Nine hosts, measured 3 August 2026. Full per-feature data in real-certificates.csv
+(real-certificates.csv).
+
+  host                      | OS verdict            | S_lin  | floor | S      | RiskGate
+  --------------------------+-----------------------+--------+-------+--------+---------
+  expired.badssl.com        | INVALID NotTimeValid  | 0.2110 | 0.66  | 0.6600 | DENY
+  revoked.badssl.com        | INVALID Revoked       | 0.3854 | 0.66  | 0.6600 | DENY
+  self-signed.badssl.com    | INVALID UntrustedRoot | 0.0702 | --    | 0.0702 | ALLOW
+  untrusted-root.badssl.com | INVALID PartialChain  | 0.1862 | --    | 0.1862 | ALLOW
+  rsa2048.badssl.com        | VALID                 | 0.0522 | --    | 0.0522 | ALLOW
+  rsa4096.badssl.com        | VALID                 | 0.0522 | --    | 0.0522 | ALLOW
+  badssl.com                | VALID                 | 0.0522 | --    | 0.0522 | ALLOW
+  github.com                | VALID                 | 0.0580 | --    | 0.0580 | ALLOW
+  www.bbc.co.uk             | VALID                 | 0.0231 | --    | 0.0231 | ALLOW
+
+Seven agree. Two diverge.
+
+Finding 1 -- the core's insufficiency, on a certificate nobody constructed
+--------------------------------------------------------------------------
+
+This is the important one.
+
+revoked.badssl.com is a genuinely revoked certificate, revoked by Let's Encrypt, still
+being served. Its convex core score is S_lin = 0.3854. θ_high = 0.65.
+
+0.3854 < 0.65, so the linear core alone does not deny it. It lands in the Step-up band.
+What denies it is the override floor of Theorem 2, which lifts the composite to exactly
+θ_high + ε = 0.66 and names the rule that fired (revocation_deny_floor).
+
+expired.badssl.com behaves the same way: S_lin = 0.2110, well inside Allow, lifted to
+0.6600 by expiry_deny_floor.
+
+That is the whole argument of §17.3 and P19 -- that a convex combination summing to one
+cannot give three separate features the power to deny on their own, because 3 × 0.65 = 1.95
+> 1 -- reproduced without a corpus. Two certificates from the public internet, that any
+browser refuses outright, score 0.21 and 0.39 under the core and are denied only because
+the floors exist. The floors are not decoration bolted onto a model that already worked;
+they are load-bearing, and here is a certificate from the internet demonstrating it.
+
+Finding 2 -- an untrusted chain is not a definitive failure in this model
+-------------------------------------------------------------------------
+
+Both divergences point the same way, and this one is a real limitation, found by running
+against real certificates and not visible in the synthetic corpus.
+
+self-signed.badssl.com -- nothing vouches for it but itself. The OS refuses it
+(UntrustedRoot). RiskGate scores it 0.0702 and allows it.
+
+untrusted-root.badssl.com -- a real chain to a root nobody trusts. The OS refuses it
+(PartialChain). RiskGate scores it 0.1862 and allows it.
+
+No invariant is broken. The model guarantees it will deny three definitive failures -- a
+closed validity window, a withdrawn credential, a violated critical extension
+(X509PathValidator.DefinitiveFailures) -- and each is carried by a Deny floor. It does deny
+all three, above and in the suite. An untrusted or absent chain is simply not among them,
+and never was.
+
+The mechanism is exactly what §9.4 specifies:
+
+  - f_issuer reaches its maximum, 1.00, for the self-signed case -- correctly
+  - but w_issuer = 0.07, so it contributes 0.07 to a score that needs 0.65
+  - and the only issuer floor, issuer_conjunction_stepup_floor, is a conjunction:
+it needs a second feature at or above τ = 0.40 before it fires. A self-signed certificate
+with nothing else wrong has no second elevated feature, so nothing fires.
+
+The conjunction was a deliberate design decision, and the reasoning in §9.4 is defensible
+for the setting the model is actually about: in enterprise mTLS an unrecognised issuer is
+often a legitimate partner organisation, and denying on issuer alone would be wrong. But
+IssuerTrust has only three states -- Internal, Public, Unknown -- and that taxonomy cannot
+distinguish "an issuer I do not recognise" from "no issuer at all". Standard path
+validation treats the second as definitive. RiskGate has no vocabulary for it.
+
+That is the honest statement of the limit, and it is a better viva answer than a patch
+would be. No change has been made to the model. Changing the issuer taxonomy or adding a
+fourth Deny floor now would move S_lin values the thesis reports, invalidate the corpus
+results of Chapter 6, and require the derivation's Theorem 2 monotonicity argument to be
+redone -- to fix something the specification already describes accurately. The right place
+for it is Further Work.
+
+Two things to read carefully before quoting any number above
+------------------------------------------------------------
+
+Key usage reads 0.50 for almost every host, and that is not a finding. The model scores
+client certificates presented to a policy engine. A public web server certificate carries
+serverAuth and usually not clientAuth, and ClassifyKeyUsage requires clientAuth. So
+f_keyusage = 0.50 on most rows above. That is the model correctly declining to treat a
+server credential as a client one -- not a defect in those certificates, and not evidence
+of anything.
+
+Expiry reads 0.00 for every healthy host, and that is also not a finding. q_ref = 40 h,
+chosen in §4.2 for short-lived workload certificates. A 90-day public web certificate has
+thousands of hours left, so f_expiry = 0.00 until its final 40 hours. Correct behaviour,
+outside the regime the horizon was tuned for.
+
+Both are consequences of pointing a client-certificate IAM model at the public web, which
+is the only place real certificates can be obtained in quantity. They are stated here so
+that no one reads them as defects.
+
+Scope
+-----
+
+RiskGate.Probe is deliberately not one of the five components counted in Table 5. It was
+built after the evaluation and must not move a line count the thesis reports, so loc_csharp
+is unaffected by its presence.
+
+Only the six certificate-derived features are exercised. A host on the internet has no
+device posture, no network class and no behavioural baseline, so the five contextual
+features are held at nominal throughout and the tool says so on every run.

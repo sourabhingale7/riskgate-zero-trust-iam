@@ -1,0 +1,60 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    RiskGate.Doctor: the environment check, and the thing that fixes it.
+
+    Two jobs, one binary. Run with no arguments it audits the machine and says
+    exactly what is missing. Run with the fix switch it installs what it can and
+    states plainly what it cannot (a firmware setting, a reboot).
+
+    It is chained by the bootstrapper BEFORE the MSI, so a bare Windows machine
+    ends up with the WSL 2 backend and Docker Desktop before RiskGate arrives; and
+    it is also installed BY the MSI, so the same check is available afterwards from
+    the Start Menu when something stops working.
+
+    Self-contained and single-file: the bootstrapper carries it as a local payload,
+    which is what lets the prerequisite chain avoid Burn's build-time hash pinning
+    for remote packages. Nothing here may assume .NET is present, because on the
+    machine this matters for, it is not.
+  -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <RootNamespace>RiskGate.Doctor</RootNamespace>
+    <AssemblyName>RiskGate.Doctor</AssemblyName>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationIcon>..\RiskGate.ico</ApplicationIcon>
+
+    <SelfContained>true</SelfContained>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <InvariantGlobalization>true</InvariantGlobalization>
+
+    <!--
+      Trimmed, because this tool ships twice: once inside the MSI for later
+      diagnostics and once inside the bootstrapper as the prerequisite step.
+      Untrimmed it is 65 MB and the pair adds 130 MB to a package whose actual
+      payload is the client.
+
+      Trimming is only possible because the virtualization check reads CIM through
+      the in-box PowerShell instead of System.Management, which is not
+      trim-compatible and fails the linker outright.
+    -->
+    <PublishTrimmed>true</PublishTrimmed>
+    <TrimMode>partial</TrimMode>
+  </PropertyGroup>
+
+  <!-- Requires administrator: enabling Windows optional features and installing
+       Docker Desktop both do. Declaring it in the manifest means the elevation
+       prompt appears once, at launch, rather than failing halfway through. -->
+  <ItemGroup>
+    <None Update="app.manifest" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <PropertyGroup>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+
+</Project>

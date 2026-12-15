@@ -1,0 +1,151 @@
+RISKGATE -- GENERATED RESULTS
+=============================
+
+Every figure below was produced by the artefact at export time, not transcribed.
+
+  - Seed: 17
+  - Corpus: 50 repeats x 80 samples per scenario = 28,000 decisions
+  - Host: SOURABH, 28 logical cores, Microsoft Windows 10.0.26200 (X64)
+  - Runtime: .NET 8.0.29
+  - Configuration: D:\THESIS\FINAL-DELIVERY\04-Source-code\software\config\risk_config.yaml
+
+Table 6 -- representative per-scenario decisions
+------------------------------------------------
+
+  Scenario             | Expected | Weighted (proposed) | Naive Bayes | RBAC
+  ---------------------+----------+---------------------+-------------+------
+  valid_baseline       | allow    | allow               | step-up     | allow
+  revoked              | deny     | deny                | deny        | allow
+  near_expiry          | step-up  | step-up             | step-up     | allow
+  non_compliant_device | step-up  | step-up             | step-up     | allow
+  anomalous_network    | step-up  | step-up             | step-up     | allow
+  token_replay         | step-up  | step-up             | step-up     | allow
+  weak_key             | step-up  | step-up             | step-up     | allow
+
+Table 7 -- headline accuracy and bootstrap intervals
+----------------------------------------------------
+
+  Model               | Accuracy | 95% interval     | TPR  | FPR    | MacroF1 | ROC AUC
+  --------------------+----------+------------------+------+--------+---------+--------
+  Weighted (proposed) | 100.00%  | [100.00, 100.00] | 1.00 | 0.0000 | 1.000   | 1.0000
+  Naive Bayes         | 85.75%   | [85.73, 85.77]   | 1.00 | 0.9975 | 0.638   | 0.9994
+  RBAC (static)       | 14.29%   | [14.29, 14.29]   | 0.00 | 0.0000 | 0.083   | n/a
+
+Naive Bayes prior: lambda_0 = log(P(Step-up)/P(Allow)) = 1.6094 nats. Off the sevenths grid
+at 6.0025/7. Prior-neutralised overall accuracy: 97.98%.
+
+Per-family accuracy
+-------------------
+
+  Family               | Expected | Weighted | Naive Bayes | NB (uniform prior)
+  ---------------------+----------+----------+-------------+-------------------
+  valid_baseline       | allow    | 100.00%  | 0.25%       | 99.80%
+  revoked              | deny     | 100.00%  | 100.00%     | 100.00%
+  near_expiry          | step-up  | 100.00%  | 100.00%     | 90.42%
+  non_compliant_device | step-up  | 100.00%  | 100.00%     | 99.70%
+  anomalous_network    | step-up  | 100.00%  | 100.00%     | 99.00%
+  token_replay         | step-up  | 100.00%  | 100.00%     | 100.00%
+  weak_key             | step-up  | 100.00%  | 100.00%     | 96.92%
+
+Table 8 -- token-replay study
+-----------------------------
+
+  Vector         | Trials | Detection | False-allow | Behavioural floor fired
+  ---------------+--------+-----------+-------------+------------------------
+  clean_session  | 200    | 1.00      | 0.00        | 200/200
+  starved_floors | 200    | 1.00      | 0.00        | 200/200
+  unconstrained  | 200    | 1.00      | 0.00        | 200/200
+  TOTAL          | 600    | 1.00      | 0.00        | 600/600
+
+P17 is verified per trial rather than inferred from the aggregate.
+
+Figure 3 -- leave-one-feature-out ablation
+------------------------------------------
+
+  Feature                       | Weight | MacroF1(-j) | Delta (exact) | Delta
+  ------------------------------+--------+-------------+---------------+-------
+  revocation_status             | 0.33   | 0.5556      | 4/9           | 0.4444
+  behavioural_deviation         | 0.08   | 0.8519      | 4/27          | 0.1481
+  cert_expiry                   | 0.17   | 0.8519      | 4/27          | 0.1481
+  device_compliance             | 0.12   | 0.8519      | 4/27          | 0.1481
+  key_strength                  | 0.06   | 0.8519      | 4/27          | 0.1481
+  network_class                 | 0.07   | 0.8519      | 4/27          | 0.1481
+  token_replay (not comparable) | 0.00   | 0.8519      | 4/27          | 0.1481
+  cert_age                      | 0.02   | 1.0000      | 0             | 0.0000
+  issuer_trust                  | 0.07   | 1.0000      | 0             | 0.0000
+  key_usage_compliance          | 0.06   | 1.0000      | 0             | 0.0000
+  time_of_day                   | 0.02   | 1.0000      | 0             | 0.0000
+
+Dominance ratio: 3 exactly. Null set: 4 members (issuer_trust, key_usage_compliance,
+cert_age, time_of_day).
+
+    Both tails need qualification. The null set reflects scenario design, not
+    unimportance: none of those features is varied adversarially anywhere in the
+    corpus. The six-way tie is a corpus artefact: every single-family collapse costs
+    the same 4/27 by the symmetry of the one-versus-rest count. **The ablation on
+    this corpus can rank revocation against the rest, and nothing finer.**
+
+Decision latency
+----------------
+
+  Path                         | Engine | Median    | p95       | p95/median | n
+  -----------------------------+--------+-----------+-----------+------------+-------
+  Bare Score() arithmetic      | .NET   | 0.0033 ms | 0.0050 ms | 1.52       | 20,000
+  Score() + CAEP JSON envelope | .NET   | 0.0415 ms | 0.0760 ms | 1.83       | 20,000
+
+Measured on: SOURABH, 28 logical cores, Microsoft Windows 10.0.26200 (X64)
+
+    The absolute decimals belong to the machine that measured them. The
+    p95/median ratio is host-dependent and is not a stable property of the
+    pipeline. Only the order of magnitude survives across machines.
+
+Derivation invariants
+---------------------
+
+236/236 invariants hold, across 9 groups.
+
+  Group                                                              | Passed
+  -------------------------------------------------------------------+-------
+  Group 1  S4  Feature maps and their constants                      | 56/56
+  Group 2  S5-S7  Aggregation axioms and the linear core             | 21/21
+  Group 3  S8  The replay fold                                       | 8/8
+  Group 4  S9  The override floors                                   | 45/45
+  Group 5  S10  Thresholds, bands and the offset                     | 18/18
+  Group 6  S11-S12  Necessity of the floors, and counting            | 17/17
+  Group 7  S18-S20  Weight constraint system and remaining constants | 16/16
+  Group 8  S21-S22  Evaluation protocol and the scenario set         | 19/19
+  Group 9  S23-S26  Reported values, closed forms and obligations    | 36/36
+
+Table 4 -- the weight vector as loaded
+--------------------------------------
+
+  Feature               | Source  | Weight
+  ----------------------+---------+-------
+  revocation_status     | PKI     | 0.33
+  cert_expiry           | PKI     | 0.17
+  device_compliance     | Context | 0.12
+  behavioural_deviation | Context | 0.08
+  issuer_trust          | PKI     | 0.07
+  network_class         | Context | 0.07
+  key_strength          | PKI     | 0.06
+  key_usage_compliance  | PKI     | 0.06
+  cert_age              | PKI     | 0.02
+  time_of_day           | Context | 0.02
+  Σ                     |         | 1.00
+
+Table 3 -- the override floors as loaded
+----------------------------------------
+
+  Condition                                                   | Floor                   | Effect
+  ------------------------------------------------------------+-------------------------+--------
+  f_revocation_status >= 1.00                                 | theta_high + eps = 0.66 | Deny
+  f_key_usage_compliance >= 1.00                              | theta_high + eps = 0.66 | Deny
+  f_cert_expiry >= 1.00                                       | theta_high + eps = 0.66 | Deny
+  f_behavioural_deviation >= 0.95                             | theta_low + eps = 0.31  | Step-up
+  f_device_compliance >= 0.70                                 | theta_low + eps = 0.31  | Step-up
+  f_cert_expiry >= 0.40                                       | theta_low + eps = 0.31  | Step-up
+  f_network_class >= 0.60                                     | theta_low + eps = 0.31  | Step-up
+  f_key_strength >= 0.50                                      | theta_low + eps = 0.31  | Step-up
+  f_issuer_trust >= 0.50 AND exists j != issuer : f_j >= 0.40 | theta_low + eps = 0.31  | Step-up
+
+Thresholds: theta_low = 0.30, theta_high = 0.65, epsilon = 0.01.

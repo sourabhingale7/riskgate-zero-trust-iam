@@ -1,0 +1,5 @@
+vector,trials,detected,false_allows,detection_rate,false_allow_rate,behavioural_floor_firings
+clean_session,200,200,0,1.00,0.00,200
+starved_floors,200,200,0,1.00,0.00,200
+unconstrained,200,200,0,1.00,0.00,200
+TOTAL,600,600,0,1.00,0.00,600

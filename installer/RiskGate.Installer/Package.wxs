@@ -1,0 +1,205 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+
+  <!--
+    The installed layout is deliberately flat:
+
+        C:\Program Files\RiskGate\
+            RiskGate.Desktop.exe        the client and its self-contained runtime
+            RiskGate.ProbeUi.exe        the real-certificate comparison, sharing that runtime
+            RiskGate.Doctor.exe         the prerequisite checker
+            config\risk_config.yaml     the single source of truth, read by all three
+            lab\docker-compose.yml      the eight-service laboratory
+            docs\                       reproduction instructions and the licence
+            source\RiskGate-source.zip  the code that produced all of the above
+
+    One product, one folder, one runtime, one configuration file. The certificate
+    window reads the same config\risk_config.yaml the client does, by the same
+    walk-up search, so the two cannot be scoring against different weights.
+
+    That shape is what makes the install work without any post-install fixing.
+    DockerStackController.DiscoverRepositoryRoot walks up from the executable
+    looking for config\risk_config.yaml beside lab\docker-compose.yml; in a
+    development checkout it finds them four levels up, and here it finds them
+    immediately. Neither case is special-cased.
+  -->
+
+  <Package Name="RiskGate"
+           Manufacturer="Sourabh Narayan Ingale"
+           Version="1.0.0.0"
+           UpgradeCode="6e2b7a54-9c31-4f0d-b8e5-2a7c1d93f604"
+           Scope="perMachine"
+           Compressed="yes">
+
+    <!-- Upgrading in place rather than side-by-side: two installations sharing one
+         Docker project name would fight over the same containers. -->
+    <MajorUpgrade DowngradeErrorMessage="A newer version of RiskGate is already installed. Uninstall it first." />
+
+    <MediaTemplate EmbedCab="yes" />
+
+    <!-- Add/Remove Programs metadata. -->
+    <Property Id="ARPPRODUCTICON" Value="RiskGateIcon" />
+    <Property Id="ARPHELPLINK" Value="https://www.brookes.ac.uk/" />
+    <Property Id="ARPNOREPAIR" Value="1" />
+    <Icon Id="RiskGateIcon" SourceFile="..\..\software\src\RiskGate.ico" />
+
+    <!-- Docker Desktop is a hard runtime dependency of the laboratory, but not of
+         the installer: the client installs and opens without it and reports the
+         engine unreachable. So this is a warning surfaced by the bundle, not a
+         LaunchCondition that blocks the MSI. Blocking would make the artefact
+         un-installable on a machine where Docker is merely not running yet. -->
+
+    <Feature Id="Client" Title="RiskGate desktop client" Level="1" AllowAbsent="no">
+      <ComponentGroupRef Id="ClientPayload" />
+      <ComponentGroupRef Id="DoctorPayload" />
+      <ComponentGroupRef Id="ConfigPayload" />
+      <ComponentGroupRef Id="DocsPayload" />
+      <ComponentGroupRef Id="StartMenuShortcut" />
+    </Feature>
+
+    <Feature Id="SourceCode" Title="Source code" Level="1"
+             Description="The complete source: the model, the PKI layer, the client, the certificate probe, both test suites and the laboratory definition.">
+      <ComponentGroupRef Id="SourcePayload" />
+    </Feature>
+
+    <Feature Id="Laboratory" Title="Docker laboratory definition" Level="1">
+      <ComponentGroupRef Id="LabPayload" />
+    </Feature>
+
+    <Feature Id="DesktopShortcut" Title="Desktop shortcut" Level="1">
+      <ComponentGroupRef Id="DesktopShortcutComponent" />
+    </Feature>
+
+    <ui:WixUI Id="WixUI_FeatureTree" InstallDirectory="INSTALLFOLDER" />
+    <WixVariable Id="WixUILicenseRtf" Value="License.rtf" />
+  </Package>
+
+  <Fragment>
+    <StandardDirectory Id="ProgramFiles6432Folder">
+      <Directory Id="INSTALLFOLDER" Name="RiskGate">
+        <Directory Id="LABFOLDER" Name="lab" />
+        <Directory Id="CONFIGFOLDER" Name="config" />
+        <Directory Id="DOCSFOLDER" Name="docs" />
+        <Directory Id="SOURCEFOLDER" Name="source" />
+      </Directory>
+    </StandardDirectory>
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="AppProgramMenuFolder" Name="RiskGate" />
+    </StandardDirectory>
+
+    <StandardDirectory Id="DesktopFolder" />
+  </Fragment>
+
+  <!-- The client and its self-contained runtime. Globbed rather than enumerated:
+       248 files of .NET runtime authored by hand would go stale the first time the
+       runtime changed. The two .pdb files the publish emits are excluded; they are
+       debug symbols, not part of a shipped product. -->
+  <Fragment>
+    <ComponentGroup Id="ClientPayload" Directory="INSTALLFOLDER">
+      <Files Include="$(var.PublishDir)**">
+        <Exclude Files="$(var.PublishDir)**\*.pdb" />
+      </Files>
+    </ComponentGroup>
+  </Fragment>
+
+  <!-- The prerequisite checker. Installed as well as chained, because the
+       question "why has this stopped working?" arrives long after the install:
+       Docker gets uninstalled, a port gets taken, a disk fills up. -->
+  <Fragment>
+    <ComponentGroup Id="DoctorPayload" Directory="INSTALLFOLDER">
+      <Component Id="Doctor" Guid="2b8e6f31-47a9-4c05-b1d7-8e34a90cf572">
+        <File Id="RiskGate.Doctor.exe" Source="$(var.DoctorDir)RiskGate.Doctor.exe" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+  </Fragment>
+
+  <!-- The laboratory definition: Compose file, NGINX and Keycloak configuration,
+       the step-ca setup and the two demonstration scripts. -->
+  <Fragment>
+    <ComponentGroup Id="LabPayload" Directory="LABFOLDER">
+      <Files Include="$(var.LabDir)**" />
+    </ComponentGroup>
+  </Fragment>
+
+  <!-- The configuration file is authored explicitly rather than globbed. It is
+       the single source of truth both engines read, and a package that lists it by
+       name will fail loudly if it ever stops being where the client expects. -->
+  <Fragment>
+    <ComponentGroup Id="ConfigPayload" Directory="CONFIGFOLDER">
+      <Component Id="RiskConfig" Guid="a1f4c8d2-3b76-4e59-9c0a-5d81e2f7b463">
+        <File Id="risk_config.yaml" Source="$(var.ConfigDir)risk_config.yaml" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+  </Fragment>
+
+  <!--
+    The source that produced the binaries beside it.
+
+    A dissertation artefact that installs four executables and no way to read them
+    is only half handed over. One archive rather than several hundred globbed files:
+    a single component to author, and an examiner can copy it elsewhere and unpack
+    it without an installer in the loop. Built by make-source-zip.ps1 during the
+    package build, so it cannot describe a different version of the code.
+  -->
+  <Fragment>
+    <ComponentGroup Id="SourcePayload" Directory="SOURCEFOLDER">
+      <Component Id="SourceArchive" Guid="5f3a9d68-2c14-4b7e-90af-6d825e13c7b9">
+        <File Id="RiskGate_source.zip" Source="$(var.SourceDir)RiskGate-source.zip" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+  </Fragment>
+
+  <Fragment>
+    <ComponentGroup Id="DocsPayload" Directory="DOCSFOLDER">
+      <Component Id="Docs" Guid="c7e05b19-8a42-4d3f-b6e1-9f2a4c50d873">
+        <!-- The measured results the dissertation reports, rather than a reproduction
+             guide: the guide described a docs tree that is no longer part of the
+             source, and an installed file that documents files it cannot find is
+             worse than no file at all. -->
+        <File Id="RESULTS.txt" Source="$(var.DocsDir)results\RESULTS.txt" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+  </Fragment>
+
+  <Fragment>
+    <ComponentGroup Id="StartMenuShortcut" Directory="AppProgramMenuFolder">
+      <Component Id="StartMenuEntry" Guid="4d9b13ae-6c27-4f81-a5d0-7e3b8c1249fa">
+        <Shortcut Id="StartMenuRiskGate"
+                  Name="RiskGate"
+                  Description="PKI-backed risk-adaptive IAM laboratory client"
+                  Target="[INSTALLFOLDER]RiskGate.Desktop.exe"
+                  WorkingDirectory="INSTALLFOLDER" />
+        <Shortcut Id="StartMenuProbe"
+                  Name="RiskGate — real certificate check"
+                  Description="Score a live host or a certificate file against the graded model, beside the verdict Windows itself reaches"
+                  Target="[INSTALLFOLDER]RiskGate.ProbeUi.exe"
+                  WorkingDirectory="INSTALLFOLDER" />
+        <Shortcut Id="StartMenuDoctor"
+                  Name="RiskGate — check prerequisites"
+                  Description="Audit Docker, WSL 2, disk space and the laboratory ports"
+                  Target="[INSTALLFOLDER]RiskGate.Doctor.exe"
+                  WorkingDirectory="INSTALLFOLDER" />
+        <RemoveFolder Id="RemoveAppProgramMenuFolder" On="uninstall" />
+        <RegistryValue Root="HKCU" Key="Software\RiskGate" Name="StartMenu"
+                       Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+  </Fragment>
+
+  <Fragment>
+    <ComponentGroup Id="DesktopShortcutComponent" Directory="DesktopFolder">
+      <Component Id="DesktopEntry" Guid="9b6f2c74-1e58-4a03-8d29-3f7c50be14d6">
+        <Shortcut Id="DesktopRiskGate"
+                  Name="RiskGate"
+                  Description="PKI-backed risk-adaptive IAM laboratory client"
+                  Target="[INSTALLFOLDER]RiskGate.Desktop.exe"
+                  WorkingDirectory="INSTALLFOLDER" />
+        <RegistryValue Root="HKCU" Key="Software\RiskGate" Name="Desktop"
+                       Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+  </Fragment>
+
+</Wix>

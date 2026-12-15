@@ -1,0 +1,252 @@
+RISKGATE -- REFERENCE MANIFEST
+==============================
+
+Design and Evaluation of a PKI-Backed Risk-Adaptive Identity and Access Management
+Model for Zero-Trust Cloud Environments
+
+Sourabh Narayan Ingale  |  19349152  |  MSc Cybersecurity, Oxford Brookes University
+
+------------------------------------------------------------------------------------------
+
+WHY THIS IS A MANIFEST AND NOT A FOLDER OF PDFs
+
+Fourteen of the thirty-one sources below are subscription-locked or are paid standards.
+ISO/IEC 27001, ISO/IEC 27005 and ISO 31000 are sold per copy; redistributing them would
+breach their licence. Copying paywalled journal and conference papers into a submission
+carries the same problem for no benefit, since an examiner reading this has institutional
+access to all of them.
+
+What follows instead is every citation with its DOI and a direct link, so any source can be
+retrieved in one step, and an access note saying what to expect on arrival.
+
+Access key:   OPEN     freely readable and redistributable (CC BY or public domain)
+              FREE     freely readable at the publisher; redistribution not granted
+              SUB      subscription or institutional access required
+              PAID     a standard sold per copy
+
+Entries are alphabetical, matching the order of the reference list in the dissertation.
+
+------------------------------------------------------------------------------------------
+
+ 1. SUB   Arunarani, A.R., Shibi, C.S., Kanimozhi, N., Sumathy, G. and Maheshwari, A. (2023)
+          "Enhancement of security in cloud computing using optimal risk access control
+          model", Proceedings of the 2023 International Conference on Innovative Computing,
+          Intelligent Communication and Smart Electrical Systems (ICSES 2023). IEEE, pp. 1-7.
+          doi: 10.1109/ICSES60034.2023.10465462
+          https://ieeexplore.ieee.org/document/10465462
+
+ 2. FREE  BCS, The Chartered Institute for IT (2024) BCS Code of Conduct. Swindon: BCS.
+          https://www.bcs.org/membership-and-registrations/become-a-member/bcs-code-of-conduct/
+
+ 3. SUB   Bradatsch, L., Miroshkin, O., Trkulja, N. and Kargl, F. (2023) "Zero trust
+          score-based network-level access control in enterprise networks", Proceedings of
+          the 22nd IEEE International Conference on Trust, Security and Privacy in Computing
+          and Communications (TrustCom 2023). IEEE, pp. 1422-1429.
+          doi: 10.48550/arXiv.2402.08299
+          Open preprint: https://arxiv.org/abs/2402.08299
+          Note: the DOI printed in the dissertation resolves to the arXiv preprint, which is
+          the openly readable version. The proceedings version sits behind IEEE Xplore.
+
+ 4. FREE  Cloud Security Alliance (2023) Zero Trust Guiding Principles. Seattle: CSA.
+          https://cloudsecurityalliance.org/artifacts/zero-trust-guiding-principles
+
+ 5. SUB   Divyabharathi, D.N. and Cholli, N.G. (2020) "A review on identity and access
+          management server (KeyCloak)", International Journal of Security and Privacy in
+          Pervasive Computing, 12(3), pp. 46-53.
+          No DOI is printed by the publisher for this article.
+
+ 6. OPEN  Drissi, S., Chergui, M. and Khatar, Z. (2025) "A systematic literature review on
+          risk assessment in cloud computing: recent research advancements", IEEE Access, 13,
+          pp. 76289-76307.
+          doi: 10.1109/ACCESS.2025.3561123
+          IEEE Access is gold open access, CC BY.
+
+ 7. FREE  European Parliament (2016) "Regulation (EU) 2016/679 of the European Parliament and
+          of the Council of 27 April 2016 ... (General Data Protection Regulation)", Official
+          Journal of the European Union, L 119, 4 May, pp. 1-88.
+          https://eur-lex.europa.eu/eli/reg/2016/679/oj
+          Official consolidated text, free at EUR-Lex.
+
+ 8. OPEN  Farhadighalati, N., Estrada-Jimenez, L.A., Nikghadam-Hojjati, S. and Barata, J.
+          (2025) "A systematic review of access control models: background, existing
+          research, and challenges", IEEE Access, 13, pp. 17777-17806.
+          doi: 10.1109/ACCESS.2025.3533145
+
+ 9. OPEN  Feldman, D., Fox, E., Gilman, E., Haken, I., Kautz, F., Khan, U., Lambrecht, M.,
+          Lum, B., Martinez Fayo, A., Nesterov, E., Vega, A. and Wardrop, M. (2020) Solving
+          the Bottom Turtle: A SPIFFE Way to Establish Trust in Your Infrastructure via
+          Universal Identity.
+          https://spiffe.io/book/
+          Published free by the SPIFFE project.
+
+10. SUB   Hand, D.J. and Yu, K. (2001) "Idiot's Bayes: not so stupid after all?",
+          International Statistical Review, 69(3), pp. 385-398.
+          doi: 10.1111/j.1751-5823.2001.tb00465.x
+
+11. PAID  ISO (2018) ISO 31000:2018 Risk management -- Guidelines. Geneva: International
+          Organization for Standardization.
+          https://www.iso.org/standard/65694.html
+          Sold per copy. Cannot be redistributed.
+
+12. PAID  ISO/IEC (2011) ISO/IEC 27005:2011 Information technology -- Security techniques --
+          Information security risk management. Geneva: ISO.
+          https://www.iso.org/standard/56742.html
+          Sold per copy. Superseded by ISO/IEC 27005:2022; the 2011 edition is the one
+          consulted and is cited as such.
+
+13. PAID  ISO/IEC (2013) ISO/IEC 27001:2013 Information technology -- Security techniques --
+          Information security management systems -- Requirements. Geneva: ISO.
+          https://www.iso.org/standard/54534.html
+          Sold per copy. Superseded by ISO/IEC 27001:2022; the clauses relied upon in
+          Chapter 7 are unchanged in substance between the two editions.
+
+14. OPEN  Joshi, H. (2025) "Emerging technologies driving zero trust maturity across
+          industries", IEEE Open Journal of the Computer Society, 6, pp. 25-36.
+          doi: 10.1109/OJCS.2024.3505056
+          IEEE OJCS is open access. The 2024 inside the DOI is the early-access assignment
+          year; the article appears in volume 6 (2025), which is the year cited.
+
+15. FREE  Keycloak (2025) Keycloak: Open Source Identity and Access Management.
+          https://www.keycloak.org/
+
+16. FREE  Microsoft Learn (2025) Conditional Access and certificate-based authentication.
+          https://learn.microsoft.com/entra/identity/authentication/concept-certificate-based-authentication
+
+17. SUB   Moubayed, A., Refaey, A. and Shami, A. (2019) "Software-Defined Perimeter (SDP):
+          state of the art secure solution for modern networks", IEEE Network, 33(5),
+          pp. 226-233.
+          doi: 10.1109/MNET.2019.1800324
+
+18. OPEN  National Institute of Standards and Technology (2020a) Zero Trust Architecture
+          (NIST Special Publication 800-207). Gaithersburg, MD: NIST.
+          https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-207.pdf
+          US Government work, public domain.
+
+19. OPEN  National Institute of Standards and Technology (2020b) Security and Privacy
+          Controls for Information Systems and Organizations (NIST Special Publication
+          800-53, Revision 5). Gaithersburg, MD: NIST.
+          https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final
+
+20. OPEN  National Institute of Standards and Technology (2020c) Securing Web Transactions:
+          TLS Server Certificate Management (NIST SP 1800-16). Gaithersburg, MD: NIST.
+          https://csrc.nist.gov/pubs/sp/1800/16/final
+
+21. OPEN  National Institute of Standards and Technology (2025) Digital Identity Guidelines:
+          Authentication and Authenticator Management (NIST SP 800-63B-4). Gaithersburg, MD:
+          NIST.
+          doi: 10.6028/NIST.SP.800-63B-4
+          https://pages.nist.gov/800-63-4/sp800-63b.html
+
+22. FREE  OpenID Foundation (2024) OpenID Continuous Access Evaluation Profile 1.0.
+          https://openid.net/specs/openid-caep-1_0-final.html
+
+23. FREE  PCI Security Standards Council (2024) Payment Card Industry Data Security Standard
+          (PCI DSS), Version 4.0.1. Wakefield, MA: PCI SSC.
+          https://www.pcisecuritystandards.org/document_library/
+          Free download after accepting the licence terms; not redistributable.
+
+24. SUB   Peffers, K., Tuunanen, T., Rothenberger, M.A. and Chatterjee, S. (2007) "A design
+          science research methodology for information systems research", Journal of
+          Management Information Systems, 24(3), pp. 45-77.
+          doi: 10.2753/MIS0742-1222240302
+
+25. SUB   Sandhu, R.S., Coyne, E.J., Feinstein, H.L. and Youman, C.E. (1996) "Role-based
+          access control models", IEEE Computer, 29(2), pp. 38-47.
+          doi: 10.1109/2.485845
+
+26. OPEN  Settles, B. (2009) Active Learning Literature Survey. Computer Sciences Technical
+          Report 1648. Madison, WI: University of Wisconsin-Madison.
+          https://minds.wisconsin.edu/handle/1793/60660
+          Published free by the university as a technical report.
+
+27. FREE  Smallstep (2025) step-ca: A private certificate authority (X.509 and SSH) and ACME
+          server.
+          https://smallstep.com/docs/step-ca/
+
+28. SUB   Sreelatha, R. and Yelsangiker, A. (2024) "Zero trust security architecture",
+          Proceedings of the 2024 Conference on Recent Advances in Sustainable Engineering
+          and Future Technologies (RASEFT 2024). IEEE, pp. 136-140.
+          doi: 10.1109/RASEFT61414.2024.00034
+
+29. OPEN  Syed, N.F., Shah, S.W., Shaghaghi, A., Anwar, A., Baig, Z. and Doss, R. (2022)
+          "Zero trust architecture (ZTA): a comprehensive survey", IEEE Access, 10,
+          pp. 57143-57179.
+          doi: 10.1109/ACCESS.2022.3174679
+
+30. OPEN  Turan, E., Sen, S. and Ergun, T. (2024) "A semi-decentralized PKI based on
+          blockchain with a stake-based reward-punishment mechanism", IEEE Access, 12,
+          pp. 60705-60721.
+          doi: 10.1109/ACCESS.2024.3394657
+
+31. OPEN  Wang, R., Li, C., Zhang, K. and Tu, B. (2025) "Zero-trust based dynamic access
+          control for cloud computing", Cybersecurity, 8, Article 12.
+          doi: 10.1186/s42400-024-00320-x
+          https://cybersecurity.springeropen.com/articles/10.1186/s42400-024-00320-x
+          Springer Cybersecurity is fully open access.
+
+------------------------------------------------------------------------------------------
+
+SUMMARY
+
+  total sources                              31
+  open access or public domain (OPEN)        12
+  free to read at the publisher (FREE)        8
+  subscription required (SUB)                 8
+  paid standards (PAID)                       3
+
+  cited in the dissertation                  31  of 31
+  listed but never cited                      0
+  cited but absent from the list              0
+
+Every source in the reference list is cited in the text, and every citation in the text
+resolves to a listed source. Author-form follows Harvard throughout: one to three authors
+named in full, four or more abbreviated to et al.
+
+Two notes an examiner may reasonably raise, recorded here rather than left to be found:
+
+  - ISO/IEC 27001:2013 and ISO/IEC 27005:2011 have both been superseded by 2022 editions.
+    The editions cited are the ones consulted during the work, and the clauses relied upon
+    in Chapter 7 are unchanged in substance.
+
+  - Bradatsch et al. (2023) carries an arXiv DOI rather than the IEEE proceedings DOI. It
+    is the only entry whose DOI does not resolve to the venue named, and it was chosen
+    because the preprint is the openly readable version of the same paper.
+
+------------------------------------------------------------------------------------------
+
+LOCAL COPIES  --  papers/
+
+Thirteen of the OPEN sources are included as PDFs in the papers/ sub-folder. Each is either
+a US Government work in the public domain, an official EU text, a CC BY open-access article,
+or a document its publisher distributes free for redistribution. No subscription article and
+no paid standard has been copied.
+
+  file                                                             size
+  ---------------------------------------------------------- ----------
+  03_Bradatsch-et-al-2023_Zero-Trust-Score-Based-preprint.pdf     355 KB
+  06_Drissi-et-al-2025_Cloud-Risk-Assessment-Review.pdf         3711 KB
+  07_European-Parliament-2016_GDPR-Regulation-2016-679.pdf       959 KB
+  08_Farhadighalati-et-al-2025_Access-Control-Models-Review.pdf    5359 KB
+  09_Feldman-et-al-2020_Solving-the-Bottom-Turtle-SPIFFE.pdf   23699 KB
+  14_Joshi-2025_Zero-Trust-Maturity-Technologies.pdf            1761 KB
+  18_NIST_SP800-207_Zero-Trust-Architecture.pdf                  944 KB
+  19_NIST_SP800-53r5_Security-and-Privacy-Controls.pdf          5931 KB
+  20_NIST_SP1800-16_TLS-Server-Certificate-Management.pdf      11876 KB
+  21_NIST_SP800-63B-4_Digital-Identity-Guidelines.pdf            970 KB
+  26_Settles-2009_Active-Learning-Literature-Survey.pdf         1545 KB
+  29_Syed-et-al-2022_Zero-Trust-Architecture-Survey.pdf         2934 KB
+  30_Turan-et-al-2024_Semi-Decentralized-PKI-Blockchain.pdf     1426 KB
+
+  total: 13 files, 61 MB
+
+NOT INCLUDED, and why
+
+  Wang et al. (2025)      open access, but Springer blocks automated retrieval. Free to read
+                          and download by hand at the link in entry 31.
+  ISO 31000, 27001, 27005 sold per copy; redistribution would breach the licence.
+  8 subscription articles  Arunarani, Bradatsch (proceedings version), Divyabharathi,
+                          Hand and Yu, Moubayed, Peffers, Sandhu, Sreelatha. The Bradatsch
+                          arXiv preprint IS included, being the openly licensed version.
+  6 web sources           BCS, Cloud Security Alliance, Keycloak, Microsoft Learn, OpenID
+                          Foundation, Smallstep, PCI SSC. Living web pages rather than
+                          fixed documents; the links in the entries above are canonical.

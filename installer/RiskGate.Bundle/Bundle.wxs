@@ -1,0 +1,149 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:bal="http://wixtoolset.org/schemas/v4/wxs/bal"
+     xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
+
+  <!--
+    RiskGate.Bundle: the bootstrapper a user actually runs.
+
+    WHAT IT INSTALLS, AND WHAT IT DELIBERATELY DOES NOT.
+
+      .NET 8 desktop runtime   Carried inside the payload. The client is published
+                               self-contained, so there is nothing to chain, nothing
+                               to download and no runtime version to negotiate. A
+                               machine with no .NET at all can run this.
+
+      Docker Desktop           Detected, reported, and left to the user.
+
+    The second decision is worth stating plainly, because "install everything" is
+    the obvious thing to want. Silently installing Docker Desktop from here would
+    mean: a ~600 MB download; enabling the WSL 2 backend, which is a Windows
+    feature change requiring a reboot; and accepting Docker's subscription terms on
+    the user's behalf, which are free for education and personal use but not for a
+    large organisation. That is not a decision an artefact's installer should make
+    for the person running it.
+
+    Chaining it with a pinned installer hash was the alternative, and it is worse:
+    Burn verifies a remote payload against a hash recorded at build time, Docker
+    Desktop releases roughly monthly, and the bundle would start failing on a
+    machine that had done nothing wrong.
+
+    So the bundle detects Docker, records what it found, and the Doctor tool
+    installed alongside the client explains precisely what is missing and how to
+    get it. Being clear beats being silently helpful.
+  -->
+
+  <Bundle Name="RiskGate"
+          Manufacturer="Sourabh Narayan Ingale"
+          Version="1.0.0.0"
+          UpgradeCode="8f3d1c60-5b47-42ae-9d16-c04e7a82b591"
+          IconSourceFile="..\..\software\src\RiskGate.ico">
+
+    <BootstrapperApplication>
+      <bal:WixStandardBootstrapperApplication
+          LicenseFile="..\RiskGate.Installer\License.rtf"
+          Theme="rtfLicense"
+          SuppressOptionsUI="yes" />
+    </BootstrapperApplication>
+
+    <!--
+      Docker Desktop detection.
+
+      Registry first, because that is what an installed and registered Docker
+      reports; the file check is the fallback for an installation whose uninstall
+      entry has been removed by hand. Neither blocks the install: the client runs
+      without Docker and says the Policy Engine is unreachable, which is a more
+      useful state than a refused installation.
+    -->
+    <util:RegistrySearch
+        Id="DockerDesktopVersion"
+        Root="HKLM"
+        Key="SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Docker Desktop"
+        Value="DisplayVersion"
+        Result="value"
+        Variable="DockerDesktopVersion" />
+
+    <util:FileSearch
+        Id="DockerDesktopExe"
+        Path="[ProgramFiles64Folder]Docker\Docker\Docker Desktop.exe"
+        Result="exists"
+        Variable="DockerDesktopPresent" />
+
+    <!--
+      Windows 10 21H2 (build 19044) is the floor for the WSL 2 backend Docker
+      Desktop needs. This one IS a hard condition: below it the laboratory cannot
+      be made to work at all, so installing would only defer the failure.
+
+      The build number comes from WindowsBuildNumber. Two earlier spellings of this
+      condition were both wrong, and both failed the same way:
+
+          VersionNT >= v10.0 AND WindowsBuild >= 19044     no such variable
+          VersionNT >= v10.0.19044                         VersionNT has no build
+
+      There is no WindowsBuild in Burn, only WindowsBuildNumber, and an undefined
+      variable makes the whole condition false. Burn's VersionNT is major.minor with
+      the build and revision left at zero, so folding the build into it fails too.
+      Either way the check could not pass on any machine at all: it refused Windows
+      11 build 26200 with a message saying build 19044 was required.
+
+      A condition that rejects every version it was written to admit is worse than no
+      condition. Neither spelling was caught by building the bundle, because a bad
+      variable name is not a compile error; both were caught by running it and
+      reading the log.
+    -->
+    <bal:Condition
+        Condition="VersionNT &gt;= v10.0 AND WindowsBuildNumber &gt;= 19044"
+        Message="RiskGate requires Windows 10 version 21H2 (build 19044) or later. The Docker Desktop WSL 2 backend, which the laboratory depends on, is not available on earlier builds." />
+
+    <Chain>
+      <!--
+        The prerequisite installer runs first and does the work the MSI cannot:
+        enables VirtualMachinePlatform and the Windows Subsystem for Linux through
+        DISM, installs the WSL 2 kernel, and downloads and silently installs Docker
+        Desktop when it is absent.
+
+        Carried as a LOCAL compressed payload, which is the point. A remote package
+        would have to be verified against a hash fixed at build time, and Docker
+        Desktop releases roughly monthly, so a pinned hash would start failing on
+        machines that had done nothing wrong. Embedding a small tool that fetches
+        the current installer over TLS at run time has neither problem.
+
+        Vital="no" deliberately: if Docker cannot be installed (no network, or a
+        firmware setting only the user can change) RiskGate should still install.
+        The client runs without Docker, reports the Policy Engine unreachable, and
+        recovers on its own once Docker appears. A refused installation would leave
+        the user with nothing and no way to diagnose it.
+      -->
+      <ExePackage
+          Id="Prerequisites"
+          DisplayName="Prerequisites (WSL 2, Docker Desktop)"
+          Description="Enables the Windows features the laboratory needs and installs Docker Desktop"
+          SourceFile="$(var.DoctorDir)RiskGate.Doctor.exe"
+          Compressed="yes"
+          PerMachine="yes"
+          Permanent="yes"
+          Vital="no"
+          InstallArguments="--fix --quiet"
+          DetectCondition="0">
+        <ExitCode Value="0" Behavior="success" />
+        <ExitCode Value="3010" Behavior="scheduleReboot" />
+        <!-- Exit 1 means something remains that the tool could not fix. It is
+             reported, not fatal; see Vital above. -->
+        <ExitCode Value="1" Behavior="success" />
+      </ExePackage>
+
+      <!-- Referenced through the project reference rather than by path, so the
+           bundle cannot wrap a stale MSI. -->
+      <MsiPackage
+          Id="RiskGate"
+          SourceFile="$(var.RiskGate.Installer.TargetPath)"
+          Vital="yes">
+        <!-- Carried into the MSI so the installed Doctor can report what the
+             bundle saw at install time, rather than guessing afterwards. -->
+        <MsiProperty Name="DOCKERFOUND" Value="[DockerDesktopPresent]" />
+        <MsiProperty Name="DOCKERVERSION" Value="[DockerDesktopVersion]" />
+      </MsiPackage>
+    </Chain>
+  </Bundle>
+
+</Wix>

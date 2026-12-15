@@ -1,0 +1,4 @@
+﻿"Check","Result","Detail"
+"starts by reporting the engine unreachable","PASS","-- got 'Policy Engine: NOT reachable at http://localhost:18000  start the stack (rechecking every 5s)'"
+"lamp recovers on its own, with no interaction","PASS","-- still 'Policy Engine: reachable at http://localhost:18000'"
+"recovered message names the engine URL","PASS",""

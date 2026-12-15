@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RiskGate &mdash; protected resource</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body {
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      max-width: 46rem; margin: 4rem auto; padding: 0 1.5rem; line-height: 1.65;
+    }
+    h1 { font-size: 1.5rem; margin-bottom: 0.25rem; }
+    .lede { color: #666; margin-top: 0; }
+    code { background: rgba(127,127,127,0.15); padding: 0.1em 0.35em; border-radius: 3px; }
+    .badge {
+      display: inline-block; padding: 0.2rem 0.6rem; border-radius: 999px;
+      background: #1a7f37; color: white; font-size: 0.8rem; font-weight: 600;
+    }
+    table { border-collapse: collapse; width: 100%; margin-top: 1.5rem; }
+    th, td { text-align: left; padding: 0.4rem 0.6rem; border-bottom: 1px solid rgba(127,127,127,0.25); }
+    th { font-weight: 600; }
+  </style>
+</head>
+<body>
+  <p><span class="badge">allow</span></p>
+  <h1>Protected resource</h1>
+  <p class="lede">
+    You are reading this because the Policy Engine returned <code>allow</code> for this
+    request. The enforcement point consulted it before this content was served, and
+    will consult it again on the next request.
+  </p>
+
+  <p>
+    Enforcement here is <strong>per request, not per session</strong>. That is what
+    permits a decision to change during the lifetime of an access token: a certificate
+    revoked mid-session stops working on the very next request rather than whenever the
+    session happens to end.
+  </p>
+
+  <table>
+    <tr><th>Response header</th><th>Meaning</th></tr>
+    <tr><td><code>X-RiskGate-Decision</code></td><td>allow, step-up or deny</td></tr>
+    <tr><td><code>X-RiskGate-Score</code></td><td>the composite score S</td></tr>
+    <tr><td><code>X-RiskGate-Floors</code></td><td>any Stage-2 override floor that fired</td></tr>
+  </table>
+
+  <p style="margin-top:2rem">
+    The engine's own surface is proxied at <code>/engine/</code>:
+    <code>/engine/health</code>, <code>/engine/config</code>,
+    <code>/engine/audit/verify</code>, <code>/engine/explain</code>.
+  </p>
+
+  <p style="color:#666;font-size:0.9rem">
+    RiskGate laboratory prototype &mdash; synthetic data only.
+  </p>
+</body>
+</html>

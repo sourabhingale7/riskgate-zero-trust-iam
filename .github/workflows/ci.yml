@@ -1,0 +1,244 @@
+# =============================================================================
+# RiskGate continuous integration
+# =============================================================================
+# The point of an artefact whose claim is reproducibility is that reproducibility
+# is checked by something other than the author's own machine. This runs every
+# suite the dissertation reports, on a clean runner, from a clean checkout.
+#
+# Three jobs, deliberately separated so a failure says WHICH claim broke:
+#
+#   model  -- the mathematics: 236 derivation invariants and the .NET suite
+#   engine -- the containerised Policy Engine and its own suite
+#   stack  -- the whole eight-service laboratory, end to end
+#
+# The stack job is the one that catches integration regressions: a service that
+# is declared but not wired, a health check that lies, an NGINX upstream that
+# resolves once at startup. Those are invisible to unit tests by construction.
+#
+# WHAT THIS WORKFLOW DOES NOT COVER
+# ---------------------------------
+# The WPF desktop client. Driving it needs UI Automation against a real desktop
+# session, which a hosted runner does not give us. That gap is not academic: four
+# defects lived in the client and survived every job below, including a startup
+# crash that made it unlaunchable except through `dotnet run`.
+#
+# `verify-all.ps1` runs the same jobs locally AND adds the UI stage, so it is the
+# stronger of the two. This workflow is the independent check that the rest
+# reproduces off the author's machine; it is not the complete one, and the
+# distinction is recorded here rather than left for a reader to infer.
+# =============================================================================
+
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+defaults:
+  run:
+    working-directory: software
+
+env:
+  DOTNET_NOLOGO: "true"
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+  RISKGATE_CONFIG: ${{ github.workspace }}/software/config/risk_config.yaml
+
+jobs:
+
+  # ---------------------------------------------------------------------
+  model:
+    name: Model, theorems and derivation invariants
+    # The solution contains WPF projects (net8.0-windows), which only build on Windows.
+    runs-on: windows-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Restore
+        run: dotnet restore RiskGate.sln
+
+      # TreatWarningsAsErrors is on, so this fails the build on a warning. That is
+      # deliberate: a warning nobody reads is a warning that was never useful.
+      - name: Build
+        run: dotnet build RiskGate.sln -c Release --no-restore
+
+      - name: Test
+        shell: pwsh
+        run: >
+          dotnet test tests/RiskGate.Tests -c Release --no-build
+          --logger "trx;LogFileName=xunit.trx"
+          --results-directory ${{ github.workspace }}/artefacts
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xunit-results
+          path: artefacts/
+          if-no-files-found: warn
+
+  # ---------------------------------------------------------------------
+  engine:
+    name: Policy Engine
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: software/lab/risk-engine/requirements.txt
+
+      - name: Install
+        working-directory: software/lab/risk-engine
+        run: pip install -r requirements.txt
+
+      # The suite redirects itself to a throwaway audit log before importing the
+      # application; without that it becomes a second writer to a chain that
+      # correctly reports itself broken.
+      - name: Test
+        working-directory: software/lab/risk-engine
+        run: pytest tests/ -q
+
+  # ---------------------------------------------------------------------
+  stack:
+    name: The composed laboratory, end to end
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: [model, engine]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Start the stack
+        run: docker compose -f lab/docker-compose.yml up -d --build
+
+      # Health, not a fixed sleep. A sleep long enough to be reliable is long
+      # enough to be wasteful, and a sleep short enough to be quick is a flake.
+      - name: Wait for every service to report healthy
+        run: |
+          deadline=$((SECONDS + 300))
+          expected=7
+
+          while [ $SECONDS -lt $deadline ]; do
+            healthy=$(docker compose -f lab/docker-compose.yml ps --format '{{.Status}}' \
+              | grep -c 'healthy' || true)
+
+            echo "healthy: $healthy/$expected"
+            [ "$healthy" -ge "$expected" ] && exit 0
+            sleep 10
+          done
+
+          echo "::error::the stack did not become healthy within 300s"
+          docker compose -f lab/docker-compose.yml ps
+          docker compose -f lab/docker-compose.yml logs --tail 80
+          exit 1
+
+      - name: Every declared subsystem must actually be wired
+        run: |
+          health=$(curl -sf http://localhost:18000/health)
+          echo "$health" | python3 -m json.tool
+
+          python3 - <<'PY'
+          import json, subprocess, sys
+
+          health = json.loads(subprocess.check_output(
+              ["curl", "-sf", "http://localhost:18000/health"]))
+          subsystems = health["subsystems"]
+
+          # A service declared in the architecture and left unwired is the failure
+          # mode this check exists for. It is not visible to any unit test.
+          failures = []
+
+          if subsystems["decision_cache"]["backend"] != "redis":
+              failures.append(f"decision cache is {subsystems['decision_cache']['backend']}, not redis")
+
+          if not subsystems["audit_shipper"]["enabled"]:
+              failures.append("audit shipper is not enabled")
+
+          if not subsystems["certification_authority"]["reachable"]:
+              failures.append("the certification authority is not reachable")
+
+          if not subsystems["token_verifier"]["enabled"]:
+              failures.append("token verification is not configured")
+
+          if failures:
+              print("::error::" + "; ".join(failures))
+              sys.exit(1)
+
+          print("all declared subsystems are wired and reachable")
+          PY
+
+      - name: Run the pytest suite inside the container
+        run: docker compose -f lab/docker-compose.yml exec -T risk-engine pytest tests/ -q
+
+      - name: Run the acceptance checks
+        run: >
+          dotnet run --project tests/RiskGate.Uat -c Release --
+          --seed 17
+          --csv ${{ github.workspace }}/artefacts/uat-results.csv
+          --export ${{ github.workspace }}/artefacts/results
+
+      - name: The novel claim, demonstrated
+        run: |
+          docker run --rm --network riskgate_riskgate \
+            -v riskgate_nginx-certs:/certs \
+            -v "$PWD/lab:/lab" alpine:3.20 sh /lab/demo-continuous-verification.sh
+
+      - name: Upload generated results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: generated-results
+          path: artefacts/
+          if-no-files-found: warn
+
+      - name: Stack logs on failure
+        if: failure()
+        run: docker compose -f lab/docker-compose.yml logs --tail 200
+
+      - name: Tear down
+        if: always()
+        run: docker compose -f lab/docker-compose.yml down -v
+
+  # ---------------------------------------------------------------------
+  derivation:
+    name: Paper trail matches the configuration and the derivation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: derivation/paper-trail
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install pdfplumber==0.11.4 PyYAML==6.0.2
+
+      - name: Verify every constant and attribution
+        run: |
+          cp ../../software/config/risk_config.yaml risk_config.yaml
+          cp ../RiskGate_Derivation_v13_Handwritten.pdf derivation.pdf
+          python verify.py

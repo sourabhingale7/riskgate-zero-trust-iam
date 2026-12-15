@@ -1,0 +1,26 @@
+<Project Sdk="WixToolset.Sdk/5.0.2">
+
+  <!--
+    RiskGate.Bundle: builds RiskGateSetup.exe, the bootstrapper a user runs.
+
+    It wraps the MSI, checks the Windows build the WSL 2 backend requires, and
+    records whether Docker Desktop was found. The MSI is referenced as a build
+    output rather than by path, so the bundle can never wrap a stale package.
+  -->
+
+  <PropertyGroup>
+    <OutputName>RiskGateSetup</OutputName>
+    <OutputType>Bundle</OutputType>
+    <DefineConstants>PublishDir=$(PublishDir);DoctorDir=$(DoctorDir)</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="WixToolset.Bal.wixext" Version="5.0.2" />
+    <PackageReference Include="WixToolset.Util.wixext" Version="5.0.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\RiskGate.Installer\RiskGate.Installer.wixproj" />
+  </ItemGroup>
+
+</Project>

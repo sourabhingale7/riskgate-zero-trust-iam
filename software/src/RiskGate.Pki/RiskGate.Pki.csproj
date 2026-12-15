@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    RiskGate.Pki: the PKI layer (layer 2 of the eight-layer architecture).
+
+    X.509 handling, standard path validation, an OCSP client, and the extraction
+    of the six certificate-derived facts the risk model consumes. The divergence
+    between what standard path validation concludes and what the graded model
+    concludes lives here too: it is the whole argument of the dissertation made
+    executable.
+  -->
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>RiskGate.Pki</RootNamespace>
+    <AssemblyName>RiskGate.Pki</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\RiskGate.Core\RiskGate.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="RiskGate.Tests" />
+    <InternalsVisibleTo Include="RiskGate.Uat" />
+  </ItemGroup>
+
+</Project>
